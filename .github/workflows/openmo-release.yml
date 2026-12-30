@@ -118,6 +118,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Ensure pinned ripgrep binary
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ensure-agent-binaries.mjs --kinds=ripgrep --platform=darwin-${{ matrix.arch }}
+
       - name: Package OpenMo for macOS
         env:
           CINDY_AUTH_REGION: global
@@ -125,7 +130,6 @@ jobs:
           NODE_ENV: production
           NODE_OPTIONS: --max-old-space-size=10240
           CINDY_VITE_CONCURRENCY: '1'
-          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           pnpm --filter desktop build:remote-bundles
@@ -268,6 +272,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Ensure pinned ripgrep binary
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ensure-agent-binaries.mjs --kinds=ripgrep --platform=win32-x64
+
       - name: Configure optional Windows Authenticode signing
         id: win_sign
         shell: pwsh
@@ -315,7 +325,6 @@ jobs:
           NODE_ENV: production
           NODE_OPTIONS: --max-old-space-size=10240
           CINDY_VITE_CONCURRENCY: '1'
-          GITHUB_TOKEN: ${{ github.token }}
           WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
         run: |
           $ErrorActionPreference = 'Stop'
@@ -424,6 +433,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Ensure pinned ripgrep binary
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ensure-agent-binaries.mjs --kinds=ripgrep --platform=linux-x64
+
       - name: Build OpenMo Linux .deb package
         env:
           CINDY_AUTH_REGION: global
@@ -431,7 +445,6 @@ jobs:
           NODE_ENV: production
           NODE_OPTIONS: --max-old-space-size=10240
           CINDY_VITE_CONCURRENCY: '1'
-          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           pnpm --filter desktop build:remote-bundles
