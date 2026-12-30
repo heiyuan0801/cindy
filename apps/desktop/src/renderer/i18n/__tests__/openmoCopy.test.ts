@@ -7,6 +7,35 @@ afterEach(async () => {
 });
 
 describe('OpenMo desktop account copy', () => {
+  it.each(SUPPORTED_LOCALES)('provides model authorization and billing actions in %s without fallback', async locale => {
+    await i18n.changeLanguage(locale);
+    const keys = [
+      'openmo.ready', 'openmo.retryModels', 'openmo.refresh', 'openmo.recharge', 'openmo.history',
+      'openmo.changeModels', 'openmo.connectModels', 'openmoAuthorize.privacy', 'login.openmo.subtitle',
+      'login.openmo.cloudHint', 'onboarding.connectProvider.cindy.loginDesc',
+    ];
+    for (const key of keys) {
+      const copy = i18n.getResource(locale, 'common', key);
+      expect(copy, key).toMatch(/\S/);
+      expect(copy, key).not.toMatch(/cindy/i);
+    }
+    expect(i18n.getResource(locale, 'common', 'openmo.ready')).toContain('{{total}}');
+    expect(i18n.t('openmo.ready', { total: 17 })).toContain('17');
+    expect(i18n.t('openmo.changeModels')).not.toBe(i18n.t('openmo.connectModels'));
+  });
+
+  it('explains optional model billing and single-use link privacy before approval', async () => {
+    await i18n.changeLanguage('zh-CN');
+    expect(i18n.t('openmoAuthorize.privacy')).toMatch(/余额.*授权可选.*所选密钥计费.*勿分享/);
+    expect(i18n.t('login.openmo.cloudHint')).toContain('仅登录');
+    expect(i18n.t('login.openmo.subtitle')).toContain('本地模式');
+    expect(i18n.t('onboarding.connectProvider.cindy.loginDesc')).toContain('其他渠道');
+    expect(i18n.t('openmo.ready', { total: 7 })).toBe('已有 7 个模型可用');
+    expect(i18n.t('openmo.refresh')).toBe('刷新');
+    await i18n.changeLanguage('en');
+    expect(i18n.t('openmoAuthorize.privacy')).toMatch(/balance.*If you allow model access.*billed.*key you select.*private/);
+  });
+
   it.each(SUPPORTED_LOCALES)('distinguishes the website account from the upstream gateway in %s', async (locale) => {
     await i18n.changeLanguage(locale);
     const signIn = i18n.t('login.openmo.cloud');

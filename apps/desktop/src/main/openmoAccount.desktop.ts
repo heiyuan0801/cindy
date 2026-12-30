@@ -1,9 +1,10 @@
-import { BrowserWindow, session } from 'electron';
+import { BrowserWindow, session, shell } from 'electron';
+import { randomUUID } from 'node:crypto';
 import { createSecureWebPreferences } from './security/secureWebPreferences.js';
 import { OPENMO_ORIGIN } from '../shared/openmo.js';
 import {
   OPENMO_ACCOUNT_ROUTES, openMoNavigationAllowed, openMoProfile,
-  type OpenMoAccountAction, type OpenMoAccountResult,
+  type OpenMoAccountAction, type OpenMoAccountResult, type OpenMoBrowserAction, type OpenMoBrowserResult,
 } from '../shared/openmoAccount.js';
 
 const partition = 'persist:openmo-website-v1';
@@ -34,25 +35,43 @@ const logoutScript = `(async () => {
   });
 })()`;
 
-export async function openMoAccountWindow(parent: BrowserWindow, action: OpenMoAccountAction): Promise<OpenMoAccountResult> {
+export async function openMoAccountWindow(
+  parent: BrowserWindow,
+  action: OpenMoAccountAction,
+  authorize?: (action: OpenMoBrowserAction) => Promise<OpenMoBrowserResult>,
+): Promise<OpenMoAccountResult> {
   if (active) {
     if (!active.isDestroyed() && active.isVisible()) active.focus();
     return { status: 'cancelled' };
   }
-  const isolated = session.fromPartition(partition);
+  if (action === 'recharge' || action === 'usage') {
+    await shell.openExternal(OPENMO_ORIGIN + OPENMO_ACCOUNT_ROUTES[action]);
+    return { status: 'cancelled' };
+  }
+  const ticket = action === 'login' && authorize ? await authorize('start') : null;
+  if (ticket && ticket.status !== 'pending' && ticket.status !== 'unavailable') return { status: 'cancelled' };
+  const grant = ticket?.status === 'pending' && ticket.url && authorize ? { ticket, authorize } : null;
+  if (active || parent.isDestroyed?.()) {
+    if (grant) await grant.authorize('cancel');
+    return { status: 'cancelled' };
+  }
+  const isolated = session.fromPartition(grant ? 'openmo-grant-' + randomUUID() : partition);
   isolated.setPermissionCheckHandler(() => false);
   isolated.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   const silent = action === 'restore' || action === 'logout';
   const portal = action === 'dashboard' || action === 'keys';
   const win = new BrowserWindow({
-    show: false, parent, title: 'OpenMo · openmo.dev',
+    show: false, parent, title: grant ? 'OpenMo · ' + grant.ticket.userCode : 'OpenMo · openmo.dev',
     width: portal ? 1100 : 540, height: 790, minWidth: 400, minHeight: 550,
     autoHideMenuBar: true, fullscreenable: false,
     webPreferences: createSecureWebPreferences({ session: isolated, devTools: false, webviewTag: false }),
   });
   active = win;
   const wc = win.webContents;
-  wc.setWindowOpenHandler(() => ({ action: 'deny' }));
+  wc.setWindowOpenHandler(({ url }) => {
+    if (grant && url === OPENMO_ORIGIN + '/keys') void shell.openExternal(url).catch(() => undefined);
+    return { action: 'deny' };
+  });
   wc.on('will-navigate', (event, url) => { if (!openMoNavigationAllowed(url)) event.preventDefault(); });
   wc.on('will-redirect', (event, url) => { if (!openMoNavigationAllowed(url)) event.preventDefault(); });
   wc.on('will-attach-webview', event => event.preventDefault());
@@ -62,7 +81,7 @@ export async function openMoAccountWindow(parent: BrowserWindow, action: OpenMoA
     let checking = false;
     let last: OpenMoAccountResult = { status: 'cancelled' };
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const deadline = setTimeout(() => finish({ status: 'unavailable' }), silent ? 15000 : 1200000);
+    const deadline = setTimeout(() => finish({ status: 'unavailable' }), grant ? 300000 : silent ? 15000 : 1200000);
     const loadDeadline = setTimeout(() => finish({ status: 'unavailable' }), 30000);
     const finish = (value: OpenMoAccountResult) => {
       if (finished) return;
@@ -82,6 +101,14 @@ export async function openMoAccountWindow(parent: BrowserWindow, action: OpenMoA
       if (!wc.getURL().startsWith(OPENMO_ORIGIN + '/')) return;
       checking = true;
       try {
+        if (grant) {
+          const state = await grant.authorize('poll');
+          if (finished) return;
+          if (state.status === 'connected') return finish({ ...state, desktopSession: true });
+          if (state.status === 'pending') return;
+          if (state.status === 'denied' || state.status === 'cancelled') return finish({ status: 'cancelled' });
+          return finish({ status: 'unavailable' });
+        }
         const data: unknown = await wc.executeJavaScriptInIsolatedWorld(1001, [
           { code: action === 'logout' ? logoutScript : verifyScript },
         ]);
@@ -114,11 +141,17 @@ export async function openMoAccountWindow(parent: BrowserWindow, action: OpenMoA
     wc.on('did-fail-load', (_event, code, _message, _url, top) => {
       if (top && code !== -3) finish({ status: 'unavailable' });
     });
-    void win.loadURL(OPENMO_ORIGIN + OPENMO_ACCOUNT_ROUTES[action]).catch(() => {
+    void win.loadURL(grant?.ticket.url ?? OPENMO_ORIGIN + OPENMO_ACCOUNT_ROUTES[action]).catch(() => {
       if (!finished && !wc.isDestroyed() && !wc.isLoading() && !wc.getURL()) finish({ status: 'unavailable' });
     });
   });
   try {
+    if (grant) {
+      if (result.status !== 'connected') await grant.authorize('cancel');
+      await isolated.clearData().catch(() => undefined);
+      return result;
+    }
+    if (action === 'login' && result.status === 'connected' && authorize) await authorize('disconnect');
     if (action === 'logout') {
       await isolated.clearData();
       return { status: 'signed-out' };

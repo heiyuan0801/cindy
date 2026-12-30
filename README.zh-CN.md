@@ -4,7 +4,7 @@
 
 [使用与构建说明](OPENMO.md) · [OpenMo 官网](https://openmo.dev) · [English](README.md)
 
-OpenMo 是基于 Cindy 的独立桌面客户端。可以登录 OpenMo 账号查看余额，或直接进入本地模式。使用模型时，选择 OpenMo、OpenMo · Claude 或其他模型渠道，单独配置 API Key。
+OpenMo 是基于 Cindy 的独立桌面客户端。在官网授权一个计费分组后，客户端会自动加载可用模型，无需粘贴密钥。也可仅登录查看余额、充值和查消费记录，或进入本地模式手填 API Key、接入其他渠道。
 
 浏览器授权需要网站配套接口。当前分支面向 macOS Apple 芯片本地测试，其他平台和云端功能的适配情况见[发布前检查](OPENMO.md#发布前检查)。
 

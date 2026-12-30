@@ -39,7 +39,7 @@ export const CAPABILITIES: readonly CapabilityEntry[] = [
     detail: BRAND_NAME === 'OpenMo' ? [
       `OpenMo 是基于 Cindy 独立开发的开源桌面 AI 助手，沿用 Apache-2.0 许可证。官网 https://openmo.dev ，客户端源码 ${BRAND_SOURCE_URL} ，上游项目 https://github.com/makecindy/cindy 。`,
       '根据当前会话的工作区判断执行位置，可能是本机或 SSH 远程工作区。不要根据工具名猜测产品、版本或源码位置。',
-      '登录 OpenMo 账号可查看个人资料和余额。调用模型需要单独配置 OpenMo API Key，也可以连接其他模型渠道。不要索取密码或密钥。'
+      '登录 OpenMo 账号可查看余额、充值和查询消费记录。在官网授权模型后即可选择该计费分组的模型。也可仅登录、手动配置 OpenMo API Key 或连接其他渠道。不要索取密码或密钥。'
     ].join(' ') : [
       `【是什么】${BRAND_NAME} 是 XD Inc. 出品的开源 AI 助手(open-source AI assistant), 以桌面 / 移动客户端形态交付, 源码 https://github.com/makecindy/cindy (Apache-2.0)。官网分区域: 中国大陆 https://cindy.cn, 国际版 https://cindy.app —— 给下载 / 定价链接前先确认用户所在区域, 不要一律给国际版。`,
       `【身份归本条, 执行位置不归】问"你是谁 / 你是什么"以本条为准, 不要用训练数据猜, 也不要凭工作目录路径或工具名反推。但 ${BRAND_NAME} 只是编排方(管会话、工具、上下文与 memory; 底层 harness 是 Claude Code 或 Codex, 可中途切换且上下文连续), 不代表代码在哪执行: agent 进程与 workdir 可能在本机, 也可能在 SSH 远程工作区的远端主机(文件与进程都在远端), 或经设备互联隧道驱动的被控桌面端。问"你跑在哪 / 文件在哪台机器"时以当前会话实际工作区为准, 拿不准就说明, 不要断言。`,

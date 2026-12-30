@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createOpenMoAuthorization } from './openmoAuthorization.js';
+import { setOpenMoModelAccess } from './maker-host/openmo-model-access.js';
 
 function filename() {
   return join(app.getPath('userData'), 'openmo-desktop-session.enc');
@@ -20,6 +21,7 @@ export function desktopAuthorization(focus: () => void) {
     fetch: (input, init) => fetch(input, init),
     open: url => shell.openExternal(url),
     focus,
+    models: setOpenMoModelAccess,
     read: () => {
       try {
         const encrypted = readFileSync(filename());

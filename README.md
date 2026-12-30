@@ -4,7 +4,7 @@
 
 [Setup and build guide](OPENMO.md) · [OpenMo](https://openmo.dev) · [简体中文](README.zh-CN.md)
 
-OpenMo Desktop is an independent fork of Cindy. Sign in to see your OpenMo account balance or start in local mode. Configure an API key separately for OpenMo, OpenMo · Claude, or another model provider.
+OpenMo Desktop is an independent fork of Cindy. Authorize an OpenMo billing group on the website to load its models without pasting a key. You can also sign in for account access only, use a manual API key, or choose another provider. The account menu opens top-ups and usage history.
 
 Browser sign-in requires the matching website endpoints. This branch targets local testing on Apple silicon Macs. See the [release checklist](OPENMO.md#发布前检查) for platform and hosted service limitations.
 

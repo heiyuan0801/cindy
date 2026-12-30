@@ -13781,10 +13781,10 @@
     },
     "openmo": {
       "title": "Welcome to OpenMo",
-      "subtitle": "Sign in to manage keys and check your balance, or start in local mode.",
+      "subtitle": "Sign in to allow model access, or start in local mode.",
       "start": "Start in local mode",
       "cloud": "Sign in to OpenMo",
-      "cloudHint": "Sign in at openmo.dev to manage keys and check your balance."
+      "cloudHint": "Allow access at openmo.dev to choose models, or just sign in."
     }
   },
   "legalTermsUpdate": {
@@ -20463,7 +20463,7 @@
         "title": "Cindy AI",
         "desc": "Optional service with a separate Cindy account and balance.",
         "loginTitle": "Sign in to OpenMo",
-        "loginDesc": "Manage keys and check your balance"
+        "loginDesc": "Choose models after approval or use another provider"
       },
       "othersToggle": "Other providers ({{count}})",
       "presetSub": "Paste an API key to connect",
@@ -31304,7 +31304,14 @@
     "responses": "For OpenAI groups using Responses. For a Claude group, choose OpenMo · Claude.",
     "anthropic": "For Claude groups using Anthropic Messages.",
     "usage": "Check key usage",
-    "cloudUnavailable": "OpenMo accounts don’t support this cloud feature yet. No need to sign in again."
+    "cloudUnavailable": "OpenMo accounts don’t support this cloud feature yet. No need to sign in again.",
+    "ready": "Available models ({{total}})",
+    "retryModels": "Models haven’t loaded. Refresh to retry.",
+    "refresh": "Refresh",
+    "recharge": "Top up",
+    "history": "Usage history",
+    "changeModels": "Change model access",
+    "connectModels": "Allow model access"
   },
   "openmoAuthorize": {
     "browser": "Sign in with browser",
@@ -31318,7 +31325,7 @@
     "linkLabel": "Sign-in link",
     "copied": "Copied",
     "copyFailed": "Copy failed. Select and copy the link manually.",
-    "privacy": "Only your nickname, email and balance will be shared with this app. Keep the link private.",
+    "privacy": "The app can read your name, email and balance. If you allow model access, usage is billed to the key you select. Keep this link private.",
     "reopen": "Reopen browser",
     "denied": "You declined access. Try again or use your email and password.",
     "expired": "This sign-in link has expired. Try again for a new link.",

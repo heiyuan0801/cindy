@@ -49,6 +49,7 @@ import { t } from '../i18n.desktop.js';
 import { spawnPiSubagentRunner } from '../cindy-brain/piSubagentRunnerHost.js';
 import { getPiExtraSpawnConfig } from '../mcp-integrations/piEnvironment.desktop.js';
 import { listCustomProvidersWithSecureHeaders } from './custom-provider-header-secrets.js';
+import { readOpenMoRuntimeKey, withOpenMoRuntimeConfig } from './openmo-model-access.js';
 import {
   matchesManagedOllamaFingerprint,
 } from '../../shared/localModelRuntime.js';
@@ -146,6 +147,11 @@ const subscriptionSourceConnected = createPiSubscriptionConnectionReader({
   ),
 });
 
+const runtimeCredentials = {
+  listCustomProvidersWithSecureHeaders: async () => withOpenMoRuntimeConfig(await listCustomProvidersWithSecureHeaders()),
+  readCustomProviderKey: (id: string, agent: string) => readOpenMoRuntimeKey(id, agent) ?? readCustomProviderKey(id, agent),
+};
+
 const piNativeProviderResolver = createPiNativeProviderResolver({
   getCatalog: () => getDesktopProviderModelAccessCatalog(),
   getClaudeEndpoint: () => getClaudeEndpoint(),
@@ -154,8 +160,7 @@ const piNativeProviderResolver = createPiNativeProviderResolver({
   resolvePiBinaryPath: () => resolvePiBinaryPath(),
   isOpenAiSubscriptionProviderId: (...args) => isOpenAiSubscriptionProviderId(...args),
   hasGrokOAuthLogin: (...args) => hasGrokOAuthLogin(...args),
-  listCustomProvidersWithSecureHeaders: () => listCustomProvidersWithSecureHeaders(),
-  readCustomProviderKey: (...args) => readCustomProviderKey(...args),
+  ...runtimeCredentials,
   ensureSharedGlobalSkills: () => desktopClaudeAuthAdapter.ensureSharedGlobalSkills(),
   ensureManagedOllamaReadyForSession: (input) => ensureManagedOllamaReadyForSession(input),
   readPiBundledModels: (...args) => readPiBundledModels(...args),
@@ -179,7 +184,7 @@ export async function resolvePiNativeProviders(
   return resolveWithPiGoogleAiUltra(...args);
 }
 
-const defaultPiAuthAdapter = createPiAuthAdapter({ subscriptionAccountKind, subscriptionAccountState, isOpenAiSubscriptionProviderId, desktopCodexAuthAdapter, hasGrokOAuthLogin, listCustomProvidersWithSecureHeaders, readCustomProviderKey, readCachedGenericOAuthAccessToken, readClaudeApiKey });
+const defaultPiAuthAdapter = createPiAuthAdapter({ subscriptionAccountKind, subscriptionAccountState, isOpenAiSubscriptionProviderId, desktopCodexAuthAdapter, hasGrokOAuthLogin, ...runtimeCredentials, readCachedGenericOAuthAccessToken, readClaudeApiKey });
 
 export const desktopPiAuthAdapter: AuthAdapter = withPiGoogleAiUltraAuth(defaultPiAuthAdapter, () => piGoogleAiUltraAuthFile());
 

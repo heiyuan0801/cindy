@@ -79,7 +79,8 @@ describe('capabilities data source', () => {
       const about = findCapability('about-cindy')!;
       expect(about.detail).toContain('https://github.com/heiyuan0801/cindy');
       expect(about.detail).toContain('https://openmo.dev');
-      expect(about.detail).toContain('单独配置 OpenMo API Key');
+      expect(about.detail).toContain('在官网授权模型');
+      expect(about.detail).toContain('手动配置 OpenMo API Key');
       expect(about.detail).not.toContain('OpenMo 是 XD Inc.');
     } finally {
       vi.unstubAllGlobals();

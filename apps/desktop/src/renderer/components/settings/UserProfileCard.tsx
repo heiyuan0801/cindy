@@ -77,11 +77,23 @@ export function UserProfileCard() {
           <p className="mt-1 truncate text-12 text-[var(--text-secondary)]">
             {['OpenMo', profile.name !== profile.email && profile.email, balance].filter(Boolean).join(' · ')}
           </p>
+          {profile.models && (
+            <p className="mt-1 break-words text-12 text-[var(--text-secondary)]">
+              {[profile.models.group, profile.models.name, profile.models.count
+                ? t('openmo.ready', { total: profile.models.count }) : t('openmo.retryModels')].join(' · ')}
+            </p>
+          )}
           {account.failed && <p role="alert" className="text-12">{t('login.errors.AUTH_REQUEST_FAILED')}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" size="sm" compact type="button" disabled={account.busy}
-            onClick={() => void runOpenMoAccount('dashboard')}>{t('openmo.usage')}</Button>
+            onClick={() => void runOpenMoAccount('restore')}>{t('openmo.refresh')}</Button>
+          <Button variant="secondary" size="sm" compact type="button" disabled={account.busy}
+            onClick={() => void runOpenMoAccount('recharge')}>{t('openmo.recharge')}</Button>
+          <Button variant="secondary" size="sm" compact type="button" disabled={account.busy}
+            onClick={() => void runOpenMoAccount('usage')}>{t('openmo.history')}</Button>
+          <Button variant="secondary" size="sm" compact type="button" disabled={account.busy}
+            onClick={() => void runOpenMoAccount('login')}>{t(profile.models ? 'openmo.changeModels' : 'openmo.connectModels')}</Button>
           <Button variant="secondary" size="sm" compact type="button" disabled={account.busy}
             onClick={() => void runOpenMoAccount('keys')}>{t('settings.providers.wizard.setupLink.apiKey')}</Button>
           <Button variant="secondary" size="sm" compact type="button" disabled={account.busy}

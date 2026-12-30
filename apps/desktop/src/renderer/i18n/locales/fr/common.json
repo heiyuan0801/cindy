@@ -13923,10 +13923,10 @@
     },
     "openmo": {
       "title": "Bienvenue dans OpenMo",
-      "subtitle": "Gérez vos clés et consultez votre solde, ou utilisez le mode local.",
+      "subtitle": "Connectez-vous pour autoriser les modèles ou utilisez le mode local.",
       "start": "Démarrer en mode local",
       "cloud": "Se connecter à OpenMo",
-      "cloudHint": "Connectez-vous sur openmo.dev pour gérer vos clés et consulter votre solde."
+      "cloudHint": "Autorisez l’accès sur openmo.dev pour choisir les modèles ou connectez-vous simplement."
     }
   },
   "legalTermsUpdate": {
@@ -20685,7 +20685,7 @@
         "title": "Cindy AI",
         "desc": "Service facultatif avec un compte Cindy et un solde distincts.",
         "loginTitle": "Se connecter à OpenMo",
-        "loginDesc": "Gérez vos clés et consultez votre solde"
+        "loginDesc": "Choisissez les modèles après autorisation ou utilisez un autre fournisseur"
       },
       "othersToggle": "Autres fournisseurs ({{count}})",
       "presetSub": "Collez une clé API pour vous connecter",
@@ -31706,7 +31706,14 @@
     "responses": "Pour les groupes OpenAI utilisant Responses. Pour un groupe Claude, choisissez OpenMo · Claude.",
     "anthropic": "Pour les groupes Claude utilisant Anthropic Messages.",
     "usage": "Voir l’utilisation de la clé",
-    "cloudUnavailable": "Les comptes OpenMo ne prennent pas encore en charge cette fonction cloud. Inutile de vous reconnecter."
+    "cloudUnavailable": "Les comptes OpenMo ne prennent pas encore en charge cette fonction cloud. Inutile de vous reconnecter.",
+    "ready": "Modèles disponibles ({{total}})",
+    "retryModels": "Modèles non chargés. Actualisez la liste.",
+    "refresh": "Actualiser",
+    "recharge": "Recharger",
+    "history": "Historique des dépenses",
+    "changeModels": "Modifier l’accès aux modèles",
+    "connectModels": "Autoriser les modèles"
   },
   "openmoAuthorize": {
     "browser": "Se connecter via le navigateur",
@@ -31720,7 +31727,7 @@
     "linkLabel": "Lien de connexion",
     "copied": "Lien copié",
     "copyFailed": "Impossible de copier le lien. Sélectionnez-le et copiez-le manuellement.",
-    "privacy": "L’application peut lire uniquement votre pseudo, votre e-mail et votre solde. Ne partagez pas ce lien.",
+    "privacy": "L’application peut lire votre nom, votre e-mail et votre solde. Si vous autorisez les modèles, leur utilisation sera facturée sur la clé choisie. Ne partagez pas ce lien.",
     "reopen": "Rouvrir le navigateur",
     "denied": "Vous avez refusé l’accès. Réessayez ou utilisez votre e-mail et votre mot de passe.",
     "expired": "Ce lien a expiré. Réessayez pour en obtenir un nouveau.",

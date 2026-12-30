@@ -95,12 +95,12 @@ export function ConnectProviderCard({ className, dismissible = true }: {
             />
           );
         })}
-        {!website.profile && <ProviderRow
+        {!website.profile?.models?.count && <ProviderRow
           icon={!cloudMode && hasOpenMoAccountWindow() ? rowIcon('openmo', 'OpenMo') : rowIcon('xd', xdProvider?.name ?? 'Cindy AI')}
           label={
             cloudMode
               ? (xdProvider?.name ?? t('onboarding.connectProvider.cindy.title'))
-              : t('onboarding.connectProvider.cindy.loginTitle')
+              : t(website.profile ? 'openmo.connectModels' : 'onboarding.connectProvider.cindy.loginTitle')
           }
           sub={
             cloudMode

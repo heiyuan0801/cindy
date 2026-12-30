@@ -13686,10 +13686,10 @@
     },
     "openmo": {
       "title": "歡迎使用 OpenMo",
-      "subtitle": "登入後可管理金鑰及查看餘額，也可直接進入本機模式。",
+      "subtitle": "登入後可授權使用模型，亦可逕入本機模式。",
       "start": "進入本機模式",
       "cloud": "登入 OpenMo 帳號",
-      "cloudHint": "前往 openmo.dev 登入，管理金鑰及查看餘額。"
+      "cloudHint": "於 openmo.dev 授權後可選模型，亦可僅登入。"
     }
   },
   "legalTermsUpdate": {
@@ -20329,7 +20329,7 @@
         "title": "Cindy AI",
         "desc": "選用服務，需另行登入上游帳號，餘額獨立計算。",
         "loginTitle": "登入 OpenMo 帳號",
-        "loginDesc": "登入後管理金鑰及查看餘額"
+        "loginDesc": "授權後可選模型，其他管道仍可用"
       },
       "othersToggle": "他家供方({{count}})",
       "presetSub": "填 API Key 即可連",
@@ -31091,7 +31091,14 @@
     "responses": "適用於 OpenAI 群組（Responses）。Claude 群組請選擇 OpenMo · Claude。",
     "anthropic": "適用於 Claude 群組（Anthropic Messages）。",
     "usage": "查看金鑰用量",
-    "cloudUnavailable": "OpenMo 帳號尚不支援此雲端功能，無須再登入。"
+    "cloudUnavailable": "OpenMo 帳號尚不支援此雲端功能，無須再登入。",
+    "ready": "可用模型凡 {{total}} 個",
+    "retryModels": "模型尚未載入，請重新整理",
+    "refresh": "重新整理",
+    "recharge": "儲值",
+    "history": "消費明細",
+    "changeModels": "更換模型授權",
+    "connectModels": "授權使用模型"
   },
   "openmoAuthorize": {
     "browser": "瀏覽器一鍵登入",
@@ -31105,7 +31112,7 @@
     "linkLabel": "授權連結",
     "copied": "已複製",
     "copyFailed": "無法複製，請手動選取並複製連結。",
-    "privacy": "僅授權讀取暱稱、電子郵件和餘額。請勿分享此連結。",
+    "privacy": "登入後可讀取暱稱、電子郵件及餘額。模型授權自選，用費依所選金鑰計。此連結勿外傳。",
     "reopen": "重新開啟瀏覽器",
     "denied": "你已拒絕此次授權。可重新登入，或使用電子郵件和密碼。",
     "expired": "授權連結已過期，請重試以取得新連結。",

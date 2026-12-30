@@ -13923,10 +13923,10 @@
     },
     "openmo": {
       "title": "Bem-vindo ao OpenMo",
-      "subtitle": "Inicie sessão para gerir chaves e ver o saldo ou use o modo local.",
+      "subtitle": "Inicie sessão para autorizar modelos ou use o modo local.",
       "start": "Iniciar em modo local",
       "cloud": "Iniciar sessão no OpenMo",
-      "cloudHint": "Inicie sessão em openmo.dev para gerir as suas chaves e ver o saldo."
+      "cloudHint": "Autorize o acesso em openmo.dev para escolher modelos ou inicie apenas sessão."
     }
   },
   "legalTermsUpdate": {
@@ -20685,7 +20685,7 @@
         "title": "Cindy AI",
         "desc": "Serviço opcional com uma conta Cindy e saldo independentes.",
         "loginTitle": "Iniciar sessão no OpenMo",
-        "loginDesc": "Gira as chaves e consulte o saldo"
+        "loginDesc": "Escolha modelos após a autorização ou use outro fornecedor"
       },
       "othersToggle": "Outros fornecedores ({{count}})",
       "presetSub": "Colar uma chave de API para ligar",
@@ -31706,7 +31706,14 @@
     "responses": "Para grupos da OpenAI que utilizam Responses. Para grupos do Claude, escolha OpenMo · Claude.",
     "anthropic": "Para grupos do Claude que utilizam Anthropic Messages.",
     "usage": "Ver utilização da chave",
-    "cloudUnavailable": "As contas OpenMo ainda não suportam esta funcionalidade na nuvem. Não precisa de voltar a iniciar sessão."
+    "cloudUnavailable": "As contas OpenMo ainda não suportam esta funcionalidade na nuvem. Não precisa de voltar a iniciar sessão.",
+    "ready": "Modelos disponíveis ({{total}})",
+    "retryModels": "Os modelos não foram carregados. Atualize a lista.",
+    "refresh": "Atualizar",
+    "recharge": "Carregar saldo",
+    "history": "Histórico de consumo",
+    "changeModels": "Alterar acesso aos modelos",
+    "connectModels": "Autorizar modelos"
   },
   "openmoAuthorize": {
     "browser": "Iniciar sessão no navegador",
@@ -31720,7 +31727,7 @@
     "linkLabel": "Ligação de acesso",
     "copied": "Copiada",
     "copyFailed": "Não foi possível copiar a ligação. Selecione-a e copie-a manualmente.",
-    "privacy": "A aplicação só pode ler a sua alcunha, e-mail e saldo. Não partilhe a ligação.",
+    "privacy": "A aplicação pode ler o seu nome, e-mail e saldo. Se autorizar o uso de modelos, o consumo será faturado à chave escolhida. Não partilhe esta ligação.",
     "reopen": "Reabrir o navegador",
     "denied": "Recusou o acesso. Tente novamente ou use o seu e-mail e palavra-passe.",
     "expired": "A ligação expirou. Tente novamente para obter uma nova.",

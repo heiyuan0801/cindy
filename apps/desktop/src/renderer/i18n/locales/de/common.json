@@ -13782,10 +13782,10 @@
     },
     "openmo": {
       "title": "Willkommen bei OpenMo",
-      "subtitle": "Melde dich für Schlüssel und Guthaben an oder starte lokal.",
+      "subtitle": "Melde dich für den Modellzugriff an oder starte im lokalen Modus.",
       "start": "Im lokalen Modus starten",
       "cloud": "Bei OpenMo anmelden",
-      "cloudHint": "Verwalte deine Schlüssel und prüfe dein Guthaben auf openmo.dev."
+      "cloudHint": "Erlaube den Zugriff auf openmo.dev, um Modelle auszuwählen, oder melde dich nur an."
     }
   },
   "legalTermsUpdate": {
@@ -20465,7 +20465,7 @@
         "title": "Cindy AI",
         "desc": "Optionaler Dienst mit eigenem Cindy-Konto und separatem Guthaben.",
         "loginTitle": "Bei OpenMo anmelden",
-        "loginDesc": "Schlüssel verwalten und Guthaben prüfen"
+        "loginDesc": "Nach Freigabe Modelle wählen oder andere Anbieter nutzen"
       },
       "othersToggle": "Weitere Anbieter ({{count}})",
       "presetSub": "API-Schlüssel zum Verbinden einfügen",
@@ -31306,7 +31306,14 @@
     "responses": "Für OpenAI-Gruppen mit Responses. Wähle für Claude-Gruppen OpenMo · Claude.",
     "anthropic": "Für Claude-Gruppen mit Anthropic Messages.",
     "usage": "Schlüsselnutzung anzeigen",
-    "cloudUnavailable": "OpenMo-Konten unterstützen diese Cloud-Funktion noch nicht. Eine erneute Anmeldung ist nicht nötig."
+    "cloudUnavailable": "OpenMo-Konten unterstützen diese Cloud-Funktion noch nicht. Eine erneute Anmeldung ist nicht nötig.",
+    "ready": "Verfügbare Modelle ({{total}})",
+    "retryModels": "Modelle nicht geladen. Bitte aktualisieren.",
+    "refresh": "Aktualisieren",
+    "recharge": "Aufladen",
+    "history": "Verbrauch",
+    "changeModels": "Modellzugriff ändern",
+    "connectModels": "Modellzugriff erlauben"
   },
   "openmoAuthorize": {
     "browser": "Im Browser anmelden",
@@ -31320,7 +31327,7 @@
     "linkLabel": "Anmeldelink",
     "copied": "Kopiert",
     "copyFailed": "Kopieren fehlgeschlagen. Markiere und kopiere den Link manuell.",
-    "privacy": "Die App darf nur Spitznamen, E-Mail und Guthaben lesen. Teile den Link nicht.",
+    "privacy": "Die App liest deinen Namen, deine E-Mail und dein Guthaben. Erlaubst du den Modellzugriff, wird über den gewählten Schlüssel abgerechnet. Teile diesen Link nicht.",
     "reopen": "Browser erneut öffnen",
     "denied": "Du hast den Zugriff abgelehnt. Versuche es erneut oder nutze E-Mail und Passwort.",
     "expired": "Dieser Link ist abgelaufen. Versuche es erneut, um einen neuen Link zu erhalten.",

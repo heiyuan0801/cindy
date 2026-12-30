@@ -7511,7 +7511,7 @@ const registerIpcHandlers = () => {
     }
     if (isOpenMoBrowserAction(input)) return authorizeOpenMo(input);
     if (!isOpenMoAccountAction(input)) throwIpcError('INVALID_PARAMS', 'Unknown account action');
-    return openMoAccountWindow(mainWindow, input);
+    return openMoAccountWindow(mainWindow, input, authorizeOpenMo);
   });
 
   ipcMain.handle('app:get-arm64-translation', (event) =>

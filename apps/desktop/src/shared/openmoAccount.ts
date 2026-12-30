@@ -5,6 +5,8 @@ export const OPENMO_ACCOUNT_ROUTES = {
   restore: '/dashboard',
   keys: '/keys',
   dashboard: '/dashboard',
+  usage: '/usage',
+  recharge: '/desktop/recharge',
   logout: '/dashboard',
 } as const;
 
@@ -15,10 +17,16 @@ export interface OpenMoProfile {
   email: string;
   name: string;
   balance: number | null;
+  models?: {
+    name: string;
+    group: string;
+    platform: 'openai' | 'anthropic';
+    count: number;
+  };
 }
 
 export type OpenMoAccountResult =
-  | { status: 'connected'; profile: OpenMoProfile }
+  | { status: 'connected'; profile: OpenMoProfile; desktopSession?: boolean }
   | { status: 'signed-out' | 'cancelled' | 'unavailable' };
 
 export function isOpenMoAccountAction(value: unknown): value is OpenMoAccountAction {
@@ -57,6 +65,7 @@ export interface OpenMoAuthorization {
 
 export const OPENMO_BROWSER_ACTIONS = [
   'start', 'open', 'poll', 'cancel', 'profile', 'disconnect', 'manage-keys', 'manage-dashboard',
+  'view-usage', 'open-recharge',
 ] as const;
 
 export type OpenMoBrowserAction = typeof OPENMO_BROWSER_ACTIONS[number];

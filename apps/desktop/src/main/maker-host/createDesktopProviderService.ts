@@ -76,6 +76,7 @@ import {
   isMediaModelExecutable,
 } from '../model-access/mediaModels.js';
 import { hasCustomProviderCredential } from './provider-connection-state.js';
+import { readOpenMoRuntimeKey } from './openmo-model-access.js';
 import { getBaseUrl } from '../manifestService.js';
 import { throwIpcError } from '../utils/ipcValidate.js';
 import { getBuildClientEndpoint, getClientEndpoint } from '../clientEndpointsService.js';
@@ -341,8 +342,12 @@ function handleProviderSecretsCleared(): void {
   notifyOpenAiMediaCredentialChanged();
 }
 
+function readRuntimeKey(id: string, agent: string) {
+  return readOpenMoRuntimeKey(id, agent) ?? readCustomProviderKey(id, agent);
+}
+
 export function ensureActiveCatalogLoaded(): Promise<Catalog> {
-  setCustomProviderKeyReader(readCustomProviderKey);
+  setCustomProviderKeyReader(readRuntimeKey);
   setCustomProviderHeaderReader(readCustomProviderHeaders);
   setProviderOAuthTokenReader((providerId, agent, options) => {
     if (isXaiSubscriptionProviderId(providerId)) return readXaiProviderOAuthToken(options, providerId);
@@ -1134,7 +1139,7 @@ export function getDesktopProviderService(options: { allowSideEffects?: boolean 
     builtinApiKeyConnected: (providerId) =>
       providerId === 'gemini' ? Boolean(getProviderSecretStore().get('gemini')?.trim()) : false,
     customApiKeyConnected: (provider) =>
-      hasCustomProviderCredential(provider, readCustomProviderKey),
+      hasCustomProviderCredential(provider, readRuntimeKey),
     getAvailableMediaModels: () => [
       ...[...listEvaluationModels('decisions', { includeHidden: true }), ...listEvaluationModels('rerank', { includeHidden: true })].map(model => ({ providerId: model.provider_id, id: model.id })),
       ...listReadyProviderMediaModels(),

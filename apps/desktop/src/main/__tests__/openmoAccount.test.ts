@@ -21,7 +21,6 @@ class SiteWindow extends EventEmitter {
   });
   constructor(readonly options: Electron.BrowserWindowConstructorOptions) {
     super();
-    active = this;
   }
   async loadURL(url: string) {
     this.url = url;
@@ -35,10 +34,13 @@ class SiteWindow extends EventEmitter {
 }
 vi.mock('electron', () => ({
   session: { fromPartition: (partition: string) => {
-    expect(partition).toBe('persist:openmo-website-v1');
+    expect(partition).toMatch(/^(?:persist:openmo-website-v1|openmo-grant-[\da-f-]{36})$/);
     return site;
   } },
-  get BrowserWindow() { return SiteWindow; },
+  BrowserWindow: vi.fn(function (options: Electron.BrowserWindowConstructorOptions) {
+    active = new SiteWindow(options);
+    return active;
+  }),
 }));
 import { openMoAccountWindow } from '../openmoAccount.desktop';
 
@@ -85,6 +87,21 @@ describe('OpenMo account window', () => {
     expect(site.reply).not.toHaveBeenCalled();
     active.destroy();
     await expect(result).resolves.toEqual({ status: 'cancelled' });
+  });
+
+  it('uses the same consent flow inside the password window without reading the website credentials', async () => {
+    const profile = { id: '12', name: 'Tester', email: 'a@example.org', balance: 0 };
+    const url = 'https://openmo.dev/desktop/authorize?request_id=example';
+    const authorize = vi.fn<NonNullable<Parameters<typeof openMoAccountWindow>[2]>>()
+      .mockResolvedValueOnce({ status: 'pending', url, userCode: 'ABCD-EFGH' })
+      .mockResolvedValueOnce({ status: 'connected', profile });
+    const result = openMoAccountWindow(parent, 'login', authorize);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(active.url).toBe(url);
+    expect(authorize.mock.calls).toEqual([['start'], ['poll']]);
+    expect(site.reply).not.toHaveBeenCalled();
+    expect(site.clearData).toHaveBeenCalledOnce();
+    expect(await result).toEqual({ status: 'connected', profile, desktopSession: true });
   });
 
   it('distinguishes offline restore from logout, and clears only the account partition on logout', async () => {

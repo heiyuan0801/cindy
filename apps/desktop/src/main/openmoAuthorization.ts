@@ -1,7 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { OPENMO_ORIGIN } from '../shared/openmo.js';
+import type { OpenMoModelAccess as ModelAccess } from './maker-host/openmo-model-access.js';
 import {
-  openMoProfile, type OpenMoAuthorization, type OpenMoBrowserAction, type OpenMoBrowserResult,
+  OPENMO_ACCOUNT_ROUTES, openMoProfile, type OpenMoAuthorization, type OpenMoBrowserAction, type OpenMoBrowserResult,
+  type OpenMoProfile,
 } from '../shared/openmoAccount.js';
 
 type Route = 'start' | 'exchange' | 'me' | 'logout';
@@ -11,22 +13,53 @@ interface Ports {
   focus: () => void;
   read: () => string | null;
   write: (token: string | null) => void;
+  models?: (access: ModelAccess | null) => Promise<{ modelCount: number } | null>;
 }
 interface Pending {
   id: string;
   verifier: string;
   info: Required<Omit<OpenMoAuthorization, 'copied'>>;
   busy: boolean;
+  installing?: boolean;
 }
 
 const tokenPattern = /^omd_[a-zA-Z0-9_-]{43}$/;
+const modelTokenPattern = /^omk\.[a-zA-Z0-9_-]{43}$/;
+
+function modelAccess(value: unknown, userId: string, saved?: ModelAccess): ModelAccess | null {
+  if (!value || typeof value !== 'object' || typeof userId !== 'string' || !/^[1-9]\d{0,19}$/.test(userId)) return null;
+  const { id, name, group_id, group_name, platform, token } = value as Record<string, unknown>;
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id < 1 ||
+      typeof group_id !== 'number' || !Number.isSafeInteger(group_id) || group_id < 1 ||
+      typeof name !== 'string' || typeof group_name !== 'string' ||
+      (platform !== 'openai' && platform !== 'anthropic')) return null;
+  if (saved && (saved.id !== id || saved.group_id !== group_id || saved.platform !== platform || saved.userId !== userId)) return null;
+  const credential = saved ? saved.token : token;
+  if (typeof credential !== 'string' || !modelTokenPattern.test(credential)) return null;
+  return { id, name: name.slice(0, 96), group_id, group_name: group_name.slice(0, 96), platform, userId, token: credential };
+}
+
+function decodeSession(value: string | null): { token: string; model?: ModelAccess } | null {
+  if (!value) return null;
+  if (tokenPattern.test(value)) return { token: value };
+  const saved = JSON.parse(value);
+  if (typeof saved?.token !== 'string' || !tokenPattern.test(saved.token)) return null;
+  return { token: saved.token, model: modelAccess(saved.model, saved.model?.userId) ?? undefined };
+}
+
+const accountLinks = {
+  'manage-keys': OPENMO_ACCOUNT_ROUTES.keys,
+  'manage-dashboard': OPENMO_ACCOUNT_ROUTES.dashboard,
+  'view-usage': OPENMO_ACCOUNT_ROUTES.usage,
+  'open-recharge': OPENMO_ACCOUNT_ROUTES.recharge,
+};
 
 export function createOpenMoAuthorization(ports: Ports) {
   let pending: Pending | undefined;
   let epoch = 0;
   let working = false;
 
-  async function post(route: Route, body: Record<string, string>, token?: string) {
+  async function post(route: Route, body: Record<string, string | boolean>, token?: string) {
     const response = await ports.fetch(OPENMO_ORIGIN + '/api/v1/auth/desktop/' + route, {
       method: 'POST',
       headers: {
@@ -51,6 +84,15 @@ export function createOpenMoAuthorization(ports: Ports) {
     await post('logout', {}, token).catch(() => undefined);
   }
 
+  async function applyModels(profile: OpenMoProfile, model: ModelAccess | null) {
+    const result = await ports.models?.(model).catch(() => null);
+    if (model) {
+      profile.models = {
+        name: model.name, group: model.group_name, platform: model.platform, count: result?.modelCount ?? 0,
+      };
+    }
+  }
+
   async function exchange(flow: Pending): Promise<OpenMoBrowserResult> {
     if (flow.busy) return flow.info;
     flow.busy = true;
@@ -62,16 +104,31 @@ export function createOpenMoAuthorization(ports: Ports) {
         return { status: pending === flow ? 'expired' : 'cancelled' };
       }
       if (code === 429 || code >= 500 || data?.status === 'pending') return flow.info;
-      pending = undefined;
-      if (data?.status === 'denied' || data?.status === 'expired') return { status: data.status };
+      if (data?.status === 'denied' || data?.status === 'expired') {
+        pending = undefined;
+        return { status: data.status };
+      }
       const profile = openMoProfile(data?.user);
       if (!profile || !token || data?.status !== 'approved') {
+        pending = undefined;
         if (token) void revoke(token);
         return { status: 'error' };
       }
+      const model = modelAccess(data.model_access, profile.id);
       try {
-        ports.write(token);
+        const previous = decodeSession(ports.read());
+        flow.installing = true;
+        await applyModels(profile, model);
+        if (pending !== flow) {
+          void revoke(token);
+          return { status: 'cancelled' };
+        }
+        pending = undefined;
+        ports.write(model ? JSON.stringify({ token, model }) : token);
+        if (previous && previous.token !== token) void revoke(previous.token);
       } catch {
+        pending = undefined;
+        void ports.models?.(null).catch(() => undefined);
         void revoke(token);
         return { status: 'error' };
       }
@@ -85,7 +142,16 @@ export function createOpenMoAuthorization(ports: Ports) {
   }
 
   return async function handle(action: OpenMoBrowserAction): Promise<OpenMoBrowserResult> {
+    if (Object.hasOwn(accountLinks, action)) {
+      try {
+        await ports.open(OPENMO_ORIGIN + accountLinks[action as keyof typeof accountLinks]);
+        return { status: 'cancelled' };
+      } catch {
+        return { status: 'unavailable' };
+      }
+    }
     if (action === 'cancel') {
+      if (pending?.installing) void ports.models?.(null).catch(() => undefined);
       epoch++;
       working = false;
       pending = undefined;
@@ -93,6 +159,7 @@ export function createOpenMoAuthorization(ports: Ports) {
     }
     if (action === 'poll' || action === 'open') {
       if (!pending || pending.info.expiresAt <= Date.now()) {
+        if (pending?.installing) void ports.models?.(null).catch(() => undefined);
         pending = undefined;
         return { status: 'expired' };
       }
@@ -101,7 +168,8 @@ export function createOpenMoAuthorization(ports: Ports) {
       await ports.open(flow.info.url).catch(() => undefined);
       return flow.info;
     }
-    if (working && action !== 'start') return { status: 'cancelled' };
+    if ((working || pending) && action === 'profile') return { status: 'cancelled' };
+    if (pending?.installing) void ports.models?.(null).catch(() => undefined);
     const generation = ++epoch;
     working = true;
     pending = undefined;
@@ -110,7 +178,7 @@ export function createOpenMoAuthorization(ports: Ports) {
         const verifier = randomBytes(32).toString('base64url');
         const challenge = createHash('sha256').update(verifier, 'ascii').digest('base64url');
         const started = Date.now();
-        const { data } = await post('start', { challenge });
+        const { data } = await post('start', { challenge, model_access: true });
         if (generation !== epoch) return { status: 'cancelled' };
         if (!data || typeof data.request_id !== 'string' || !/^[a-zA-Z0-9_-]{43}$/.test(data.request_id)
             || typeof data.user_code !== 'string' || !/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(data.user_code)
@@ -125,25 +193,33 @@ export function createOpenMoAuthorization(ports: Ports) {
         };
         return pending.info;
       }
-      if (action === 'manage-keys' || action === 'manage-dashboard') {
-        await ports.open(OPENMO_ORIGIN + (action === 'manage-keys' ? '/keys' : '/dashboard'));
-        return { status: 'cancelled' };
-      }
-      const token = ports.read();
       if (action === 'disconnect') {
+        void ports.models?.(null).catch(() => undefined);
+        let saved: ReturnType<typeof decodeSession> = null;
+        try { saved = decodeSession(ports.read()); } catch { saved = null; }
         ports.write(null);
-        if (token) await revoke(token);
+        if (saved) await revoke(saved.token);
         return { status: 'signed-out' };
       }
-      if (!token) return { status: 'signed-out' };
-      const { code, data } = await post('me', {}, token);
+      const saved = decodeSession(ports.read());
+      if (!saved) {
+        await ports.models?.(null);
+        return { status: 'signed-out' };
+      }
+      const { code, data } = await post('me', {}, saved.token);
       if (generation !== epoch) return { status: 'cancelled' };
       if (code === 401) {
+        void ports.models?.(null).catch(() => undefined);
         ports.write(null);
         return { status: 'signed-out' };
       }
       const profile = openMoProfile(data);
-      return profile ? { status: 'connected', profile } : { status: 'unavailable' };
+      if (!profile) return { status: 'unavailable' };
+      const model = saved.model ? modelAccess(data?.model_access, profile.id, saved.model) : null;
+      await applyModels(profile, model);
+      if (generation !== epoch) return { status: 'cancelled' };
+      if (saved.model && !model) ports.write(saved.token);
+      return { status: 'connected', profile };
     } catch {
       return { status: 'unavailable' };
     } finally {

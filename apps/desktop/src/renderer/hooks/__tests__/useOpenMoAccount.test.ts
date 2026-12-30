@@ -58,3 +58,18 @@ it('cancels pending polling when the user closes the dialog', async () => {
   await vi.advanceTimersByTimeAsync(5000);
   expect(request.mock.calls.map(args => args[0])).toEqual(['start', 'open', 'cancel']);
 });
+
+it('routes approved password sessions to the account API and billing pages, stopping refresh after logout', async () => {
+  const { runOpenMoAccount, refreshOpenMoAccount } = await import('../useOpenMoAccount');
+  const password = { ...connected, desktopSession: true };
+  form.mockResolvedValueOnce(password);
+  expect(await runOpenMoAccount('password')).toBe('connected');
+  request.mockResolvedValueOnce({ status: 'cancelled' });
+  await runOpenMoAccount('recharge');
+  request.mockResolvedValueOnce({ status: 'cancelled' });
+  await runOpenMoAccount('usage');
+  await Promise.all([refreshOpenMoAccount(), refreshOpenMoAccount()]);
+  await runOpenMoAccount('logout');
+  await refreshOpenMoAccount();
+  expect(request.mock.calls.map(([action]) => action)).toEqual(['open-recharge', 'view-usage', 'profile', 'disconnect']);
+});

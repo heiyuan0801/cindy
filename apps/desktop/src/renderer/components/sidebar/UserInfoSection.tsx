@@ -165,7 +165,7 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
 
   const openAddAccount = async () => {
     if (hasOpenMoAccountWindow() && isLocal) {
-      const result = await runOpenMoAccount(profile ? 'dashboard' : 'login');
+      const result = await runOpenMoAccount(profile ? 'usage' : 'login');
       if (result === 'unavailable') toast.error(t('login.errors.AUTH_REQUEST_FAILED'));
       return;
     }
@@ -334,7 +334,7 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
             ) : (
               <UserPlus className="h-4 w-4" aria-hidden="true" />
             )}
-            {profile ? t('openmo.usage') : addingAccount ? t('sidebar.accountSwitcher.adding') : t(hasOpenMoAccountWindow() ? 'login.openmo.cloud' : 'login.signIn')}
+            {profile ? t('openmo.history') : addingAccount ? t('sidebar.accountSwitcher.adding') : t(hasOpenMoAccountWindow() ? 'login.openmo.cloud' : 'login.signIn')}
           </DropdownMenuItem>
         ) : null}
         {mode === 'cloud' ? (
@@ -365,6 +365,15 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
         ) : null}
         {profile && (
           <>
+            <DropdownMenuItem disabled={website.busy} onSelect={() => void runOpenMoAccount('recharge')}>
+              {t('openmo.recharge')}
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={website.busy} onSelect={() => void runOpenMoAccount('restore')}>
+              {t('openmo.refresh')}
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={website.busy} onSelect={() => void runOpenMoAccount('login')}>
+              {t(profile.models ? 'openmo.changeModels' : 'openmo.connectModels')}
+            </DropdownMenuItem>
             <DropdownMenuItem disabled={website.busy} onSelect={() => void runOpenMoAccount('keys')}>
               {t('settings.providers.wizard.setupLink.apiKey')}
             </DropdownMenuItem>

@@ -17,6 +17,7 @@ let generation = 0;
 let complete: ((result: OpenMoAccountResult) => void) | undefined;
 let pollTimer: ReturnType<typeof setTimeout> | undefined;
 let manualLink = false;
+let refreshing = false;
 
 function update(next: State) {
   snapshot = next;
@@ -100,7 +101,7 @@ export const openMoDialogActions = {
     void window.electronAPI.openMoAuthorization?.('cancel').catch(() => undefined);
     void window.electronAPI.openMoAccount!('login').then(result => {
       if (id !== generation) return;
-      if (result.status === 'connected') localStorage.setItem(marker, '1');
+      if (result.status === 'connected') localStorage.setItem(marker, result.desktopSession ? 'browser' : '1');
       finish(result);
     }).catch(() => finish({ status: 'unavailable' }));
   },
@@ -120,13 +121,16 @@ export async function runOpenMoAccount(action: OpenMoAccountAction | 'link' | 'p
         void beginBrowserLogin();
       });
     } else if (browser && action !== 'password' && action !== 'login' && action !== 'link' && localStorage.getItem(marker) === 'browser') {
-      const command = { restore: 'profile', logout: 'disconnect', keys: 'manage-keys', dashboard: 'manage-dashboard' } as const;
+      const command = {
+        restore: 'profile', logout: 'disconnect', keys: 'manage-keys', dashboard: 'manage-dashboard',
+        usage: 'view-usage', recharge: 'open-recharge',
+      } as const;
       result = await browser(command[action]);
     } else {
       result = await request(action === 'password' || action === 'link' ? 'login' : action);
     }
     if (result.status === 'connected') {
-      if (action === 'password' || !browser) localStorage.setItem(marker, '1');
+      if (action === 'password' || !browser) localStorage.setItem(marker, result.desktopSession ? 'browser' : '1');
       update({ profile: result.profile, busy: false, failed: false });
     } else if (result.status === 'signed-out') {
       localStorage.removeItem(marker);
@@ -139,6 +143,29 @@ export async function runOpenMoAccount(action: OpenMoAccountAction | 'link' | 'p
   } catch {
     update({ ...snapshot, busy: false, failed: true });
     return 'unavailable';
+  }
+}
+
+export async function refreshOpenMoAccount() {
+  const browser = window.electronAPI?.openMoAuthorization;
+  if (!browser || localStorage.getItem(marker) !== 'browser' || refreshing || snapshot.busy) return;
+  const before = snapshot;
+  refreshing = true;
+  try {
+    const result = await browser('profile');
+    if (before !== snapshot) return;
+    if (result.status === 'connected') {
+      update({ profile: result.profile, busy: false, failed: false });
+    } else if (result.status === 'signed-out') {
+      localStorage.removeItem(marker);
+      update({ profile: null, busy: false, failed: false });
+    } else if (result.status === 'unavailable') {
+      update({ ...snapshot, failed: true });
+    }
+  } catch {
+    if (before === snapshot) update({ ...snapshot, failed: true });
+  } finally {
+    refreshing = false;
   }
 }
 

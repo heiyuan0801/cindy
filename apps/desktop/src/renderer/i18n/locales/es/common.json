@@ -13923,10 +13923,10 @@
     },
     "openmo": {
       "title": "Te damos la bienvenida a OpenMo",
-      "subtitle": "Gestiona tus claves y consulta tu saldo o usa el modo local.",
+      "subtitle": "Inicia sesión para autorizar modelos o usa el modo local.",
       "start": "Iniciar en modo local",
       "cloud": "Iniciar sesión en OpenMo",
-      "cloudHint": "Inicia sesión en openmo.dev para gestionar claves y consultar tu saldo."
+      "cloudHint": "Autoriza el acceso en openmo.dev para elegir modelos o solo inicia sesión."
     }
   },
   "legalTermsUpdate": {
@@ -20685,7 +20685,7 @@
         "title": "Cindy AI",
         "desc": "Servicio opcional con una cuenta de Cindy y un saldo independientes.",
         "loginTitle": "Iniciar sesión en OpenMo",
-        "loginDesc": "Gestiona tus claves y consulta tu saldo"
+        "loginDesc": "Elige modelos tras autorizar el acceso o usa otro proveedor"
       },
       "othersToggle": "Otros proveedores ({{count}})",
       "presetSub": "Pega una clave de API para conectarte",
@@ -31706,7 +31706,14 @@
     "responses": "Para grupos de OpenAI que usan Responses. Si tu grupo es de Claude, elige OpenMo · Claude.",
     "anthropic": "Para grupos de Claude que usan Anthropic Messages.",
     "usage": "Ver uso de la clave",
-    "cloudUnavailable": "Las cuentas de OpenMo aún no admiten esta función en la nube. No necesitas volver a iniciar sesión."
+    "cloudUnavailable": "Las cuentas de OpenMo aún no admiten esta función en la nube. No necesitas volver a iniciar sesión.",
+    "ready": "Modelos disponibles ({{total}})",
+    "retryModels": "Los modelos no se han cargado. Actualiza la lista.",
+    "refresh": "Actualizar",
+    "recharge": "Recargar",
+    "history": "Historial de consumo",
+    "changeModels": "Cambiar acceso a modelos",
+    "connectModels": "Autorizar modelos"
   },
   "openmoAuthorize": {
     "browser": "Iniciar sesión en el navegador",
@@ -31720,7 +31727,7 @@
     "linkLabel": "Enlace de acceso",
     "copied": "Copiado",
     "copyFailed": "No se pudo copiar el enlace. Selecciónalo y cópialo manualmente.",
-    "privacy": "La aplicación solo podrá leer tu apodo, correo y saldo. No compartas el enlace.",
+    "privacy": "La aplicación puede leer tu nombre, correo y saldo. Si autorizas el uso de modelos, el consumo se factura a la clave elegida. No compartas este enlace.",
     "reopen": "Reabrir el navegador",
     "denied": "Has rechazado el acceso. Vuelve a intentarlo o usa tu correo y contraseña.",
     "expired": "El enlace ha caducado. Vuelve a intentarlo para obtener otro.",

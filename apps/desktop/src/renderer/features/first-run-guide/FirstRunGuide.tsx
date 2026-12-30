@@ -426,7 +426,8 @@ function FirstRunGuideBody({
     parkFirstRunGuideForConnection(providers.filter(provider => provider.connected).map(provider => provider.id));
     navigate(id ? `/settings?tab=providers&connect=${encodeURIComponent(id)}` : '/settings?tab=providers&wizard=1');
   };
-  const connectedRows = providers.filter((provider) => provider.connected && provider.id !== 'xd').slice(0, MODEL_ROWS);
+  const connectedRows = providers.filter((provider) => provider.connected && provider.id !== 'xd'
+    && !provider.id.startsWith('openmo-account-')).slice(0, MODEL_ROWS);
 
   const providerRow = (row: ProviderOnboardingRow) => {
     const id = row.kind === 'builtin' ? row.provider.id : row.preset.id;
@@ -598,6 +599,9 @@ function FirstRunGuideBody({
     body = (
       <Stagger className="flex flex-col gap-3">
         <StepHero icon={Sparkles} title={t('firstRunGuide.models.title')} body={t('firstRunGuide.models.body')} />
+        {website.profile?.models?.count ? (
+          <DoneLine>OpenMo · {website.profile.models.group} · {t('openmo.ready', { total: website.profile.models.count })}</DoneLine>
+        ) : null}
         <OptionCard
           icon={<KeyRound size={16} strokeWidth={1.8} aria-hidden="true" />}
           title={t('firstRunGuide.models.own.title')}
@@ -617,7 +621,7 @@ function FirstRunGuideBody({
           )}
         >
           <div className="flex flex-col">
-            {onboarding.recommendedRow && providerRow(onboarding.recommendedRow)}
+            {!website.profile?.models?.count && onboarding.recommendedRow && providerRow(onboarding.recommendedRow)}
             {connectedRows.map((provider) => (
               <ConnectedProviderRow key={`connected-${provider.id}`} provider={provider} onClick={() => goConnect(provider.id)} />
             ))}
@@ -635,10 +639,10 @@ function FirstRunGuideBody({
               .filter((row) => row.kind !== 'builtin' || !row.provider.connected)
               .slice(0, Math.max(0, MODEL_ROWS - connectedRows.length - onboarding.detectedRows.length))
               .map(providerRow)}
-            {mode !== 'cloud' && !website.profile && (
+            {mode !== 'cloud' && !website.profile?.models?.count && (
               <OptionRow
                 icon={hasOpenMoAccountWindow() ? providerIcon('openmo', 'OpenMo') : providerIcon('xd', 'Cindy AI')}
-                label={t('onboarding.connectProvider.cindy.loginTitle')}
+                label={t(website.profile ? 'openmo.connectModels' : 'onboarding.connectProvider.cindy.loginTitle')}
                 onClick={() => void signInToCindy()}
               />
             )}

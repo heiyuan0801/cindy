@@ -13733,10 +13733,10 @@
     },
     "openmo": {
       "title": "Selamat datang di OpenMo",
-      "subtitle": "Masuk untuk mengelola kunci dan melihat saldo, atau gunakan mode lokal.",
+      "subtitle": "Masuk untuk mengizinkan akses model atau gunakan mode lokal.",
       "start": "Mulai dalam mode lokal",
       "cloud": "Masuk ke OpenMo",
-      "cloudHint": "Masuk di openmo.dev untuk mengelola kunci dan melihat saldo."
+      "cloudHint": "Izinkan akses di openmo.dev untuk memilih model atau cukup masuk."
     }
   },
   "legalTermsUpdate": {
@@ -20408,7 +20408,7 @@
         "title": "Cindy AI",
         "desc": "Layanan opsional dengan akun Cindy dan saldo terpisah.",
         "loginTitle": "Masuk ke OpenMo",
-        "loginDesc": "Kelola kunci dan lihat saldo"
+        "loginDesc": "Pilih model setelah memberikan izin atau gunakan penyedia lain"
       },
       "othersToggle": "Penyedia lain ({{count}})",
       "presetSub": "Tempel API key untuk menyambungkan",
@@ -31215,7 +31215,14 @@
     "responses": "Untuk grup OpenAI yang menggunakan Responses. Untuk grup Claude, pilih OpenMo · Claude.",
     "anthropic": "Untuk grup Claude yang menggunakan Anthropic Messages.",
     "usage": "Lihat penggunaan API key",
-    "cloudUnavailable": "Akun OpenMo belum mendukung fitur cloud ini. Anda tidak perlu masuk lagi."
+    "cloudUnavailable": "Akun OpenMo belum mendukung fitur cloud ini. Anda tidak perlu masuk lagi.",
+    "ready": "{{total}} model tersedia",
+    "retryModels": "Model belum dimuat. Segarkan untuk mencoba lagi.",
+    "refresh": "Segarkan",
+    "recharge": "Isi saldo",
+    "history": "Riwayat biaya",
+    "changeModels": "Ubah akses model",
+    "connectModels": "Izinkan akses model"
   },
   "openmoAuthorize": {
     "browser": "Masuk lewat browser",
@@ -31229,7 +31236,7 @@
     "linkLabel": "Tautan masuk",
     "copied": "Disalin",
     "copyFailed": "Tidak dapat menyalin tautan. Pilih dan salin tautan secara manual.",
-    "privacy": "Aplikasi ini hanya dapat membaca nama panggilan, email, dan saldo. Jangan bagikan tautan ini.",
+    "privacy": "Aplikasi dapat membaca nama, email, dan saldo Anda. Jika akses model diizinkan, biaya penggunaan dibebankan ke kunci yang dipilih. Jangan bagikan tautan ini.",
     "reopen": "Buka kembali browser",
     "denied": "Anda menolak akses. Coba lagi atau gunakan email dan kata sandi.",
     "expired": "Tautan sudah kedaluwarsa. Coba lagi untuk mendapatkan tautan baru.",

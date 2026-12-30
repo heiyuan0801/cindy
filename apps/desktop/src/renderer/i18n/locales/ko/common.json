@@ -13686,10 +13686,10 @@
     },
     "openmo": {
       "title": "OpenMo에 오신 것을 환영합니다",
-      "subtitle": "로그인하여 키를 관리하고 잔액을 확인하거나 로컬 모드로 시작하세요.",
+      "subtitle": "로그인하여 모델 사용을 허용하거나 로컬 모드로 시작하세요.",
       "start": "로컬 모드로 시작",
       "cloud": "OpenMo에 로그인",
-      "cloudHint": "openmo.dev에 로그인하여 키를 관리하고 잔액을 확인하세요."
+      "cloudHint": "openmo.dev에서 사용을 허용하면 모델을 선택할 수 있습니다. 로그인만 해도 됩니다."
     }
   },
   "legalTermsUpdate": {
@@ -20329,7 +20329,7 @@
         "title": "Cindy AI",
         "desc": "별도의 Cindy 계정과 잔액을 사용하는 선택 서비스입니다.",
         "loginTitle": "OpenMo에 로그인",
-        "loginDesc": "키 관리 및 잔액 확인"
+        "loginDesc": "허용 후 모델을 선택하거나 다른 제공업체를 이용하세요"
       },
       "othersToggle": "기타 제공자 ({{count}})",
       "presetSub": "API 키를 입력하여 연결",
@@ -31091,7 +31091,14 @@
     "responses": "Responses를 사용하는 OpenAI 그룹용입니다. Claude 그룹은 OpenMo · Claude를 선택하세요.",
     "anthropic": "Anthropic Messages를 사용하는 Claude 그룹용입니다.",
     "usage": "키 사용량 확인",
-    "cloudUnavailable": "OpenMo 계정은 아직 이 클라우드 기능을 지원하지 않습니다. 다시 로그인할 필요가 없습니다."
+    "cloudUnavailable": "OpenMo 계정은 아직 이 클라우드 기능을 지원하지 않습니다. 다시 로그인할 필요가 없습니다.",
+    "ready": "사용 가능한 모델 {{total}}개",
+    "retryModels": "모델을 불러오지 못했습니다. 새로고침하세요.",
+    "refresh": "새로고침",
+    "recharge": "충전",
+    "history": "사용 내역",
+    "changeModels": "모델 권한 변경",
+    "connectModels": "모델 사용 허용"
   },
   "openmoAuthorize": {
     "browser": "브라우저로 로그인",
@@ -31105,7 +31112,7 @@
     "linkLabel": "로그인 링크",
     "copied": "복사됨",
     "copyFailed": "복사할 수 없습니다. 링크를 선택하고 직접 복사하세요.",
-    "privacy": "이 앱은 닉네임, 이메일, 잔액만 읽을 수 있습니다. 링크를 공유하지 마세요.",
+    "privacy": "앱에서 닉네임, 이메일, 잔액을 확인할 수 있습니다. 모델 사용을 허용하면 선택한 키로 요금이 청구됩니다. 링크를 공유하지 마세요.",
     "reopen": "브라우저 다시 열기",
     "denied": "권한을 거부했습니다. 다시 시도하거나 이메일과 비밀번호로 로그인하세요.",
     "expired": "링크가 만료되었습니다. 다시 시도해 새 링크를 받으세요.",

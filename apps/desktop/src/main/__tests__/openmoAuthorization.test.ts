@@ -13,8 +13,11 @@ function setup() {
   let stored: string | null = null;
   const write = vi.fn((value: string | null) => { stored = value; });
   const request = vi.fn<typeof fetch>();
-  const handle = createOpenMoAuthorization({ fetch: request, open, focus, read: () => stored, write });
-  return { request, open, focus, handle, write };
+  const models = vi.fn<NonNullable<Parameters<typeof createOpenMoAuthorization>[0]['models']>>()
+    .mockImplementation(async access => access ? { modelCount: 3 } : null);
+  const ports = { fetch: request, open, focus, read: () => stored, write, models };
+  const handle = createOpenMoAuthorization(ports);
+  return { request, open, focus, handle, write, models, ports };
 }
 
 describe('OpenMo browser handoff', () => {
@@ -36,7 +39,7 @@ describe('OpenMo browser handoff', () => {
     const readBody = (i: number) => JSON.parse(String(request.mock.calls[i][1]?.body));
     const { verifier } = readBody(2);
     expect(verifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(readBody(0)).toEqual({ challenge: createHash('sha256').update(verifier).digest('base64url') });
+    expect(readBody(0)).toEqual({ challenge: createHash('sha256').update(verifier).digest('base64url'), model_access: true });
     expect(readBody(1)).toEqual({ verifier, request_id: id });
     expect(JSON.stringify([started, result])).not.toContain(verifier);
     expect(JSON.stringify(result)).not.toContain(grant);
@@ -51,6 +54,51 @@ describe('OpenMo browser handoff', () => {
       expect(String(target)).toMatch(/^https:\/\/openmo\.dev\/api\/v1\/auth\/desktop\/(start|exchange|me|logout)$/);
       expect(init).toMatchObject({ method: 'POST', redirect: 'error', credentials: 'omit' });
     }
+  });
+
+  it('restores only the approved model grant, with no model secret in the renderer', async () => {
+    const { request, handle, models, ports } = setup();
+    const model = { id: 7, name: 'Work', group_id: 2, group_name: 'Pro', platform: 'openai' };
+    const token = 'omk.' + 'B'.repeat(43);
+    request.mockResolvedValueOnce(ok(ticket))
+      .mockResolvedValueOnce(ok({ status: 'approved', token: grant, user: profile, model_access: { ...model, token } }))
+      .mockResolvedValueOnce(ok({ ...profile, balance: 8, model_access: model }))
+      .mockResolvedValueOnce(ok({ ...profile, model_access: { ...model, group_id: 8 } }))
+      .mockResolvedValueOnce(new Response(null, { status: 401 }));
+    await handle('start');
+    const result = await handle('poll');
+    expect(result).toMatchObject({ profile: { models: { name: 'Work', group: 'Pro', count: 3, platform: 'openai' } } });
+    expect(JSON.stringify(result)).not.toMatch(/omk\.|omd_/);
+    expect(models).toHaveBeenCalledWith({ ...model, userId: '5', token });
+    const restored = createOpenMoAuthorization(ports);
+    expect(await restored('profile')).toMatchObject({ profile: { balance: 8, models: { count: 3 } } });
+    expect(models).toHaveBeenCalledTimes(2);
+    expect(await restored('profile')).toMatchObject({ profile: { name: 'Demo' } });
+    expect(models).toHaveBeenLastCalledWith(null);
+    expect(ports.read()).toBe(grant);
+    expect(await restored('profile')).toEqual({ status: 'signed-out' });
+    expect(ports.read()).toBeNull();
+  });
+
+  it('keeps billing links on the website without putting credentials in the URL', async () => {
+    const { handle, open, request } = setup();
+    await handle('open-recharge');
+    await handle('view-usage');
+    expect(open.mock.calls).toEqual([['https://openmo.dev/desktop/recharge'], ['https://openmo.dev/usage']]);
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('keeps the profile usable if model discovery fails and clears grants at logout', async () => {
+    const { request, handle, models } = setup();
+    const model = { id: 3, name: 'A', group_id: 2, group_name: 'Pro', platform: 'anthropic', token: 'omk.' + 'C'.repeat(43) };
+    models.mockRejectedValueOnce(new Error('offline'));
+    request.mockResolvedValueOnce(ok(ticket))
+      .mockResolvedValueOnce(ok({ status: 'approved', token: grant, user: profile, model_access: model }))
+      .mockResolvedValueOnce(ok({}));
+    await handle('start');
+    expect(await handle('poll')).toMatchObject({ status: 'connected', profile: { models: { count: 0 } } });
+    expect(await handle('disconnect')).toEqual({ status: 'signed-out' });
+    expect(models).toHaveBeenLastCalledWith(null);
   });
 
   it.each(['denied', 'expired'])('does not store a session after %s', async status => {

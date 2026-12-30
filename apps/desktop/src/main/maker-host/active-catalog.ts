@@ -104,6 +104,7 @@ let baseUnverifiedXdMediaKinds: ReadonlySet<CatalogXdMediaKind> = new Set([
 let trustedCustomProviderRegistry: Catalog['modelRegistry'] = BUNDLED_CATALOG.modelRegistry;
 let custom: Provider[] = [];
 let managed: Provider[] = [];
+let openMoAccountProvider: Provider | null = null;
 let customConfigs: CustomProviderConfig[] | null = null;
 export interface SubscriptionPoolProviderEntry {
   id: string;
@@ -1093,6 +1094,10 @@ function computeMerged(codexModels: readonly CatalogModel[] = discoveredCodex, c
     providers = [...providers, ...accounts];
   }
   if (managed.length > 0) providers = [...providers, ...managed];
+  if (openMoAccountProvider) {
+    const account = openMoAccountProvider;
+    providers = [...providers.filter(provider => provider.id !== account.id), account];
+  }
 
   if (discoveredByProvider.size > 0) {
     providers = providers.map((p) => {
@@ -1993,6 +1998,11 @@ export function getModelPlaneWarnings(): readonly ModelPlaneWarning[] {
 
 export function setManagedProviders(providers: Provider[]): void {
   managed = [...providers];
+  markChanged();
+}
+
+export function setOpenMoAccountProvider(provider: Provider | null): void {
+  openMoAccountProvider = provider;
   markChanged();
 }
 
