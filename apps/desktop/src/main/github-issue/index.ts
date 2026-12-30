@@ -1,6 +1,8 @@
 import { app } from 'electron';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 
 import { CURRENT_CINDY_REGION } from '../../shared/brandRegion.js';
+import { OPENMO_TICKETS_URL } from '../../shared/openmo.js';
 import { activeOwnerScopeKey } from '../appSessionState.js';
 import { getCurrentMembershipDisplayName } from '../authManager';
 import { createLogger } from '../logger.js';
@@ -46,6 +48,13 @@ export function initGithubIssueSubmit(
 export async function submitGithubIssueForSession(
   req: SubmitIssueRequest,
 ): Promise<GithubIssueSubmitResult> {
+  if (IS_OPENMO_DESKTOP) {
+    return {
+      ok: false,
+      errorCode: 'HOST_NOT_READY',
+      message: `OpenMo 不通过 GitHub 提交反馈。请用户检查反馈内容后自行到工单中心提交：${OPENMO_TICKETS_URL}`,
+    };
+  }
   if (!getAppCapabilities().canUseCindyAccountServices) {
     return {
       ok: false,

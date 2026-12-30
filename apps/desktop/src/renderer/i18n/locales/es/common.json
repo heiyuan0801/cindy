@@ -23315,7 +23315,7 @@
       },
       "renameFailed": "Error al cambiar el nombre",
       "pinFailed": "Operación fallida",
-      "projectPinSaveFailed": "No se pudo guardar el estado de fijación del proyecto. Si vuelve a ocurrir, carga los registros en Configuración → Acerca de.",
+      "projectPinSaveFailed": "No se pudo guardar el estado de fijación del proyecto. Si vuelve a ocurrir, consulta los registros locales en Configuración → Acerca de.",
       "muteNotificationsFailed": "No se pudo actualizar la configuración de notificaciones",
       "deleteFailed": "No se pudo eliminar. Vuelve a intentarlo",
       "deleteUnconfirmed": "Aún no se ha confirmado la eliminación. Actualiza la lista de tareas más tarde para comprobarlo.",
@@ -30076,12 +30076,12 @@
           "description": "Research, art, development and QA can run in parallel.\nI keep the work moving together."
         },
         "remote": {
-          "title": "Step away. The work keeps moving",
-          "description": "Check progress and make decisions from your phone,\nand take control of your computer when needed."
+          "title": "Elige tu modelo",
+          "description": "Autoriza modelos con OpenMo o usa tu propia clave API."
         },
         "game": {
-          "title": "Start with a game",
-          "description": "Try saying:\n“Make a black-cat parkour game and send me a playable build.”"
+          "title": "Empieza con un juego",
+          "description": "Prueba a decir «Crea un juego de plataformas en pixel art que pueda probar»."
         }
       },
       "themeToLight": "Switch to light mode",
@@ -31703,6 +31703,14 @@
     "return": "Volver a la tarea original"
   },
   "openmo": {
+    "support": "Soporte de OpenMo",
+    "tickets": "Abrir tickets de soporte",
+    "docs": "Documentación",
+    "supportDescription": "Consulta las guías o contacta con el soporte de OpenMo.",
+    "feedbackTitle": "Comentarios",
+    "feedbackHint": "Copia los comentarios en un ticket para enviarlos. No se subirán registros ni chats. Omite las claves y contraseñas.",
+    "feedbackPlaceholder": "Describe los pasos, qué ocurrió y qué esperabas",
+    "copyFeedback": "Copiar comentarios",
     "responses": "Para grupos de OpenAI que usan Responses. Si tu grupo es de Claude, elige OpenMo · Claude.",
     "anthropic": "Para grupos de Claude que usan Anthropic Messages.",
     "usage": "Ver uso de la clave",

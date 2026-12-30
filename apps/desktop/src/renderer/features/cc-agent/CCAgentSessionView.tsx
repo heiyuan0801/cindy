@@ -1,4 +1,6 @@
 import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { OpenMoFeedback } from '@/features/issue-tracker/OpenMoFeedback';
 import { useSessionMessageNavigation } from './hooks/useSessionMessageNavigation';
 import { SessionHistorySearch } from './SessionHistorySearch';
 import { isAcpInlineMediaLimit } from '../../../shared/inputError';
@@ -335,6 +337,7 @@ import {
   getDataOwnerGeneration,
   isDataOwnerGenerationCurrent,
   isDataOwnerPushCurrent,
+  subscribeDataOwnerGeneration,
 } from '@/contexts/dataOwnerGeneration';
 import { isDeviceLinkRemotePushCurrent } from '@/lib/remoteDataOwnerPushFence';
 import { canAccessBillingSettings } from '@/components/settings/billingVisibility';
@@ -4616,6 +4619,18 @@ function CCAgentSessionContent({
   );
 
   const pendingIssueFilesRef = useRef<AttachedFile[] | undefined>(undefined);
+  const openFeedback = useCallback((initialText?: string) => {
+    const controller = new AbortController();
+    const unsubscribe = subscribeDataOwnerGeneration(() => controller.abort());
+    void confirmSessionAction({
+      title: t('openmo.feedbackTitle'),
+      content: <OpenMoFeedback initialText={initialText} />,
+      contentSelectable: true,
+      showCancel: false,
+      confirmText: t('logSupport.close'),
+      autoFocusConfirm: false,
+    }, controller.signal).finally(unsubscribe);
+  }, [confirmSessionAction, t]);
 
   const preparePiRuntimeForDispatch = useCallback(async (
     workingDir: string | null | undefined = session?.workingDir,
@@ -4759,6 +4774,14 @@ function CCAgentSessionContent({
         allCommandsRef.current = reconciled.commands;
       }
       const hit = reconciled.command;
+      if (cmdName === 'issue' && IS_OPENMO_DESKTOP && slashMatch && allowDesktopDispatch
+        && (!hit || hit.kind === 'desktop')) {
+        if (!isDataOwnerGenerationCurrent({ dataOwnerId, generation: dataOwnerGeneration })) {
+          return { handled: true, accepted: false, message };
+        }
+        openFeedback(args);
+        return { handled: true, accepted: true, message };
+      }
       if (hit?.kind !== 'desktop') {
         if (hit && cmdName === 'clear') options?.onLocalClearResolved?.(false);
         return {
@@ -4850,6 +4873,7 @@ function CCAgentSessionContent({
     [
       preparePiRuntimeForDispatch,
       getHelpCommandsSnapshot,
+      openFeedback,
       dataOwnerId,
       dataOwnerGeneration,
       readOnly,
@@ -5942,6 +5966,10 @@ function CCAgentSessionContent({
       if (readOnly) return;
       if (payload.command !== 'issue') return;
       if (!payload.sessionId || payload.sessionId !== sessionId || !session) return;
+      if (IS_OPENMO_DESKTOP) {
+        openFeedback(payload.args);
+        return;
+      }
       const details = payload.args?.trim()
         ? t('issueAgent.command.detailsPrefix', { details: payload.args.trim() })
         : '';
@@ -5956,7 +5984,7 @@ function CCAgentSessionContent({
       );
     });
     return unsub;
-  }, [handleSend, readOnly, session, sessionId, t]);
+  }, [handleSend, openFeedback, readOnly, session, sessionId, t]);
 
   const { confirm: confirmDialog } = useConfirmDialog();
   const compactRequestGuardRef = useRef<SessionScopedRequestGuard | null>(null);

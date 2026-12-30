@@ -24,7 +24,7 @@ import {
 import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { useBrandLogo } from '@/hooks/useBrandLogo';
-import shareCharacterSrc from '@/assets/cindy-share-character.jpg';
+import openMoMark from '../../../../assets/openmo/mark.svg';
 import { shareSelectionStore, useShareSelectionCount } from './shareSelectionStore';
 import { CheckCircleMark } from '@/components/ui/checkbox';
 
@@ -99,7 +99,7 @@ export function ShareSelectionBar({
       orderedSelectedIds,
       contentWidth: getContentWidth() || 880,
       logoSrc,
-      characterSrc: shareCharacterSrc,
+      characterSrc: openMoMark,
     });
   }, [getContentWidth, logoSrc, sessionId]);
 

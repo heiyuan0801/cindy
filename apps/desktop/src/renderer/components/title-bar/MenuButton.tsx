@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { Menu } from 'lucide-react';
 import { openPerformanceTrace } from '@/components/performance-trace/PerformanceTrace';
 import { isSecondaryWindow } from '@/lib/secondaryWindow';
@@ -123,7 +124,7 @@ export function MenuButton({ onExitFullscreen }: { onExitFullscreen?: () => void
             navigate('/issues');
           }}
         >
-          {t('titleBar.menuItems.issues')}
+          {IS_OPENMO_DESKTOP ? t('openmo.feedbackTitle') : t('titleBar.menuItems.issues')}
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={() => { void checkForUpdateWithToast(t); }}

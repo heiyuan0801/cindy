@@ -53,10 +53,7 @@ export async function prepareLinuxPrivacy(
     const hash = createHash('sha256').update(current.abiHash).update(process.arch);
     for (const file of ['main.cpp', 'gate.hpp', 'build.mjs'])
       hash.update(await fs.readFile(path.join(source, file)));
-    for (const file of ['illustration.webp', 'wordmark.png', 'wordmark-light.png'])
-      hash.update(
-        await fs.readFile(path.join(source, '../../../src/renderer/assets/splash', file)),
-      );
+    hash.update(await fs.readFile(path.join(source, '../../../assets/openmo/icon.png')));
     directory = path.join(app.getPath('userData'), 'remote-desktop', 'native', hash.digest('hex'));
     try {
       await fs.access(path.join(directory, 'cindy-hyprland-privacy.json'));

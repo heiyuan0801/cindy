@@ -1,4 +1,4 @@
-import type { CindyRegion } from '@cindy/maker-shared/brand-identity';
+import { IS_OPENMO_DESKTOP, type CindyRegion } from '@cindy/maker-shared/brand-identity';
 
 import type { LogUploadTarget } from './types';
 
@@ -56,6 +56,7 @@ export interface ResolveTargetOptions {
 }
 
 export function resolveLogUploadTarget(options: ResolveTargetOptions): LogUploadTarget | null {
+  if (IS_OPENMO_DESKTOP) return null;
   const injected = parseInjectedTarget(options.raw ?? injectedRaw());
   if (!injected) return null;
   if (injected.region !== options.region) return null;

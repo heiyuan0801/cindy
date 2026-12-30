@@ -1,9 +1,11 @@
 import { helpSettings } from './HelpSection.settings-search';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import {
   officialCommunityGroupAddress,
   officialCommunityGroupShareUrl,
 } from '@cindy/maker-shared/official-community-group';
 import { Button } from '@/components/ui/button';
+import { OpenMoSupportButton } from '@/components/log-support/OpenMoSupportButton';
 import { useOptionalAuthUser } from '@/contexts/AuthContext';
 import { requestPublicGroup } from '@/features/bots/chatInviteQueue';
 import { isSecondaryWindow } from '@/lib/secondaryWindow';
@@ -138,21 +140,28 @@ export function HelpSection({ onAskHelp }: HelpSectionProps) {
 
         <SettingsCard>
           <SettingsBlock>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
                 <div id={helpSettings.communityTitle.targetId} className={sectionTitleClass}>{t(helpSettings.communityTitle.titleKey)}</div>
-                <p className={sectionDescClass}>{t('settings.help.communityDescription')}</p>
+                <p className={sectionDescClass}>{t(helpSettings.communityTitle.descriptionKey)}</p>
               </div>
-              <Button data-setting-id={helpSettings.communityTitle.id}
-                variant="secondary"
-                size="md"
-                compact
-                type="button"
-                onClick={() => void handleOpenCommunityGroup()}
-                className="shrink-0"
-              >
-                {t('settings.help.joinCommunity')}
-              </Button>
+              {IS_OPENMO_DESKTOP ? (
+                <div className="flex flex-wrap gap-2">
+                  <OpenMoSupportButton destination="docs" />
+                  <OpenMoSupportButton destination="support" settingId={helpSettings.communityTitle.id} />
+                </div>
+              ) : (
+                <Button data-setting-id={helpSettings.communityTitle.id}
+                  variant="secondary"
+                  size="md"
+                  compact
+                  type="button"
+                  onClick={() => void handleOpenCommunityGroup()}
+                  className="shrink-0"
+                >
+                  {t('settings.help.joinCommunity')}
+                </Button>
+              )}
             </div>
           </SettingsBlock>
         </SettingsCard>

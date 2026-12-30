@@ -13,25 +13,24 @@
 | 正式 macOS | 核对 GitHub 来源、归档名、SHA-256、大小、应用标识、架构、两个版本字段、开发者团队和系统策略。已提供[打包说明](../OPENMO.md#主程序更新)和[发布包检查脚本](../apps/desktop/scripts/prepare-openmo-release.mjs)。 |
 | 仍需正式验收 | 在两台隔离测试机上用同一团队签名并公证的前后两个版本走完整升级，验证旧版退出、空闲重启、失败保护、用户数据、原有插件和账号。现有测试没有覆盖真实线上升级。 |
 
-## 2 · 公开 Mac 版前优先处理
+## 2 · Mac 测试版已完成的改动
 
-先确认每个外部服务的归属和用户授权，随后替换可见入口和素材。以下是待办事项。
-
-| 范围 | 发现和处理方法 | 验收 |
+| 范围 | 当前行为 | 核验方法 |
 | --- | --- | --- |
-| 启动与组件下载 | [启动配置](../apps/desktop/src/main/clientEndpointsService.ts)仍会读取[上游端点](../config/endpoint.global.json)。梳理启动所需、可选和可移除的服务，准备自有配置和离线回退。独立验证每种资源的来源与完整性。 | 在全新配置及上游不可达的环境启动，实测登录、聊天和引擎准备，记录实际请求域名。 |
-| 统计与日志 | [使用分析](../apps/desktop/src/main/analyticsPreferenceStoreCore.ts)默认关闭。用户主动启用后仍存在[上游 TapDB 配置](../apps/desktop/src/renderer/analytics/tapdbClient.ts)。在有自有接收端和清晰说明前，关闭上游上报入口，核对历史偏好与日志上传路径。 | 分别测试默认、开启、关闭和旧配置迁移。核对日志不含密钥、浏览器授权链接和个人资料。 |
-| 反馈与社区 | [问题追踪](../apps/desktop/src/renderer/features/issue-tracker/IssueTrackerFeatureLayout.tsx)、[帮助](../apps/desktop/src/renderer/components/settings/HelpSection.tsx)和[日志支持](../apps/desktop/src/renderer/components/log-support/LogSupportActions.tsx)仍有上游入口。审查时自有仓库未启用 Issues。先确定正式支持渠道，再改跳转和提交目标。 | 从本地模式、已登录账号和报错提示分别测试。确认用户点击后进入正确服务，且不会自动公开诊断信息。 |
-| 账号与消费 | 官网授权、充值和模型授权依赖[网站改动](https://github.com/heiyuan0801/sub2api-us/pull/18)。本机任务和手填密钥仍在本地配置中共享。 | 网站上线后验证新老账号、跨账号切换、拒绝授权、撤销、扣费与到账。共享电脑应使用不同系统用户。 |
-| 应用形象 | [Dock 图标选项](../apps/desktop/src/renderer/components/settings/DockIconPicker.tsx)与 [DMG 资源](../apps/desktop/resources/dmg/)仍有上游素材。[菜单栏标题](../apps/desktop/native/menubar/macos-menubar-helper.swift)已显示 OpenMo，资源目录仍保留旧图。先确认哪些会打进安装包，再替换。 | 用干净账户安装，逐一检查菜单栏、访达、外观设置、Dock、安装窗口和小组件。 |
-| 帮助内容 | [内置知识库](../apps/desktop/help-knowledge/)仍大量描述上游账号和服务。优先改登录、模型、余额、反馈、升级和远程能力说明，再重新生成帮助索引。 | 在新会话询问登录、额度与更新，核对回复、链接和实际应用一致。 |
-| 远程桌面 | [macOS 原生调用方](../packages/remote-credentials-native/Sources/DesktopNativeCaller/DesktopNativeCaller.swift)仍绑定上游身份。应按构建绑定 OpenMo 的签名和守护进程身份，保留拒绝不可信调用方的检查。 | 使用正式签名验证授权、锁屏、撤销和跨应用隔离。未完成前保持功能边界提示。 |
+| 启动 | [启动配置](../apps/desktop/src/main/clientEndpointsService.ts)从包内读取，官网固定为 openmo.dev。两个区域共用本地清单，不拉取远程配置、镜像或旧缓存。联网检测使用 OpenMo 官网。 | 用空数据目录阻断外网启动。能打开登录页，无配置重试框。 |
+| 模型与引擎 | [服务商目录](../apps/desktop/src/main/maker-host/createDesktopProviderService.ts)使用随包版本，保留自定义服务商。授权分组和手填密钥从对应渠道获取可用模型。启动不预取引擎更新，保留本地引擎和 Pi 缺失恢复。 | 核对启动请求与模型列表。测试手动添加、授权分组、切换账号、断网重启及缺失运行组件。 |
+| 隐私 | 桌面版关闭 TapDB、SLS 上传、崩溃补传、企业用量上报、插件统计与原账号心跳。保留本机日志和性能录制。 | 带入历史同意设置、待补传标记及上传目标，确认不会重新开启上报。检查设置搜索与错误弹窗。 |
+| 支持 | [帮助](../apps/desktop/src/renderer/components/settings/HelpSection.tsx)使用[支持中心](https://openmo.dev/support)与[文档](https://openmo.dev/docs)。`/issue` 在本机编辑，复制后由用户到[反馈中心](https://openmo.dev/tickets)提交。关闭上游代提、列表和 Star 请求。 | 检查账号和本地模式，确认不会附加日志、聊天或密钥。切换账号应关闭反馈弹窗。 |
+| 外观 | 首次引导、Dock、菜单栏、DMG 背景、分享长图、隐私遮罩、小组件空态及部分弹窗换用 OpenMo 视觉。新用户不再看到旧角色壁纸选项，保留历史选择。 | 检查中英文与明暗主题，再在对应平台检查原生组件。 |
+| 帮助 | [产品专属主题](../apps/desktop/help-knowledge/openmo/)覆盖账号、密钥、计费、反馈、更新和跨设备能力。保留可复用的操作说明和真实插件名。 | 检查帮助生成结果，以及模型助手发现的能力和操作入口。 |
 
-## 3 · 品牌一致性和辅助功能
+## 3 · 公开发行前仍需处理
 
-- 盘点[首次引导](../apps/desktop/src/renderer/features/first-run-guide/)、[对话分享](../apps/desktop/src/renderer/components/chat/ShareSelectionBar.tsx)、壁纸、角色、灵动岛、隐私遮罩和小组件。换用已确认可分发的 OpenMo 资产，核对中英文、深浅主题及多尺寸显示。
-- 复核 13 种语言、系统通知、OAuth 回调页、连通性探针、帮助链接和后台进程的品牌配置。主聊天已经按构建注入助手身份，重点验证辅助模型和独立进程，避免对工具标识做全局替换。
-- [原仓库 Star 入口](../apps/desktop/src/main/git-context/githubStar.ts)仍在，当前依赖上游云账号状态。迁移前核对触发条件，保留用户主动选择。盘点 [Host 定时构建](../.github/workflows/host-release.yml)与旧上传流程，按实际启用的平台和发布策略决定是否保留。
+- 官网授权、充值和模型授权依赖[网站改动](https://github.com/heiyuan0801/sub2api-us/pull/18)。上线后验证新老账号、拒绝和取消、凭据撤销、切换账号、扣费与到账。本机任务和手填密钥会沿用，需隔离时使用不同的系统用户。
+- 引擎缺失恢复、手动安装、插件市场、电脑控制、语音模型和动态壁纸仍可能访问上游服务。逐项核对再分发条件、完整性校验、更新策略和自有托管。启动配置本地化无法替代这些服务。
+- 继续核对伙伴头像与动画、灵动岛皮肤、旧用户已选素材、独立进程和系统通知。复核其余语言和辅助功能。
+- [macOS 远程桌面调用方](../packages/remote-credentials-native/Sources/DesktopNativeCaller/DesktopNativeCaller.swift)需要适配独立身份。保留拒绝不可信调用方的检查，使用正式签名做正反例测试。
+- 复核 [Host 定时构建](../.github/workflows/host-release.yml)、签名、上传和版本回退流程。发布包需要正式开发者签名与公证。
 
 ## 4 · Windows、Linux 与其他客户端
 

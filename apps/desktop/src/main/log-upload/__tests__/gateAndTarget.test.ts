@@ -142,6 +142,27 @@ describe('resolveLogUploadTarget（构建期注入）', () => {
     endpointHost: 'cn-shanghai.log.aliyuncs.com',
   });
 
+  it('blocks injected and runtime OpenMo targets for manual uploads, crash reports and backfill', async () => {
+    vi.stubGlobal('__OPENMO_DESKTOP__', true);
+    vi.stubEnv('XDT_LOG_UPLOAD_TARGET', raw);
+    // reset-modules: load the OpenMo build after the default brand was evaluated at import time
+    vi.resetModules();
+    try {
+      const { resolveLogUploadTarget: resolve } = await import('../logUploadTarget');
+      expect(resolve({ region: 'cn' })).toBeNull();
+      expect(resolve({ region: 'cn', raw })).toBeNull();
+      const deps = gate({ isTargetConfigured: () => isTargetConfigured(resolve({ region: 'cn', raw })) });
+      for (const reason of ['manual', 'crash-immediate', 'crash-backfill'] as const) {
+        expect(evaluateGate(deps, reason)).toEqual({ kind: 'denied', reason: 'not-configured' });
+      }
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+      // reset-modules: restore the default build after importing modules with the OpenMo compile-time flag
+      vi.resetModules();
+    }
+  });
+
   it('注入串与本构建区域一致 ⇒ 取用', () => {
     expect(resolveLogUploadTarget({ region: 'cn', raw })).toEqual({
       project: 'cindy-sh-prod',

@@ -41,6 +41,29 @@ function startup(hostClientMode: boolean) {
   return { ports, download, installCachedArchive, subscribeToManifest, prefetch, markUnavailable, retryPi };
 }
 
+it('starts OpenMo with local engines and retains Pi recovery without upstream update checks', async () => {
+  // reset-modules: load the OpenMo build after the default brand was evaluated at import time
+  vi.resetModules();
+  vi.stubGlobal('__OPENMO_DESKTOP__', true);
+  try {
+    const { createDesktopEngineStartup: create } = await import('../desktop-engine-startup.js');
+    const { ports, installCachedArchive, markUnavailable, retryPi } = startup(false);
+    const service = create(ports);
+    expect((await service.checkEnvironment()).allPassed).toBe(true);
+    expect(ports.fetchManifest).not.toHaveBeenCalled();
+    expect(ports.startBackgroundUpdates).not.toHaveBeenCalled();
+    expect(installCachedArchive).toHaveBeenCalledTimes(3);
+    expect(markUnavailable).toHaveBeenCalledWith('manifest_failed');
+    service.retryPi();
+    expect(retryPi).toHaveBeenCalledWith('window-focus');
+    service.dispose();
+  } finally {
+    vi.unstubAllGlobals();
+    // reset-modules: restore the default build after importing modules with the OpenMo compile-time flag
+    vi.resetModules();
+  }
+});
+
 it('registers window services without preparing or updating engines in a packaged Host client', async () => {
   const { ports, download, installCachedArchive, subscribeToManifest, prefetch, markUnavailable, retryPi } = startup(true);
   const engineStartup = createDesktopEngineStartup(ports);

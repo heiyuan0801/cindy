@@ -87,6 +87,23 @@ afterEach(() => {
 });
 
 describe('crash backfill retry', () => {
+  it('leaves pending crash markers alone on OpenMo, even when a target is supplied', async () => {
+    vi.stubGlobal('__OPENMO_DESKTOP__', true);
+    // reset-modules: load the OpenMo build after the default brand was evaluated at import time
+    vi.resetModules();
+    try {
+      const service = await import('../index');
+      service.scheduleStartupBackfill();
+      await vi.runAllTimersAsync();
+      expect(mocks.claimAll).not.toHaveBeenCalled();
+      expect(mocks.runUpload).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      // reset-modules: restore the default build after importing modules with the OpenMo compile-time flag
+      vi.resetModules();
+    }
+  });
+
   it('walks the 15s / 60s / 300s backoff ladder', () => {
     expect(CRASH_BACKFILL_RETRY_DELAYS_MS).toEqual([15_000, 60_000, 300_000]);
     expect([0, 1, 2, 3, 9].map(crashBackfillRetryDelayMs)).toEqual([15_000, 60_000, 300_000, 300_000, 300_000]);

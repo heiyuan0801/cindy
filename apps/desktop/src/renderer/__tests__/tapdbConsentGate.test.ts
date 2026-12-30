@@ -217,6 +217,21 @@ afterEach(() => {
 });
 
 describe('TapDB consent gate', () => {
+  it('ignores old consent and checkout on OpenMo without reading or subscribing to account state', async () => {
+    vi.stubGlobal('__OPENMO_DESKTOP__', true);
+    installElectronApi(ALLOWED);
+    const client = await importClient();
+    client.initTapdb(authObserver);
+    await client.registerTapdbChargeAliasForCheckout();
+    await flush();
+    expect(getAnalyticsSettings).not.toHaveBeenCalled();
+    expect(settingsListener).toBeNull();
+    expect(authListener).toBeNull();
+    expect(tapdb.init).not.toHaveBeenCalled();
+    expect(tapdb.initInstance).not.toHaveBeenCalled();
+    expect(tapdb.trackEvent).not.toHaveBeenCalled();
+  });
+
   it('does not initialize the SDK when consent has not been given', async () => {
     installElectronApi(DENIED);
     const client = await importClient();

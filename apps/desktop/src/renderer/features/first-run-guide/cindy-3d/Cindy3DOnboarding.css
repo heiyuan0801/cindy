@@ -321,3 +321,29 @@
     padding-bottom: max(6px, env(safe-area-inset-bottom));
   }
 }
+
+.cindy-3d-onboarding[data-openmo] {
+  --accent: #00876a;
+  --glow: #bff4e6;
+  --base: #f7fbfa;
+}
+
+.cindy-3d-onboarding[data-openmo][data-theme='dark'] {
+  --accent: #00c899;
+  --glow: #12413b;
+  --base: #0d1112;
+}
+
+.cindy-3d-onboarding[data-openmo] #stage::before {
+  content: none;
+}
+
+.cindy-3d-onboarding[data-openmo] .still {
+  display: grid;
+  place-items: center;
+}
+
+.cindy-3d-onboarding .openmo-intro-art {
+  width: min(92%, 132cqh);
+  height: 100%;
+}

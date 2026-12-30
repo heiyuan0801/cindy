@@ -1,4 +1,5 @@
 import { app, BrowserWindow, ipcMain, net } from 'electron';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -555,7 +556,7 @@ export function notifyCrashBackfillNetworkOnline(): void {
 }
 
 export function scheduleStartupBackfill(): void {
-  if (startupBackfillTimer) return;
+  if (IS_OPENMO_DESKTOP || startupBackfillTimer) return;
   startupBackfillTimer = setTimeout(() => {
     startupBackfillTimer = null;
     try {

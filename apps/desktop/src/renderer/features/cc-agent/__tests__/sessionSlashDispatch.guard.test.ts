@@ -117,6 +117,26 @@ function clearHarness(remoteDeviceId?: string) {
   return { ...h, submit, clearSession, executeDesktopCommand, accepted, catalog };
 }
 
+it.each([true, false])('keeps OpenMo /issue text and attachments local (registered=%s)', async registered => {
+  const h = clearHarness();
+  const openFeedback = vi.fn();
+  const pendingIssueFilesRef = { current: undefined };
+  Object.assign(h.environment, {
+    IS_OPENMO_DESKTOP: true,
+    openFeedback,
+    pendingIssueFilesRef,
+    allCommandsRef: { current: registered ? [{ kind: 'desktop', name: 'issue' }] : [] },
+    getHelpCommandsSnapshot: async () => [],
+  });
+  const files = [{ name: 'private.txt' }];
+  await expect(h.handleSend('/issue first line\nsecond line', 'chosen-model', 'medium', 'ask', files, []))
+    .resolves.toBe(true);
+  expect(openFeedback).toHaveBeenCalledExactlyOnceWith('first line\nsecond line');
+  expect(pendingIssueFilesRef.current).toBeUndefined();
+  expect(h.executeDesktopCommand).not.toHaveBeenCalled();
+  expect(h.send).not.toHaveBeenCalled();
+});
+
 it.each(['stay', 'discovery', 'accepted'])('starts one clear on the submitting task (switch=%s)', async switchAt => {
   const h = clearHarness();
   h.environment.allCommandsRef.current = [];

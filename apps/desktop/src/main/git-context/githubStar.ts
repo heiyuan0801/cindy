@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { githubConnection } from './githubConnection.js';
 
 export function createGithubStar(deps: {
@@ -6,6 +7,7 @@ export function createGithubStar(deps: {
   fetch: typeof fetch;
 }) {
   async function request(method: 'GET' | 'PUT'): Promise<boolean | null> {
+    if (IS_OPENMO_DESKTOP) return null;
     const owner = deps.owner();
     if (!owner) return null;
     try {

@@ -188,7 +188,7 @@ export default defineConfig(({ command, mode }) => {
       'import.meta.env.VITE_ENDPOINT_MANIFEST_PEER_BASE_URL': JSON.stringify(
         readViteEnv('VITE_ENDPOINT_MANIFEST_PEER_BASE_URL'),
       ),
-      'process.env.XDT_LOG_UPLOAD_TARGET': JSON.stringify(readMainEnv('XDT_LOG_UPLOAD_TARGET')),
+      'process.env.XDT_LOG_UPLOAD_TARGET': JSON.stringify(''),
       'process.env.TRIAGE_BOT_TOKEN': JSON.stringify(readMainEnv('TRIAGE_BOT_TOKEN')),
       'process.env.XDT_FILO_GOOGLE_CLIENT_ID': JSON.stringify(
         readMainEnv('XDT_FILO_GOOGLE_CLIENT_ID'),

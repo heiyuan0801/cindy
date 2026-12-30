@@ -1,4 +1,5 @@
 import { app } from 'electron';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { createHeartbeatClient, type HeartbeatHandle } from '@cindy/heartbeat-client';
 import * as authManager from './authManager';
 import { createLogger } from './logger';
@@ -68,6 +69,7 @@ function applyAuthState(state: AuthStateSnapshot): void {
 }
 
 export function initHeartbeatService(): void {
+  if (IS_OPENMO_DESKTOP) return;
   if (handle || unsubscribeAuth) {
     log.warn('initHeartbeatService called twice, ignoring');
     return;

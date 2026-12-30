@@ -23,8 +23,6 @@ const HELPER_NAME = 'xdt-macos-menubar-helper';
 const HELPER_RESOURCE = path.join('tools', 'menubar', HELPER_NAME);
 const HELPER_SOURCE_RELATIVE = path.join('native', 'menubar', 'macos-menubar-helper.swift');
 const HELPER_ASSETS = [
-  'wordmark-light.png',
-  'wordmark-dark.png',
   'BarlowCondensed-Light.ttf',
   'BarlowCondensed-Medium.ttf',
   'BarlowCondensed-SemiBold.ttf',

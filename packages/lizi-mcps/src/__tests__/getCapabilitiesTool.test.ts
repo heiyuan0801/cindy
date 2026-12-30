@@ -73,6 +73,7 @@ describe('capabilities data source', () => {
 
   it('explains the independent desktop identity and separate model credential', async () => {
     vi.stubGlobal('__OPENMO_DESKTOP__', true);
+    // reset-modules: load the OpenMo build after the default brand was evaluated at import time
     vi.resetModules();
     try {
       const { findCapability } = await import('../xdt-helper/capabilities.js');
@@ -84,6 +85,7 @@ describe('capabilities data source', () => {
       expect(about.detail).not.toContain('OpenMo 是 XD Inc.');
     } finally {
       vi.unstubAllGlobals();
+      // reset-modules: restore the default build after importing modules with the OpenMo compile-time flag
       vi.resetModules();
     }
   });
@@ -282,4 +284,34 @@ describe('get_capabilities tool', () => {
       await h.cleanup();
     }
   });
+});
+
+it('routes OpenMo feedback to website tickets and does not expose the upstream issue submitter', async () => {
+  // reset-modules: load the OpenMo build after the default brand was evaluated at import time
+  vi.resetModules();
+  vi.stubGlobal('__OPENMO_DESKTOP__', true);
+  try {
+    const { findCapability: find } = await import('../xdt-helper/capabilities.js');
+    expect(find('issue-tracker')?.detail).toContain('https://openmo.dev/tickets');
+    expect(find('issue-tracker')?.detail).not.toContain('submit_github_issue');
+    expect(find('auto-update')?.detail).toContain('https://github.com/heiyuan0801/cindy/releases');
+    expect(find('settings-control')?.title).toContain('OpenMo');
+    const { createXdtHelperMcpServer: create } = await import('../lizi_xdtHelperMcpServer.js');
+    const githubIssue = vi.fn();
+    const h = await connect(create({ logger: makeLogger(), githubIssue }, sessionCtx));
+    try {
+      const response = await h.client.callTool({
+        name: 'call_tool',
+        arguments: { name: 'submit_github_issue', args: { title: 'test', body: 'test' } },
+      });
+      expect(response.isError).toBe(true);
+      expect(githubIssue).not.toHaveBeenCalled();
+    } finally {
+      await h.cleanup();
+    }
+  } finally {
+    vi.unstubAllGlobals();
+    // reset-modules: restore the default build after importing modules with the OpenMo compile-time flag
+    vi.resetModules();
+  }
 });

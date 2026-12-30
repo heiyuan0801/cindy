@@ -34,7 +34,6 @@ const release = {
 
 describe('OpenMo release source', () => {
   beforeEach(() => {
-    vi.resetModules();
     vi.resetAllMocks();
     vi.stubGlobal('__OPENMO_DESKTOP__', true);
     vi.stubEnv('XDT_CDN_BASE_URL', 'https://example.invalid');
@@ -47,7 +46,6 @@ describe('OpenMo release source', () => {
     Object.defineProperty(process, 'arch', { value: arch, configurable: true });
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
-    vi.resetModules();
     expect(mock.upstream).not.toHaveBeenCalled();
   });
 
@@ -94,7 +92,7 @@ describe('OpenMo release source', () => {
 
   it('honors GitHub rate-limit resets without falling back to another server', async () => {
     const { fetchOpenMoManifest } = await import('../openmoUpdate');
-    vi.useFakeTimers();
+    vi.useFakeTimers({ now: Date.now() - 120_000 });
     try {
       const reset = Math.floor(Date.now() / 1000) + 60;
       mock.fetch.mockResolvedValueOnce(new Response(null, { status: 403, headers: {

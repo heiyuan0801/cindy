@@ -1,4 +1,5 @@
 import { hasOpenMoAccountWindow } from '@/hooks/useOpenMoAccount';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { openMoReleases } from '@/lib/appReleaseLinks';
 import { OPENMO_ORIGIN, OPENMO_USAGE_URL } from '../../../shared/openmo';
 import { aboutSettings } from './AboutSection.settings-search';
@@ -937,7 +938,7 @@ export function AboutSection() {
         )}
         {openMoReleases && <LegalLinkRow label="GitHub Releases" url={openMoReleases} />}
         <AutoUpdateToggleRow showScheduledRelaunch />
-        <AnalyticsToggleRow />
+        {!IS_OPENMO_DESKTOP && <AnalyticsToggleRow />}
         {!window.electronAPI.hostClientMode && window.electronAPI.engineRoot && (
           <EngineRootRow
             cliStatusByKind={managedCliByKind}
@@ -954,7 +955,7 @@ export function AboutSection() {
         <SettingsBlock id={aboutSettings.logsDirLabel.targetId} className="p-0">
           <OpenLogsRow />
         </SettingsBlock>
-        <CrashAutoUploadToggleRow />
+        {!IS_OPENMO_DESKTOP && <CrashAutoUploadToggleRow />}
         <SettingsBlock id={aboutSettings.logUploadUploadLabel.targetId} className="p-0">
           <UploadLogsRow />
         </SettingsBlock>

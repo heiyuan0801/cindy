@@ -261,6 +261,10 @@ function omitDockPreviewAssetsPlugin(): Plugin {
   return {
     name: 'cindy-omit-dock-preview-assets',
     enforce: 'pre',
+    apply(config) {
+      return config.define?.__OPENMO_DESKTOP__ === true ||
+        !['darwin', 'mas'].includes(requestedTargetPlatform());
+    },
     load(id) {
       const file = id.split('?')[0].replace(/\\/g, '/');
       if (file === builtInIcon || (file.startsWith(artworkDir) && file.endsWith('.png'))) {
@@ -279,9 +283,7 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       ...rendererConfig.plugins,
       mode === 'production' && mainAsciiPlugin('renderer'),
-      ...(['darwin', 'mas'].includes(requestedTargetPlatform())
-        ? []
-        : [omitDockPreviewAssetsPlugin()]),
+      omitDockPreviewAssetsPlugin(),
     ],
     resolve: {
       ...rendererConfig.resolve,
@@ -303,6 +305,7 @@ const rendererConfig = {
   plugins: [react(), pdfjsAssetsPlugin(), zodLocaleSideEffectsPlugin()],
   resolve: {
     alias: {
+      '@/analytics/tapdbClient': path.resolve(__dirname, 'src/renderer/analytics/disabledTapdb.ts'),
       '@': path.resolve(__dirname, 'src/renderer'),
     },
     dedupe: [...TIPTAP_AND_PROSEMIRROR_PACKAGES, ...CODEMIRROR_RUNTIME_PACKAGES],

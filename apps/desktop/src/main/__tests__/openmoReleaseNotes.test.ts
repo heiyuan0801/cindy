@@ -15,14 +15,12 @@ vi.mock('../logger', () => ({ createLogger: () => ({ info: vi.fn(), warn: vi.fn(
 
 describe('OpenMo stable update channel', () => {
   beforeEach(() => {
-    vi.resetModules();
     vi.resetAllMocks();
     vi.stubGlobal('__OPENMO_DESKTOP__', true);
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    vi.resetModules();
     expect(api.cdn).not.toHaveBeenCalled();
     expect(api.request).not.toHaveBeenCalled();
     expect(api.download).not.toHaveBeenCalled();
@@ -61,6 +59,8 @@ describe('OpenMo stable update channel', () => {
   });
 
   it('retries the repository after a transient failure or empty notes without falling back to the CDN', async () => {
+    // reset-modules: simulate a cold launch without the previous release index in memory
+    vi.resetModules();
     const { fetchReleaseNotesIndex, fetchReleaseNotes } = await import('../releaseNotesService');
     api.versions.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(['1.0.0']);
     api.notes.mockRejectedValueOnce(new Error('offline'))

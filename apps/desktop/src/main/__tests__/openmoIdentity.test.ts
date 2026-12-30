@@ -5,13 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('OpenMo desktop identity', () => {
   beforeEach(() => {
-    vi.resetModules();
     vi.stubGlobal('__OPENMO_DESKTOP__', true);
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    vi.resetModules();
   });
 
   it('keeps analytics off when accepting terms on a new OpenMo profile', async () => {

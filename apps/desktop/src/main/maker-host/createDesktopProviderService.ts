@@ -1,4 +1,5 @@
 import { PI_GOOGLE_AI_ULTRA_PROVIDER } from '../../shared/piGoogleAiUltra.js';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { createPiGoogleAiUltraModels } from './piGoogleAiUltraRuntimeCore.js';
 import { piGoogleAiUltraAuthFile } from './pi-google-ai-ultra.desktop.js';
 import { getReadyBinaryPath } from '../agent-binaries/index.js';
@@ -275,6 +276,9 @@ const io: CatalogIO = {
 };
 
 function buildSource(): CatalogSourceConfig {
+  if (IS_OPENMO_DESKTOP && (app.isPackaged || !process.env.XDT_MODELS_URL?.trim())) {
+    return { disableFetch: true, localPath: app.isPackaged ? undefined : process.env.XDT_MODELS_PATH };
+  }
   const explicitUrl = process.env.XDT_MODELS_URL;
   const baseUrl = getClientEndpoint('modelAccessApiBaseUrl');
   const usesBuildRealm = baseUrl === getBuildClientEndpoint('modelAccessApiBaseUrl');
@@ -515,6 +519,7 @@ export async function refreshActiveCatalogFromSourceWithChange(): Promise<Active
   await ensureActiveCatalogLoaded();
   const baseSourceConfig = buildSource();
   if (baseSourceConfig.disableFetch && !baseSourceConfig.localPath) {
+    if (IS_OPENMO_DESKTOP) return { catalog: getActiveCatalog(), changed: false };
     throwIpcError(
       'MODEL_CATALOG_FETCH_DISABLED',
       '模型目录远程拉取未启用,本次未发起请求(若已设 XDT_DISABLE_MODELS_FETCH=1 请先移除)',

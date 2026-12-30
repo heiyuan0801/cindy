@@ -22895,7 +22895,7 @@
       },
       "renameFailed": "重命名失败",
       "pinFailed": "操作失败",
-      "projectPinSaveFailed": "未能保存项目置顶状态。若反复发生，可在设置的「关于」中上传日志",
+      "projectPinSaveFailed": "未能保存项目置顶状态。若反复发生，可在设置的「关于」中查看本地日志。",
       "muteNotificationsFailed": "更新通知设置失败",
       "deleteFailed": "删除失败，请重试",
       "deleteUnconfirmed": "暂未确认删除，请稍后刷新任务列表查看",
@@ -29511,12 +29511,12 @@
           "description": "调研、美术、开发、验收，\n几位搭档同时开工，我来把关。"
         },
         "remote": {
-          "title": "人走开，活不停",
-          "description": "手机上看进度、拍板，\n需要时还能直接遥控电脑。"
+          "title": "模型由你选",
+          "description": "登录 OpenMo 授权模型，或用自己的 API Key。"
         },
         "game": {
-          "title": "从一款游戏开始",
-          "description": "试着对我说：\n「做个黑猫跑酷小游戏，发我试玩。」"
+          "title": "从一个小游戏开始",
+          "description": "试试说「做个像素跳跃游戏，让我试玩。」"
         }
       },
       "themeToLight": "切换为浅色",
@@ -31086,6 +31086,14 @@
     "return": "返回原任务"
   },
   "openmo": {
+    "support": "OpenMo 支持",
+    "tickets": "打开反馈中心",
+    "docs": "使用文档",
+    "supportDescription": "查看使用指南，或联系 OpenMo 支持。",
+    "feedbackTitle": "问题反馈",
+    "feedbackHint": "复制后粘贴到反馈中心提交。这里不会上传日志或对话，请勿填写密钥或密码。",
+    "feedbackPlaceholder": "请描述操作步骤、实际结果和预期结果",
+    "copyFeedback": "复制反馈",
     "responses": "适用于 OpenAI 分组（Responses）。Claude 分组请选择 OpenMo · Claude。",
     "anthropic": "适用于 Claude 分组（Anthropic Messages）。",
     "usage": "查看密钥用量",

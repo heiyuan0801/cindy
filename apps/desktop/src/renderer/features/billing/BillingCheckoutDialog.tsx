@@ -5,7 +5,7 @@ import * as QRCode from 'qrcode';
 import { Check, CircleAlert, ExternalLink, LoaderCircle, RotateCcw, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import cindyIconUrl from '@/../../resources/icon.png?url';
+import openMoIconUrl from '../../../../assets/openmo/icon.png?url';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import { billingApi } from './api';
@@ -218,7 +218,7 @@ export function BillingCheckoutDialog({
                             aria-hidden="true"
                             className="pointer-events-none absolute grid size-10 place-items-center rounded-lg bg-white p-1"
                           >
-                            <img src={cindyIconUrl} className="size-8" alt="" />
+                            <img src={openMoIconUrl} className="size-8" alt="" />
                           </span>
                         </>
                       ) : (

@@ -1,5 +1,6 @@
-import illustration from '../../renderer/assets/splash/illustration.webp?inline';
-import wordmark from '../../renderer/assets/splash/wordmark.png?inline';
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import mark from '../../../assets/openmo/mark.svg?inline';
+import wordmark from '../../renderer/assets/openmo/wordmark-dark.svg?inline';
 import type { AwayGuardAppearance } from '../../shared/awayGuard';
 
 export const escapeHtml = (value: string) =>
@@ -62,17 +63,17 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;user-sel
 .dim{animation:dim 1500ms ease-in-out ${brightS}s forwards}
 .drift{transform:translate(var(--drift-x,0vw),var(--drift-y,0vh));transition:transform 2s ease-in-out}
 main{width:min(1000px,80vw);display:flex;align-items:center;justify-content:center;gap:clamp(24px,4vw,72px)}
-.hero{width:min(36vw,48vh,480px);height:auto;flex-shrink:0}
+.hero{width:min(24vw,36vh,240px);height:auto;flex-shrink:0}
 .copy{max-width:420px}
 .wordmark{display:block;width:clamp(140px,15vw,200px);height:auto;margin-bottom:28px}
 h1{font-size:clamp(20px,2vw,28px);font-weight:500;line-height:1.5;letter-spacing:-.02em;margin:0;text-wrap:balance}
 p{font-size:14px;line-height:1.8;color:#a3a3a3;margin:16px 0 0;text-wrap:balance}
 @keyframes dim{to{opacity:.3}}
 @media(prefers-reduced-motion:reduce){.drift{transition:none}}
-@media(max-aspect-ratio:1/1){main{flex-direction:column;gap:16px;text-align:center}.hero{width:min(60vw,40vh)}.wordmark{margin:0 auto 20px}.copy{max-width:80vw}h1{font-size:20px}}
+@media(max-aspect-ratio:1/1){main{flex-direction:column;gap:16px;text-align:center}.hero{width:min(42vw,28vh,240px)}.wordmark{margin:0 auto 20px}.copy{max-width:80vw}h1{font-size:20px}}
 </style></head><body><div class="dim"><div class="drift"><main>
-<img class="hero" src="${illustration}" alt="">
-<section class="copy"><img class="wordmark" src="${wordmark}" alt="Cindy">
+<img class="hero" src="${escapeHtml(mark)}" alt="">
+<section class="copy"><img class="wordmark" src="${escapeHtml(wordmark)}" alt="${escapeHtml(BRAND_NAME)}">
 <h1>${escapeHtml(status)}</h1><p>${escapeHtml(hint)}</p></section>
 </main></div></div></body></html>`;
 }

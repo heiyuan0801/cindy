@@ -86,6 +86,7 @@ async function flush() {
 describe('Agent app update install', () => {
   it('names OpenMo in permission and update messages while preserving the original tool protocol', async () => {
     vi.stubGlobal('__OPENMO_DESKTOP__', true);
+    // reset-modules: load the OpenMo build after the default brand was evaluated at import time
     vi.resetModules();
     try {
       const { createAgentAppUpdateService: openMo } = await import('../agentAppUpdateService.js');
@@ -114,6 +115,7 @@ describe('Agent app update install', () => {
       await flush();
     } finally {
       vi.unstubAllGlobals();
+      // reset-modules: restore the default build after importing modules with the OpenMo compile-time flag
       vi.resetModules();
     }
   });

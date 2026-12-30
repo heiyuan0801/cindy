@@ -487,8 +487,11 @@ static bool copy(CHyprOpenGLImpl *self, const CBox &box) {
   if (!dialog) {
     if (!heroTexture)
       heroTexture = artwork(heroPng, sizeof(heroPng));
-    if (!wordmarkTexture)
-      wordmarkTexture = artwork(wordmarkDarkPng, sizeof(wordmarkDarkPng));
+    if (!wordmarkTexture) {
+      wordmarkTexture = g_pHyprRenderer->renderText("OpenMo", foreground(), 48, false, "", 300);
+      if (wordmarkTexture)
+        wordmarkTexture->m_imageDescription = NColorManagement::DEFAULT_SRGB_IMAGE_DESCRIPTION;
+    }
     const double w = full.w / scale, h = full.h / scale;
     const double dx = w * driftSpots[spot][0] / 100, dy = h * driftSpots[spot][1] / 100;
     renderedDim = alpha < 1.F;
@@ -496,8 +499,8 @@ static bool copy(CHyprOpenGLImpl *self, const CBox &box) {
     // Away covers say what is going on too (labels 6 and 7 when Main sends them).
     const size_t status = gate.away && texts.size() >= 8 ? 6 : 0;
     const bool portrait = w <= h;
-    const double heroWidth = portrait ? std::min(w * .68, h * .46)
-                                     : std::min({w * .48, h * .62, 600.});
+    const double heroWidth = portrait ? std::min({w * .42, h * .28, 160.})
+                                     : std::min({w * .24, h * .36, 160.});
     const double heroHeight = heroTexture ? heroWidth * heroTexture->m_size.y / heroTexture->m_size.x : heroWidth;
     const double gap = portrait ? 16. : std::clamp(w * .04, 24., 72.);
     const double copyWidth = std::min(460., portrait ? w * .85 : w * .92 - heroWidth - gap);

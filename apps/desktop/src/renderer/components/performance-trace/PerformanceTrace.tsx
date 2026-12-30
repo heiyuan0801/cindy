@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Activity, CheckCircle2, FolderOpen, Monitor, RotateCcw, Square } from 'lucide-react';
@@ -138,6 +139,7 @@ export function PerformanceTrace({
   const recording = state.phase === 'recording';
   const pending = busy || ['starting', 'saving', 'uploading'].includes(state.phase);
   const ready = view !== 'start' && ['ready', 'uploading'].includes(state.phase);
+  const canSubmit = !IS_OPENMO_DESKTOP && !state.uploaded;
   const previousSummary =
     state.startedAt === null
       ? ''
@@ -249,7 +251,7 @@ export function PerformanceTrace({
                       })}
                     </span>
                   </div>
-                  {!state.uploaded && (
+                  {canSubmit && (
                     <Button
                       size="sm"
                       variant="secondary"
@@ -263,7 +265,7 @@ export function PerformanceTrace({
                   )}
                 </div>
                 {state.partial && <p role="status">{t('performanceTrace.partial')}</p>}
-                {state.uploaded ? (
+                {!IS_OPENMO_DESKTOP && (state.uploaded ? (
                   <p role="status">{t('performanceTrace.uploaded', { id: state.reportId })}</p>
                 ) : (
                   <>
@@ -282,9 +284,9 @@ export function PerformanceTrace({
                       />
                     </div>
                   </>
-                )}
+                ))}
                 <div className="space-y-2 text-muted-foreground">
-                  <p>{t('performanceTrace.resultDescription')}</p>
+                  {!IS_OPENMO_DESKTOP && <p>{t('performanceTrace.resultDescription')}</p>}
                   <p>{t('performanceTrace.localScope')}</p>
                   <Button
                     size="sm"
@@ -308,15 +310,15 @@ export function PerformanceTrace({
         }
         confirmText={t(
           ready
-            ? state.uploaded
-              ? 'performanceTrace.new'
-              : 'performanceTrace.submit'
+            ? canSubmit
+              ? 'performanceTrace.submit'
+              : 'performanceTrace.new'
             : recording
               ? 'performanceTrace.stop'
               : 'performanceTrace.start',
         )}
         onConfirm={() =>
-          void run(ready ? (state.uploaded ? 'start' : 'upload') : recording ? 'stop' : 'start')
+          void run(ready ? (canSubmit ? 'upload' : 'start') : recording ? 'stop' : 'start')
         }
         cancelText={t('performanceTrace.close')}
         onCancel={() => setOpen(false)}

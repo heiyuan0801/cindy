@@ -8549,7 +8549,7 @@ const registerIpcHandlers = () => {
     hostManagementIpcProxy,
   );
 
-  const companyReporting = !hostClientMode ? createCompanyTokenReporting(onAnalyticsPermissionChange) : null;
+  const companyReporting = !IS_OPENMO_DESKTOP && !hostClientMode ? createCompanyTokenReporting(onAnalyticsPermissionChange) : null;
   if (companyReporting) onQuit('company-reporting', () => companyReporting.dispose(), 'post-async');
   ipcMain.handle('auth:initialize', async () => {
     try {

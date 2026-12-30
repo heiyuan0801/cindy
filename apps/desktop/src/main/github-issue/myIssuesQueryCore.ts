@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 
 import {
   myIssueUrl,
@@ -41,6 +42,16 @@ export interface MyIssuesListDeps {
 }
 
 export async function handleMyIssuesList(raw: unknown, deps: MyIssuesListDeps): Promise<MyIssuesListResponse> {
+  if (IS_OPENMO_DESKTOP) {
+    return {
+      success: true,
+      items: [],
+      githubEnhancement: null,
+      githubEnhancementFailed: false,
+      degraded: 'platform-unavailable',
+      truncated: false,
+    };
+  }
   const force = !!(raw && typeof raw === 'object' && (raw as { force?: unknown }).force === true);
   try {
     const result = await deps.list({ force });
@@ -66,6 +77,7 @@ export async function handleMyIssuesList(raw: unknown, deps: MyIssuesListDeps): 
 }
 
 export async function handleMyIssuesSnapshot(deps: MyIssuesSnapshotDeps): Promise<MyIssuesSnapshot | null> {
+  if (IS_OPENMO_DESKTOP) return null;
   try {
     return await deps.read();
   } catch (err) {

@@ -2651,3 +2651,33 @@ vi.mock('../../ownerContext.js', () => ({
   hasCommittedOwner: () => Boolean(h.owner),
   ownerScopedPath: (...parts: string[]) => path.join(os.tmpdir(), 'provider-catalog-realm-reload', h.owner, ...parts),
 }));
+
+it('uses the bundled OpenMo catalog at startup and preserves local providers across refreshes', async () => {
+  vi.stubGlobal('__OPENMO_DESKTOP__', true);
+  vi.stubEnv('XDT_MODELS_URL', undefined);
+  vi.stubEnv('XDT_MODELS_PATH', undefined);
+  // reset-modules: start the OpenMo build after the cross-realm catalog service has initialized
+  vi.resetModules();
+  try {
+    const service = await import('../createDesktopProviderService.js');
+    const index = h.loads.length;
+    const loading = service.ensureActiveCatalogLoaded();
+    const load = h.loads[index]!;
+    expect(load.source.disableFetch).toBe(true);
+    expect(load.source.baseUrl).toBeUndefined();
+    expect(load.source.fallbackBaseUrl).toBeUndefined();
+    load.resolve(catalogNamed('openmo-local'), 'fallback');
+    const catalog = await loading;
+    const active = await import('../active-catalog.js');
+    const before = structuredClone(active.getActiveCatalog().providers);
+    expect(before[0]?.name).toBe('openmo-local');
+    expect(before.map(p => p.id)).toEqual(catalog.providers.map(p => p.id));
+    const refresh = await service.refreshActiveCatalogFromSourceWithChange();
+    expect(refresh.changed).toBe(false);
+    expect(refresh.catalog.providers).toEqual(before);
+    expect(h.loads).toHaveLength(index + 1);
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  }
+});

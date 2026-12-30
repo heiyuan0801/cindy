@@ -1,6 +1,6 @@
 import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { TAB_LABEL_KEY } from '@/lib/tabLabels';
-import { APP_ICONS, SELECTABLE_WALLPAPER_IDS } from '../../../shared/appearanceSettings';
+import { APP_ICONS, SELECTABLE_WALLPAPER_IDS, supportsDockIconSelection } from '../../../shared/appearanceSettings';
 import { defineSettings, type SettingsSearchModule } from './settingsSearchTypes';
 
 export const UI_FONT_PRESETS = [
@@ -230,7 +230,7 @@ export const appearanceSettings = defineSettings({
     sectionKey: 'settings.appearance.themeLabel',
     descriptionKey: 'settings.appearance.appIcon.description',
     options: APP_ICONS.map((value) => ({ value, labelKey: `settings.appearance.appIcon.options.${value}` })),
-    isVisible: ({ platform }) => platform === 'darwin',
+    isVisible: ({ platform }) => supportsDockIconSelection(platform),
   },
   themeLabel: {
     id: 'settings.appearance.themeLabel',

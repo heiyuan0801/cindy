@@ -6,6 +6,8 @@ import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { OpenMoIntroArtwork } from './OpenMoIntroArtwork';
 import * as Dialog from '@radix-ui/react-dialog';
 import { WINDOW_DRAG_STYLE } from '@/components/layout/windowDrag';
 import { logoDark, logoLight } from '@/hooks/useBrandLogo';
@@ -225,6 +227,11 @@ export function Cindy3DOnboarding({ copy, onSkip, onComplete }: Cindy3DOnboardin
   }, [cancelFrame, requestDraw]);
 
   useEffect(() => {
+    if (IS_OPENMO_DESKTOP) {
+      readyRef.current = true;
+      setRenderMode('still');
+      return;
+    }
     const canvas = canvasRef.current;
     const stage = stageRef.current;
     if (!canvas || !stage) return;
@@ -410,6 +417,7 @@ export function Cindy3DOnboarding({ copy, onSkip, onComplete }: Cindy3DOnboardin
       className="cindy-3d-onboarding"
       data-theme={dark ? 'dark' : 'light'}
       data-render={renderMode}
+      data-openmo={IS_OPENMO_DESKTOP || undefined}
       style={{ '--welcome': welcome } as CSSProperties}
       aria-label={copy.navigationLabel}
       onPointerDown={onPointerDown}
@@ -441,18 +449,28 @@ export function Cindy3DOnboarding({ copy, onSkip, onComplete }: Cindy3DOnboardin
       </header>
 
       <section ref={stageRef} id="stage" aria-label={copy.navigationLabel}>
-        <canvas ref={canvasRef} id="scene" aria-hidden="true" />
-        {currentPosters.map((poster, index) => (
+        {IS_OPENMO_DESKTOP ? pages.map((page, index) => (
           <div
-            key={poster}
             className="still"
-            aria-hidden="true"
-            style={{
-              backgroundImage: 'url("' + poster + '")',
-              transform: 'translate3d(' + (index - position) * 100 + '%, 0, 0)',
-            }}
-          />
-        ))}
+            key={page.title}
+            style={{ transform: 'translate3d(' + (index - position) * 100 + '%, 0, 0)' }}
+          >
+            <OpenMoIntroArtwork page={index} />
+          </div>
+        )) : <>
+          <canvas ref={canvasRef} id="scene" aria-hidden="true" />
+          {currentPosters.map((poster, index) => (
+            <div
+              key={poster}
+              className="still"
+              aria-hidden="true"
+              style={{
+                backgroundImage: 'url("' + poster + '")',
+                transform: 'translate3d(' + (index - position) * 100 + '%, 0, 0)',
+              }}
+            />
+          ))}
+        </>}
       </section>
 
       <section className="caption" aria-live="polite" aria-atomic="true">

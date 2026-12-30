@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import i18n from '@/i18n';
 import { getDataOwnerGeneration, isDataOwnerGenerationCurrent, isDataOwnerIdCurrent } from '@/contexts/dataOwnerGeneration';
 import { getToastSnapshot, subscribeToastStore, toast, type ToastActionPoint } from './toast';
@@ -161,6 +162,7 @@ export function hasGithubStarBlockingUi(): boolean {
 export function installGithubStarPrompt(environment: PromptEnvironment & {
   subscribe(listener: (navigated?: boolean) => void): () => void;
 }): () => void {
+  if (IS_OPENMO_DESKTOP) return () => {};
   const owner = getDataOwnerGeneration();
   if (!owner.dataOwnerId) return () => {};
   let storage: Storage;
@@ -194,6 +196,7 @@ export function showGithubStarPrompt(
     open: () => window.electronAPI.openExternal(REPOSITORY_URL),
   },
 ): () => void {
+  if (IS_OPENMO_DESKTOP) return () => {};
   let closed = false;
   let busy = false;
   const openBrowser = async () => {

@@ -22991,7 +22991,7 @@
       },
       "renameFailed": "Gagal mengganti nama",
       "pinFailed": "Operasi gagal",
-      "projectPinSaveFailed": "Tidak dapat menyimpan status semat proyek. Jika ini terus terjadi, unggah log dari Pengaturan → Tentang.",
+      "projectPinSaveFailed": "Tidak dapat menyimpan status semat proyek. Jika ini terus terjadi, periksa log lokal di Pengaturan → Tentang.",
       "muteNotificationsFailed": "Gagal memperbarui pengaturan notifikasi",
       "deleteFailed": "Gagal menghapus. Coba lagi.",
       "deleteUnconfirmed": "Penghapusan belum terkonfirmasi. Segarkan daftar tugas nanti untuk memeriksa.",
@@ -29624,12 +29624,12 @@
           "description": "Research, art, development and QA can run in parallel.\nI keep the work moving together."
         },
         "remote": {
-          "title": "Step away. The work keeps moving",
-          "description": "Check progress and make decisions from your phone,\nand take control of your computer when needed."
+          "title": "Pilih modelmu",
+          "description": "Izinkan akses model lewat OpenMo atau gunakan kunci API sendiri."
         },
         "game": {
-          "title": "Start with a game",
-          "description": "Try saying:\n“Make a black-cat parkour game and send me a playable build.”"
+          "title": "Mulai dengan gim",
+          "description": "Coba katakan “Buat gim platform piksel yang bisa kumainkan.”"
         }
       },
       "themeToLight": "Switch to light mode",
@@ -31212,6 +31212,14 @@
     "return": "Kembali ke tugas asli"
   },
   "openmo": {
+    "support": "Dukungan OpenMo",
+    "tickets": "Buka tiket dukungan",
+    "docs": "Dokumentasi",
+    "supportDescription": "Baca panduan atau hubungi dukungan OpenMo.",
+    "feedbackTitle": "Masukan",
+    "feedbackHint": "Salin masukan ke tiket untuk mengirimnya. Log dan percakapan tidak diunggah. Jangan sertakan kunci atau kata sandi.",
+    "feedbackPlaceholder": "Jelaskan langkah, hasil yang muncul, dan hasil yang diharapkan",
+    "copyFeedback": "Salin masukan",
     "responses": "Untuk grup OpenAI yang menggunakan Responses. Untuk grup Claude, pilih OpenMo · Claude.",
     "anthropic": "Untuk grup Claude yang menggunakan Anthropic Messages.",
     "usage": "Lihat penggunaan API key",

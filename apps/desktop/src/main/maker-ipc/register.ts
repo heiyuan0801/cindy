@@ -1773,6 +1773,8 @@ import {
 import { createNetworkRecoveryStore, NETWORK_RECOVERY_WAITS_FILENAME, type SavedNetworkRecoveryWait } from './networkRecoveryStore.js';
 import { createHardOfflineMemory } from './hardOfflineMemoryCore.js';
 import { getClientEndpoint } from '../clientEndpointsService.js';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { OPENMO_ORIGIN } from '../../shared/openmo.js';
 import { findInterruptedAwaitingAnswerCards, listInterruptedResumeCandidateRows } from '../localDb/interruptedResumeCandidates.js';
 import type { StartupInterruptedActivity, StartupInterruptedTask } from '../device-link/taskActivity.js';
 import { readRemoteBotSessionAccess } from '../localDb/ipc/botRemoteSessionAccess.js';
@@ -2785,6 +2787,7 @@ function isHostLocallyOffline(): boolean {
 }
 
 function resolveConnectivityProbeUrl(): string | null {
+  if (IS_OPENMO_DESKTOP) return OPENMO_ORIGIN;
   try {
     const authBase = getClientEndpoint('authApiBaseUrl');
     if (authBase) return new URL(authBase).origin;

@@ -2456,7 +2456,6 @@ describe('OpenMo GitHub updates', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    vi.resetModules();
   });
 
   it('rejects upstream and unverified manifests even if a local ZIP exists', async () => {

@@ -22895,7 +22895,7 @@
       },
       "renameFailed": "名前の変更に失敗しました",
       "pinFailed": "操作に失敗しました",
-      "projectPinSaveFailed": "プロジェクトの固定状態を保存できませんでした。繰り返し発生する場合は、設定の「情報」からログをアップロードしてください。",
+      "projectPinSaveFailed": "プロジェクトの固定状態を保存できませんでした。繰り返し発生する場合は、設定の「情報」でローカルログを確認してください。",
       "muteNotificationsFailed": "通知設定の変更に失敗しました",
       "deleteFailed": "削除に失敗しました。再試行してください",
       "deleteUnconfirmed": "削除はまだ確認できていません。しばらくしてからタスク一覧を更新して確認してください。",
@@ -29508,12 +29508,12 @@
           "description": "Research, art, development and QA can run in parallel.\nI keep the work moving together."
         },
         "remote": {
-          "title": "Step away. The work keeps moving",
-          "description": "Check progress and make decisions from your phone,\nand take control of your computer when needed."
+          "title": "モデルを選択",
+          "description": "OpenMo でモデルを認証するか、お持ちの API キーを使えます。"
         },
         "game": {
-          "title": "Start with a game",
-          "description": "Try saying:\n“Make a black-cat parkour game and send me a playable build.”"
+          "title": "ゲームから始めよう",
+          "description": "「遊べるドット絵のジャンプゲームを作って」と頼んでみましょう。"
         }
       },
       "themeToLight": "Switch to light mode",
@@ -31088,6 +31088,14 @@
     "return": "元のタスクに戻る"
   },
   "openmo": {
+    "support": "OpenMo サポート",
+    "tickets": "チケットを開く",
+    "docs": "ドキュメント",
+    "supportDescription": "ガイドを読むか、OpenMo サポートにお問い合わせください。",
+    "feedbackTitle": "フィードバック",
+    "feedbackHint": "内容をコピーし、チケットに貼り付けて送信してください。ログや会話はアップロードされません。キーやパスワードは入力しないでください。",
+    "feedbackPlaceholder": "操作手順、実際の結果、期待した結果を記入してください",
+    "copyFeedback": "内容をコピー",
     "responses": "Responses を使う OpenAI グループ向けです。Claude グループの場合は OpenMo · Claude を選択してください。",
     "anthropic": "Anthropic Messages を使う Claude グループ向けです。",
     "usage": "キーの使用量を確認",

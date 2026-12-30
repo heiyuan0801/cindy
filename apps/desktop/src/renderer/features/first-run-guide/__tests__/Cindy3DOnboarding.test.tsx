@@ -161,3 +161,30 @@ it('cancels the pending frame on unmount', async () => {
   advanceFrame();
   expect(stage.draw).toHaveBeenCalledTimes(count);
 });
+
+it('shows the four OpenMo illustrations without loading the legacy WebGL stage', async () => {
+  // reset-modules: load the OpenMo build after the default brand was evaluated at import time
+  vi.resetModules();
+  vi.stubGlobal('__OPENMO_DESKTOP__', true);
+  try {
+    const { Cindy3DOnboarding: Intro } = await import('../Cindy3DOnboarding');
+    const complete = vi.fn();
+    const view = render(<Intro copy={copy} onSkip={vi.fn()} onComplete={complete} />);
+    await act(async () => { await vi.dynamicImportSettled(); });
+    expect(view.container.querySelectorAll('.openmo-intro-art')).toHaveLength(4);
+    expect(view.container.querySelector('canvas')).toBeNull();
+    expect(view.container.querySelector('.still')?.getAttribute('style')).not.toContain('poster-');
+    fireEvent.click(screen.getByRole('button', { name: 'Light' }));
+    expect(view.container.querySelector('[data-openmo]')?.getAttribute('data-theme')).toBe('light');
+    for (let page = 2; page <= 4; page++) {
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      expect(screen.getByRole('heading', { name: 'Page ' + page })).toBeTruthy();
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(complete).toHaveBeenCalledOnce();
+    expect(stage.draw).not.toHaveBeenCalled();
+  } finally {
+    // reset-modules: restore the default build after importing modules with the OpenMo compile-time flag
+    vi.resetModules();
+  }
+});

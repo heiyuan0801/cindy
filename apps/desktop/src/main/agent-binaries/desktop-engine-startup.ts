@@ -1,4 +1,5 @@
 import { prepareOptionalPiRuntime, type PiRuntimeRecovery } from './pi-runtime-recovery.js';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import type { AgentBinaryKind } from './binaryStatus.js';
 import type { PrepareOpts, PrepareResult } from './types.js';
 
@@ -39,7 +40,7 @@ export function createDesktopEngineStartup(ports: {
         return { claudeCode: skipped, codex: skipped, pi: skipped, ripgrep: skipped, allPassed: true, platform };
       }
 
-      if (ports.isPackaged && !ports.hasCachedManifest()) await ports.fetchManifest(2_500);
+      if (!IS_OPENMO_DESKTOP && ports.isPackaged && !ports.hasCachedManifest()) await ports.fetchManifest(2_500);
       const localOptions = { localOnly: true, broadcastProgress: false, broadcastFailure: false };
       const claudeDisabled = ports.isEngineDisabled?.('claude-code') === true;
       const codexDisabled = ports.isEngineDisabled?.('codex') === true;
@@ -91,7 +92,7 @@ export function createDesktopEngineStartup(ports: {
       await ports.registerLocalServices();
       backgroundUpdatesStarted = true;
       if (obsoleteCleanupState === 'pending') obsoleteCleanupState = 'done';
-      ports.startBackgroundUpdates();
+      if (!IS_OPENMO_DESKTOP) ports.startBackgroundUpdates();
       ports.onStartupReady();
       return { ...engines, pi, ripgrep: { status: 'passed' as const }, allPassed: true, platform };
     },

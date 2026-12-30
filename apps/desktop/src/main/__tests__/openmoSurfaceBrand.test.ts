@@ -2,13 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('OpenMo desktop labels', () => {
   beforeEach(() => {
-    vi.resetModules();
     vi.stubGlobal('__OPENMO_DESKTOP__', true);
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    vi.resetModules();
   });
 
   it('identifies the desktop fork in all three local engines without renaming tool IDs', async () => {
@@ -64,5 +62,39 @@ describe('OpenMo desktop labels', () => {
     const commands = new DesktopCommandRegistry();
     commands.register({ name: 'issue', description: 'Send feedback', execute: vi.fn() });
     expect(commands.list()).toMatchObject([{ name: 'issue', meta: 'OpenMo' }]);
+  });
+});
+
+describe('OpenMo help and plugin references', () => {
+  beforeEach(() => {
+    vi.stubGlobal('__OPENMO_DESKTOP__', true);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps desktop help in sync with account, provider, support and release behavior', async () => {
+    const { HELP_KNOWLEDGE } = await import('../maker-ipc/helpKnowledge.generated.js');
+    const content = (id: string) => HELP_KNOWLEDGE.find(doc => doc.id === id)?.content;
+    expect(new Set(HELP_KNOWLEDGE.map(doc => doc.id)).size).toBe(HELP_KNOWLEDGE.length);
+    expect(content('getting-started')).toContain('copy the authorization link');
+    expect(content('providers')).toContain('OpenMo · Claude');
+    expect(content('usage')).toContain('https://openmo.dev/key-usage');
+    expect(content('updates-and-about')).toContain('github.com/heiyuan0801/cindy/releases');
+    expect(content('commands')).toContain('https://openmo.dev/tickets');
+    expect(content('plugins')).toContain('.cindy');
+    expect(content('worktrees')).toContain('.openmo-worktrees');
+    expect(JSON.stringify(HELP_KNOWLEDGE)).not.toMatch(/Cindy account|makecindy\/cindy|official bot|cindy\.app\//);
+  });
+
+  it('omits the upstream manual URL and its digest from plugin requests', async () => {
+    const { createMcpAppsManualResolver, applyMcpAppsManualHeaders } = await import('../cindy-brain/mcpAppsManualHeaders');
+    const cdnBaseUrl = vi.fn();
+    const resolve = createMcpAppsManualResolver({ appVersion: () => '0.2.1', readManual: () => new Uint8Array([1]), cdnBaseUrl });
+    const headers = { 'cindy-mcp-apps-manual': 'old', 'Cindy-MCP-Apps-Manual-Sha256': 'old', Accept: 'text/plain' };
+    applyMcpAppsManualHeaders(headers, resolve());
+    expect(headers).toEqual({ Accept: 'text/plain' });
+    expect(cdnBaseUrl).not.toHaveBeenCalled();
   });
 });

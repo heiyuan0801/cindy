@@ -152,6 +152,28 @@ it('requires verified distribution, never labels or custom public flags', () => 
   ).not.toBeNull();
 });
 
+it('keeps OpenMo installation and usage reports off even with a previously valid target', async () => {
+  const previous = createPluginUsageReporting('owner').target(identity)!;
+  expect(previous).not.toBeNull();
+  vi.stubGlobal('__OPENMO_DESKTOP__', true);
+  // reset-modules: load the OpenMo build after the default brand was evaluated at import time
+  vi.resetModules();
+  try {
+    const { createPluginUsageReporting: createOpenMoReporting } = await import('../reporting');
+    const reporting = createOpenMoReporting('owner');
+    expect(reporting.scope()).toBeNull();
+    expect(reporting.target(identity)).toBeNull();
+    expect(reporting.operations?.scope()).toBeNull();
+    expect(reporting.operations?.installationPermission()).toBeNull();
+    await expect(reporting.send(previous, [], new AbortController().signal, vi.fn())).rejects.toThrow('source changed');
+    expect(state.report).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+    // reset-modules: restore the default build after importing modules with the OpenMo compile-time flag
+    vi.resetModules();
+  }
+});
+
 it.each([{ allowed: false }, { local: true }, { owner: 'other' }, { root: 'https://two' }])(
   'blocks a frozen target when context changes: %o',
   (change) => {

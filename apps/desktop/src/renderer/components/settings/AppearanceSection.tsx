@@ -54,6 +54,7 @@ import { WallpaperSection } from './WallpaperSection';
 import {
   APPEARANCE_LIMITS,
   DEFAULT_TERMINAL_FONT_FAMILY,
+  supportsDockIconSelection,
 } from '../../../shared/appearanceSettings';
 
 const log = createLogger('settings/AppearanceSection');
@@ -689,7 +690,7 @@ export function AppearanceSection() {
               }
             />
 
-            {window.electronAPI?.platform === 'darwin' ? (
+            {supportsDockIconSelection(window.electronAPI?.platform) ? (
               <SettingsRow
                 className="cindy-segmented-row"
                 title={<span id={appearanceSettings.appIcon.targetId}>{t(appearanceSettings.appIcon.titleKey)}</span>}

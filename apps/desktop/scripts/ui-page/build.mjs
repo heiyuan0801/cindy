@@ -293,6 +293,7 @@ const common = (definition, plugins, overlay) => ({
   assetNames: 'assets/[name]-[hash]',
   publicPath: '/',
   define: {
+    ...(definition.openMoDesktop ? { __OPENMO_DESKTOP__: 'true' } : {}),
     'import.meta.env.PROD': 'true',
     'import.meta.env.DEV': 'false',
     'import.meta.env.MODE': '"production"',

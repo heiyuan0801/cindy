@@ -2,6 +2,7 @@ import { runShellCommand, type CmdExecutionResult } from './shellCommandExecutor
 export { runShellCommand, type CmdExecutionResult } from './shellCommandExecutor.js';
 import { app, BrowserWindow, webContents } from 'electron';
 import { parseGoalCommand } from '@cindy/maker-shared/goal-command';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { MAKER_PUSH } from '../maker-ipc/channels.js';
 import { createLogger } from '../logger.js';
 import { t } from '../i18n.desktop.js';
@@ -331,7 +332,7 @@ export function registerBuiltinDesktopCommands(
 
   registry.register({
     name: 'issue',
-    get description() { return t('issueAgent.command.description'); },
+    get description() { return t(IS_OPENMO_DESKTOP ? 'openmo.feedbackHint' : 'issueAgent.command.description'); },
     execute: (ctx) => {
       sendDesktopCommandToSender(ctx, buildPayload('issue', ctx));
     },

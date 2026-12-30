@@ -137,13 +137,13 @@ const DEV_REPORTING_ENV = ANALYTICS_DEV_REPORTING_ENV;
 let buildGateLogged = false;
 
 export function isReportingBuild(): boolean {
-  if (app.isPackaged === true) return true;
-  const devOptIn = isAnalyticsReportingBuild(false, process.env);
-  if (!buildGateLogged) {
+  const packaged = app.isPackaged === true;
+  const enabled = isAnalyticsReportingBuild(packaged, process.env);
+  if (!packaged && !buildGateLogged) {
     buildGateLogged = true;
-    log.info('analytics build gate evaluated', { packaged: false, devOptIn });
+    log.info('analytics build gate evaluated', { packaged, devOptIn: enabled });
   }
-  return devOptIn;
+  return enabled;
 }
 
 export function isAnalyticsAllowed(): boolean {

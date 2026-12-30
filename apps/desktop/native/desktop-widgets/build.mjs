@@ -130,6 +130,10 @@ function compileAssets(resources) {
     for (const name of fs.readdirSync(from).filter((entry) => /^(inline-)?logo-.+\.imageset$/.test(entry))) {
       fs.cpSync(path.join(from, name), path.join(catalog, name), { recursive: true });
     }
+    const mark = path.join(desktop, 'assets/openmo/mark-template.svg');
+    for (const name of ['logo-cindy', 'inline-logo-cindy']) {
+      fs.copyFileSync(mark, path.join(catalog, `${name}.imageset`, `${name}.svg`));
+    }
     fs.mkdirSync(resources, { recursive: true });
     execFileSync(
       'xcrun',

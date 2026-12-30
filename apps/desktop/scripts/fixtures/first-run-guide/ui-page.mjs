@@ -25,10 +25,11 @@ async function finishIntro(page, ui) {
 
 export default {
   name: 'first-run-guide',
+  openMoDesktop: true,
   entry: './first-run-guide-fixture.tsx',
   viewport: { width: 1040, height: 760 },
-  real: 'FirstRunGuide (step selection, the static cover posters and every step page, the parked bar), useProviderOnboarding rows inside the model step, FirstRunGuideSection, translations and themes',
-  notCovered: 'The WebGL stage requires a GLB fetch blocked by the UI harness. The fixture exercises the built-in static poster fallback. Main-side once-only decision and reading other computers (unit-tested in src/main/setup-migration), the sign-in trigger and its wait for earlier-version data (SetupMigrationHost test), the Migration Assistant, provider wizard, task import page and teammate import form that the steps hand off to, real provider/session data and a real first sign-in',
+  real: 'FirstRunGuide (step selection, the OpenMo illustrations and every step page, the parked bar), useProviderOnboarding rows inside the model step, FirstRunGuideSection, translations and themes',
+  notCovered: 'Main-side once-only decision and reading other computers (unit-tested in src/main/setup-migration), the sign-in trigger and its wait for earlier-version data (SetupMigrationHost test), the Migration Assistant, provider wizard, task import page and teammate import form that the steps hand off to, real provider/session data and a real first sign-in',
   stubs: {
     'src/renderer/features/first-run-guide/cindy-3d/stage': "export const createStage = async () => { throw new Error('WebGL unavailable in the offline fixture'); };",
     'src/renderer/contexts/AuthContext': "export const useAuth = () => ({ mode: window.__guideLocal ? 'local' : 'cloud', dataOwnerId: 'fixture', isAuthenticated: !window.__guideLocal, isInitializing: false, user: { membershipKind: 'personal' }, exitLocalMode: async () => {} });",
@@ -144,6 +145,8 @@ export default {
     }
     await page.getByText(await ui.t('firstRunGuide.cindy3d.pages.welcome.title'), { exact: true }).waitFor();
     if (ui.case === 'default') {
+      assert.equal(await page.locator('.openmo-intro-art').count(), 4);
+      assert.equal(await page.locator('#stage canvas').count(), 0);
       const mark = page.getByRole('img', { name: 'OpenMo', exact: true });
       await mark.waitFor();
       if (ui.theme === 'light') await next(page, ui, 'firstRunGuide.cindy3d.themeToLight');

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 
 import { getPluginToolUi, pluginHasToolUi, pluginToolVisible } from '@cindy/plugin-protocol';
 
@@ -37,6 +38,7 @@ export function createMcpAppsManualResolver(deps: {
   readManual(): Uint8Array | null;
   cdnBaseUrl(): string;
 }): () => McpAppsManualRef | null {
+  if (IS_OPENMO_DESKTOP) return () => null;
   let manual: { path: string; sha256: string } | null | undefined;
   return () => {
     if (manual === undefined) {

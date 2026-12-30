@@ -22895,7 +22895,7 @@
       },
       "renameFailed": "易名未成",
       "pinFailed": "操作未成",
-      "projectPinSaveFailed": "项目置首之状未能存。若屡发，可于设定之「关于」上呈日志。",
+      "projectPinSaveFailed": "项目置首之状未能存。若屡发，可于设定之「关于」查本机日志。",
       "muteNotificationsFailed": "设讯免扰未成",
       "deleteFailed": "删除未成，请再试",
       "deleteUnconfirmed": "删否未明，请稍候重整差事录查看",
@@ -29638,12 +29638,12 @@
           "description": "调研、美术、开发、验收，\n几位搭档同时开工，我来把关。"
         },
         "remote": {
-          "title": "人走开，活不停",
-          "description": "手机上看进度、拍板，\n需要时还能直接遥控电脑。"
+          "title": "模型随君选",
+          "description": "登录 OpenMo 授权，亦可自备 API Key。"
         },
         "game": {
-          "title": "从一款游戏开始",
-          "description": "试着对我说：\n「做个黑猫跑酷小游戏，发我试玩。」"
+          "title": "先试一小戏",
+          "description": "试言「作一像素跳跃之戏，容我一试。」"
         }
       },
       "themeToLight": "切换为浅色",
@@ -31088,6 +31088,14 @@
     "return": "返回原差事"
   },
   "openmo": {
+    "support": "OpenMo 协助",
+    "tickets": "启反馈中心",
+    "docs": "用法指南",
+    "supportDescription": "阅指南，或洽 OpenMo。",
+    "feedbackTitle": "陈报问题",
+    "feedbackHint": "复制所述，贴入反馈中心呈交。此处不上传日志与对话，勿录密钥及密码。",
+    "feedbackPlaceholder": "请述所行、所得及所期",
+    "copyFeedback": "复制所述",
     "responses": "适用于 OpenAI 分组（Responses）。Claude 分组请选择 OpenMo · Claude。",
     "anthropic": "适用于 Claude 分组（Anthropic Messages）。",
     "usage": "查看密钥用量",

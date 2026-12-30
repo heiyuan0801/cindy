@@ -107,6 +107,16 @@ describe('heartbeat service app-mode isolation', () => {
   afterEach(() => {
     mocks.onQuitDisposer?.();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('does not subscribe to cloud sessions or start a heartbeat on OpenMo', async () => {
+    vi.stubGlobal('__OPENMO_DESKTOP__', true);
+    mocks.authState = authState('cloud', 'cloud-user-1');
+    const { initHeartbeatService } = await loadService();
+    initHeartbeatService();
+    expect(mocks.authListener).toBeNull();
+    expect(mocks.createHeartbeatClient).not.toHaveBeenCalled();
   });
 
   it('starts Cindy heartbeat only for a verified cloud session and stops on local mode', async () => {

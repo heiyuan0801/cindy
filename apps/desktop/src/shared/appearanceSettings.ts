@@ -1,4 +1,5 @@
 import { APP_ICONS, isAppIcon, type AppIcon } from '@cindy/maker-shared/app-icons';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { DEFAULT_FONT_SIZES } from './generated/appearance-tokens';
 import { normalizePluginAppearanceSettings, type PluginAppearanceSettingsFields } from './pluginAppearance';
 import type { AppearanceFontResource } from './pluginAppearance';
@@ -25,6 +26,9 @@ export interface AppearanceOverrides extends PluginAppearanceSettingsFields {
 }
 
 export { APP_ICONS, isAppIcon, type AppIcon };
+
+export const supportsDockIconSelection = (platform?: string): boolean =>
+  !IS_OPENMO_DESKTOP && platform === 'darwin';
 
 export type WallpaperMotion = 'static' | 'dynamic';
 
@@ -93,13 +97,17 @@ export const APPEARANCE_LIMITS = {
   wallpaperBlur: { min: 0, max: 20, step: 1 },
 } as const;
 
-export const SELECTABLE_WALLPAPER_IDS = [
-  'none',
+const CHARACTER_WALLPAPER_IDS = [
   'cindy-whisper',
   'cindy-night-glance',
   'cindy-scarlet-stroll',
   'cindy-neon',
   'cindy-prism',
+] as const;
+
+export const SELECTABLE_WALLPAPER_IDS = [
+  'none',
+  ...(IS_OPENMO_DESKTOP ? [] : CHARACTER_WALLPAPER_IDS),
   'night-launch',
   'silent-orbits',
   'dune-dawn',
@@ -111,7 +119,12 @@ export const SELECTABLE_WALLPAPER_IDS = [
   'custom',
 ] as const;
 
-export const RETIRED_WALLPAPER_IDS = ['cindy-window', 'cindy-studio', 'cindy-dream'] as const;
+export const RETIRED_WALLPAPER_IDS = [
+  'cindy-window',
+  'cindy-studio',
+  'cindy-dream',
+  ...(IS_OPENMO_DESKTOP ? CHARACTER_WALLPAPER_IDS : []),
+] as const;
 export const WALLPAPER_IDS = [...SELECTABLE_WALLPAPER_IDS, ...RETIRED_WALLPAPER_IDS] as const;
 export type WallpaperId = (typeof WALLPAPER_IDS)[number];
 

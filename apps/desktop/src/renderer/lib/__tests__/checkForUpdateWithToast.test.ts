@@ -158,6 +158,7 @@ describe('checkForUpdateWithToast', () => {
 
   it('offers the OpenMo release only on explicit click and never falls back to an upstream site', async () => {
     vi.stubGlobal('__OPENMO_DESKTOP__', true);
+    // reset-modules: load the OpenMo build after the default brand was evaluated at import time
     vi.resetModules();
     try {
       const { checkForUpdateWithToast: check } = await import('../checkForUpdateWithToast');
@@ -175,6 +176,7 @@ describe('checkForUpdateWithToast', () => {
       expect(relaunchToUpdate).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();
+      // reset-modules: restore the default build after importing modules with the OpenMo compile-time flag
       vi.resetModules();
     }
   });

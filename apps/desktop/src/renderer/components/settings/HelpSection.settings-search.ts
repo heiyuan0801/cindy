@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { TAB_LABEL_KEY } from '@/lib/tabLabels';
 import { defineSettings, type SettingsSearchModule } from './settingsSearchTypes';
 
@@ -48,9 +49,11 @@ export const helpSettings = defineSettings({
     fallbackTargetId: 'settings-panel-help',
     tab: 'help',
     targetId: 'settings-search-settings-help-communityTitle',
-    titleKey: 'settings.help.communityTitle',
-    descriptionKey: 'settings.help.communityDescription',
-    aliases: ['反馈', '交流群', '社区', 'feedback', 'community'],
+    titleKey: IS_OPENMO_DESKTOP ? 'openmo.support' : 'settings.help.communityTitle',
+    descriptionKey: IS_OPENMO_DESKTOP ? 'openmo.supportDescription' : 'settings.help.communityDescription',
+    aliases: IS_OPENMO_DESKTOP
+      ? ['反馈', '工单', '文档', 'feedback', 'tickets', 'docs']
+      : ['反馈', '交流群', '社区', 'feedback', 'community'],
     sectionKey: 'settings.tabs.help',
   },
   linuxUpdatesTitle: {

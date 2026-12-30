@@ -8,7 +8,6 @@ const request = vi.fn<(action: OpenMoBrowserAction) => Promise<OpenMoBrowserResu
 const form = vi.fn<(action: string) => Promise<typeof connected>>().mockResolvedValue(connected);
 const copy = vi.fn<(link: string) => Promise<void>>().mockResolvedValue(undefined);
 beforeEach(() => {
-  vi.resetModules();
   vi.useFakeTimers();
   vi.stubGlobal('navigator', { clipboard: { writeText: copy } });
   Object.defineProperty(window, 'electronAPI', { configurable: true, value: { openMoAccount: form, openMoAuthorization: request } });

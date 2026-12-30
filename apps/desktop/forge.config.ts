@@ -664,7 +664,6 @@ function extraResourcesForTarget(targetPlatform: string, targetArch: string): st
 
   if (targetPlatform === 'darwin') {
     base.push('resources/cli');
-    base.push('resources/app-icons');
   }
   if (targetPlatform === 'linux') base.push('resources/linux');
 
@@ -1802,8 +1801,6 @@ function buildMacMenubarHelper(platform: ForgePlatform, arch: ForgeArch): void {
   const destDir = path.join(__dirname, 'resources', 'tools', 'menubar');
   const dest = path.join(destDir, 'xdt-macos-menubar-helper');
   const assets = [
-    'wordmark-light.png',
-    'wordmark-dark.png',
     'BarlowCondensed-Light.ttf',
     'BarlowCondensed-Medium.ttf',
     'BarlowCondensed-SemiBold.ttf',
@@ -1831,6 +1828,9 @@ function buildMacMenubarHelper(platform: ForgePlatform, arch: ForgeArch): void {
     'menu bar helper',
   );
   for (const asset of assets) fs.copyFileSync(path.join(srcDir, asset), path.join(destDir, asset));
+  for (const obsolete of ['wordmark-light.png', 'wordmark-dark.png']) {
+    fs.rmSync(path.join(destDir, obsolete), { force: true });
+  }
   fs.chmodSync(dest, 0o755);
   const sizeMb = (fs.statSync(dest).size / (1024 * 1024)).toFixed(2);
   console.log(

@@ -23046,7 +23046,7 @@
       },
       "renameFailed": "Rename failed",
       "pinFailed": "Operation failed",
-      "projectPinSaveFailed": "Couldn’t save the project’s pin status. If this keeps happening, upload logs from Settings → About.",
+      "projectPinSaveFailed": "Couldn’t save the project’s pin status. If this keeps happening, check local logs in Settings → About.",
       "muteNotificationsFailed": "Failed to update notification settings",
       "deleteFailed": "Delete failed. Try again.",
       "deleteUnconfirmed": "Deletion has not been confirmed yet. Refresh the session list later to check.",
@@ -29705,12 +29705,12 @@
           "description": "Research, art, development and QA can run in parallel.\nI keep the work moving together."
         },
         "remote": {
-          "title": "Step away. The work keeps moving",
-          "description": "Check progress and make decisions from your phone,\nand take control of your computer when needed."
+          "title": "Choose your model",
+          "description": "Authorize models with OpenMo or use your own API key."
         },
         "game": {
           "title": "Start with a game",
-          "description": "Try saying:\n“Make a black-cat parkour game and send me a playable build.”"
+          "description": "Try “Build a pixel platformer I can play.”"
         }
       },
       "themeToLight": "Switch to light mode",
@@ -31301,6 +31301,14 @@
     "return": "Return to original work"
   },
   "openmo": {
+    "support": "OpenMo support",
+    "tickets": "Open support tickets",
+    "docs": "Documentation",
+    "supportDescription": "Read the guides or contact OpenMo support.",
+    "feedbackTitle": "Feedback",
+    "feedbackHint": "Copy your feedback into a ticket to submit it. Logs and chats stay on this device. Leave out keys and passwords.",
+    "feedbackPlaceholder": "Describe the steps, what happened and what you expected",
+    "copyFeedback": "Copy feedback",
     "responses": "For OpenAI groups using Responses. For a Claude group, choose OpenMo · Claude.",
     "anthropic": "For Claude groups using Anthropic Messages.",
     "usage": "Check key usage",

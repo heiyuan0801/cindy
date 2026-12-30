@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { getAccessToken, getActiveAuthRealm, getCurrentOrganizationId, getCurrentUserId, isLocalMode } from '../authManager.js';
 import { isAnalyticsAllowedInMemory } from '../analytics-settings-store.js';
 import { isAnalyticsPreferenceWritePending } from '../analyticsSettingsService.js';
@@ -14,7 +15,7 @@ export function createPluginUsageReporting(ownerId: string, scheduler = new Plug
     ownerId,
     api: createDesktopPluginMarketApi(),
     serverRoot: () => getClientEndpoint('pluginApiBaseUrl'),
-    isOwner: () => !isLocalMode() && getCurrentUserId() === ownerId,
+    isOwner: () => !IS_OPENMO_DESKTOP && !isLocalMode() && getCurrentUserId() === ownerId,
     scheduler,
     batchAllowed: hasCurrentLegalTermsInMemory,
     analyticsAllowed: () => !!getAccessToken() && !isAnalyticsPreferenceWritePending() && isAnalyticsAllowedInMemory(),
@@ -22,7 +23,7 @@ export function createPluginUsageReporting(ownerId: string, scheduler = new Plug
     organizationId: getCurrentOrganizationId,
     accessToken: getAccessToken,
     installationPermission: () => {
-      if (!getAccessToken() || isAnalyticsPreferenceWritePending() || !isAnalyticsAllowedInMemory()) return null;
+      if (IS_OPENMO_DESKTOP || !getAccessToken() || isAnalyticsPreferenceWritePending() || !isAnalyticsAllowedInMemory()) return null;
       return hasCurrentLegalTermsInMemory() ? 'attributed' : 'legacy';
     },
   });

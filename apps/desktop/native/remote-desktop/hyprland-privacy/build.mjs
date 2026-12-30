@@ -3,7 +3,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import sharp from 'sharp';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const [output] = process.argv.slice(2);
 if (!output || !path.isAbsolute(output)) throw new Error('Absolute output directory required');
@@ -19,18 +18,12 @@ const flags = run('pkg-config', ['--cflags', 'hyprland']).split(/\s+/);
 const digest = createHash('sha256');
 for (const name of ['main.cpp', 'gate.hpp', 'build.mjs'])
   digest.update(fs.readFileSync(path.join(root, name)));
-const artwork = [];
-for (const [symbol, name] of [
-  ['hero', 'illustration.webp'],
-  ['wordmarkDark', 'wordmark.png'],
-  ['wordmarkLight', 'wordmark-light.png'],
-]) {
-  const bytes = fs.readFileSync(path.join(root, '../../../src/renderer/assets/splash', name));
-  digest.update(bytes);
-  const png = await sharp(bytes).png().toBuffer();
-  artwork.push(`static const unsigned char ${symbol}Png[] = {${Array.from(png).join(',')}};`);
-}
-fs.writeFileSync(path.join(output, 'privacy-artwork.hpp'), artwork.join('\n'));
+const icon = fs.readFileSync(path.join(root, '../../../assets/openmo/icon.png'));
+digest.update(icon);
+fs.writeFileSync(
+  path.join(output, 'privacy-artwork.hpp'),
+  `static const unsigned char heroPng[] = {${Array.from(icon).join(',')}};`,
+);
 const source = digest.digest('hex');
 const temporary = path.join(output, `privacy-${process.pid}.so`);
 run('c++', [

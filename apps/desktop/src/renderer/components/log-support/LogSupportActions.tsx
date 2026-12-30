@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Eye, FolderOpen, Upload } from 'lucide-react';
 
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import {
   officialCommunityGroupAddress,
   officialCommunityGroupShareUrl,
@@ -17,6 +18,7 @@ import { CURRENT_CINDY_REGION } from '../../../shared/brandRegion';
 import { LEGAL_LINKS } from '../../../shared/legalLinks';
 import { LEGAL_TERMS_VERSION } from '../../../shared/legalTermsVersion';
 import { LogUploadPreviewDialog } from './LogUploadPreviewDialog';
+import { OpenMoSupportButton } from './OpenMoSupportButton';
 import { useManualLogUpload } from './useManualLogUpload';
 
 interface LogSupportRowProps {
@@ -83,10 +85,23 @@ export function UploadLogsRow() {
   return <UploadLogsActionRow upload={upload} />;
 }
 
-export function UploadLogsActionRow({
+type UploadLogsActionRowProps = LogSupportRowProps & { upload: ReturnType<typeof useManualLogUpload> };
+
+export function UploadLogsActionRow(props: UploadLogsActionRowProps) {
+  if (!IS_OPENMO_DESKTOP) return <ManualLogUploadRow {...props} />;
+  const inDialog = props.presentation === 'dialog';
+  return (
+    <div className={cn('flex flex-wrap gap-2', !inDialog && 'px-4 py-4')}>
+      <OpenMoSupportButton destination="support" size="sm" palette={inDialog ? 'confirmation' : 'default'} />
+      <OpenMoSupportButton destination="tickets" size="sm" palette={inDialog ? 'confirmation' : 'default'} />
+    </div>
+  );
+}
+
+function ManualLogUploadRow({
   presentation = 'settings',
   upload,
-}: LogSupportRowProps & { upload: ReturnType<typeof useManualLogUpload> }) {
+}: UploadLogsActionRowProps) {
   const { t } = useTranslation();
   const authUser = useOptionalAuthUser();
   const inDialog = presentation === 'dialog';

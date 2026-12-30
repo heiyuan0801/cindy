@@ -64,7 +64,7 @@ export const CAPABILITIES: readonly CapabilityEntry[] = [
   },
   {
     key: 'settings-control',
-    title: 'Cindy 设置与模型管理',
+    title: `${BRAND_NAME} 设置与模型管理`,
     oneLiner: '通过原生工具查询和修改当前电脑的设置、默认模型、模型高级配置与 SSH 连接。',
     detail: [
       '先用 cindy_helper.list_tools({category:"settings"})。普通任务和伙伴共用入口，Claude Code、Codex、Pi 走相同宿主服务。工具是否可见取决于实时宿主接线；请以 list_tools 为准。',
@@ -73,7 +73,7 @@ export const CAPABILITIES: readonly CapabilityEntry[] = [
       'configure_model_connection 直接添加 API 供应商、通过加密代输入填写密钥、获取与设置型号及测试已保存连接，无需 Computer Use。保存和实际推理验证分别返回；凭证只交给宿主，不进对话。',
       '自带图片/视频模型先用 configure_model_connection 的 setModels/setRuntime 声明 mode 和 modalities；manage_media_guide 每次按需获取，自定义优先，官方后备。缺失时据用户资料生成并 validate/save，不存在加载或重载。实际生成仍用正式媒体工具并走当前任务权限，不能用 shell/raw HTTP 绕过；媒体交付前不宣称接入验证成功。',
       'SSH 使用 cindy_ssh 的 ssh_list_hosts / ssh_update_host / ssh_remove_host；改显示名只传 id 和 displayName，不用桌面点击，也不改系统 hostname。',
-      '没有一个额外的“AI 全开”设置。已提供的操作沿用任务权限、账号归属及群成员/共享访客规则；缺接口不能靠提高权限获得。此入口不提供任意 IPC、文件键值写入、密钥回读或当前任务自行提权。需要账号登录、密钥或原生系统授权时，仍使用 Cindy 的安全输入和授权流程。',
+      `没有一个额外的“AI 全开”设置。已提供的操作沿用任务权限、账号归属及群成员/共享访客规则；缺接口不能靠提高权限获得。此入口不提供任意 IPC、文件键值写入、密钥回读或当前任务自行提权。需要账号登录、密钥或原生系统授权时，仍使用 ${BRAND_NAME} 的安全输入和授权流程。`,
     ].join(' '),
   },
   {
@@ -191,8 +191,12 @@ export const CAPABILITIES: readonly CapabilityEntry[] = [
   {
     key: 'issue-tracker',
     title: '官方反馈提交',
-    oneLiner: '/issue 命令或自然语言发起,agent 对话式整理后经确认卡片提交 GitHub issue。',
-    detail: [
+    oneLiner: BRAND_NAME === 'OpenMo' ? '用 /issue 整理反馈，复制到 OpenMo 工单中心提交。' : '/issue 命令或自然语言发起,agent 对话式整理后经确认卡片提交 GitHub issue。',
+    detail: BRAND_NAME === 'OpenMo' ? [
+      '在桌面端输入 /issue 打开本地反馈编辑器。可协助用户写明操作步骤、预期和实际结果，移除个人信息、密钥和密码。',
+      '复制文本后由用户在 https://openmo.dev/tickets 提交和跟进。不会自动上传日志、截图或对话，不要声称已代为提交。',
+      '支持中心 https://openmo.dev/support ，使用文档 https://openmo.dev/docs 。',
+    ].join(' ') : [
       '用户输入 /issue(可带初始描述)或直接说"帮我提个 issue",agent 先把反馈整理清楚再提交:缺什么问什么,不套固定问卷,不够清楚时不会急着提交。',
       '整理出对维护者有用的标题与正文,默认概括并脱敏;功能建议不写源码级方案。对话里的图不会传到 GitHub,不要声称截图已附。',
       '整理出结构化标题与正文后调用 submit_github_issue(cindy_helper 的 feedback 类目);用户明确同意公开相关日志时传 include_related_logs=true,系统自动生成独立的「相关日志」模块,并通过日志来源/字段白名单、脱敏和长度限制。',
@@ -245,10 +249,10 @@ export const CAPABILITIES: readonly CapabilityEntry[] = [
   {
     key: 'memory-system',
     title: '记忆系统',
-    oneLiner: '「Cindy」记忆(按工作目录跨 Claude Code / Codex / Pi 共享)或各 Agent 原生记忆二选一,agent 可经 cindy_memory 工具读写。',
+    oneLiner: `「${BRAND_NAME}」记忆(按工作目录跨 Claude Code / Codex / Pi 共享)或各 Agent 原生记忆二选一,agent 可经 cindy_memory 工具读写。`,
     detail: [
-      '入口:设置 →「个性化」→「记忆」。「Cindy」总开关(默认开)启用按工作目录共享的记忆,同一目录下 Claude Code、Codex 与 Pi 的任务共用;开着时 Claude Code / Codex 原生记忆开关置灰,关掉后各自用原生记忆。「Pi」选项需要 Cindy 记忆开启,会把长任务的压缩摘要存进 Cindy 记忆。各项可单独重置,重置不可撤销。改设置一般在新的 Agent 会话生效。',
-      'Cindy 记忆是本机 user-data 下的 markdown 条目(frontmatter + 正文,自动维护 MEMORY.md 索引),不在代码仓库里,换电脑不会迁移。',
+      `入口:设置 →「个性化」→「记忆」。「${BRAND_NAME}」总开关(默认开)启用按工作目录共享的记忆,同一目录下 Claude Code、Codex 与 Pi 的任务共用;开着时 Claude Code / Codex 原生记忆开关置灰,关掉后各自用原生记忆。「Pi」选项需要 ${BRAND_NAME} 记忆开启,会把长任务的压缩摘要存进 ${BRAND_NAME} 记忆。各项可单独重置,重置不可撤销。改设置一般在新的 Agent 会话生效。`,
+      `${BRAND_NAME} 记忆是本机 user-data 下的 markdown 条目(frontmatter + 正文,自动维护 MEMORY.md 索引),不在代码仓库里,换电脑不会迁移。`,
       'agent 通过 cindy_memory 工具操作:memory_list / read / search / write / delete,以及 memory_consolidate(瘦身)、memory_review(归纳)、session_search(跨历史任务全文搜索)。',
       '系统提示自动注入记忆使用规则,模型主动决定何时存何时取。记忆不是任务内的对话记录,也不是「个性化」里的自定义指令。',
     ].join(' '),
@@ -266,7 +270,7 @@ export const CAPABILITIES: readonly CapabilityEntry[] = [
   {
     key: 'feishu-integration',
     title: '飞书集成(基础接入)',
-    oneLiner: `飞书 / Lark 机器人(私聊与群聊使用 Cindy、任务完成通知);飞书数据读写由 ${PUBLIC_FEISHU_PLUGIN_ID} 插件(未安装时为企业档 ${LEGACY_FEISHU_PLUGIN_ID})经 ghost 网关提供。`,
+    oneLiner: `飞书 / Lark 机器人(私聊与群聊使用 ${BRAND_NAME}、任务完成通知);飞书数据读写由 ${PUBLIC_FEISHU_PLUGIN_ID} 插件(未安装时为企业档 ${LEGACY_FEISHU_PLUGIN_ID})经 ghost 网关提供。`,
     detail: [
       `飞书已不是 ${BRAND_NAME} 的登录方式(用 ${BRAND_NAME} 账号登录)。机器人在 设置 →「IM 机器人」→「个人」→「飞书 / Lark 机器人」配置:填自建应用的 App ID / App Secret 绑定,再私聊机器人一次完成用户绑定;可开「任务完成通知」(窗口失焦时私聊推送)与上下线「消息通知」。群里 @ 机器人会开话题回复,读群上下文需在飞书开放平台额外开通群消息权限。`,
       '出站通道 cindy_feishu_bot:普通桌面任务里经其 list_tools / call_tool 调 send_message_to_user / send_file_to_user,发到机器人绑定用户的私聊(用户明确要求「发飞书给我」时才用);飞书轮次内另有作用域钉在当前对话的 send_text / send_markdown / send_file / 表情 / get_chat / get_message / 置顶 / call_api 等直通工具。',
@@ -290,8 +294,10 @@ export const CAPABILITIES: readonly CapabilityEntry[] = [
   {
     key: 'mobile-takeover',
     title: 'IM 移动办公(/ctr 接管桌面任务)',
-    oneLiner: '在飞书 / Telegram / Discord 等机器人里发 /ctr 接管桌面端的任务,两端同屏推进、不互锁;/exctr 退出。',
-    detail: [
+    oneLiner: BRAND_NAME === 'OpenMo' ? '查看当前个人机器人是否支持从聊天中操作桌面任务。'
+      : '在飞书 / Telegram / Discord 等机器人里发 /ctr 接管桌面端的任务,两端同屏推进、不互锁;/exctr 退出。',
+    detail: BRAND_NAME === 'OpenMo' ?
+      `OpenMo 账号本身不提供手机接管。仅在用户已配置对应个人机器人并且渠道实际提供接管操作时，按渠道内提示使用。` : [
       '支持卡片的渠道可用:个人飞书 / Lark、Telegram、Discord 机器人,以及官方机器人。触发流程:给机器人发 /ctr → 卡片选工作区 → 选要接管的任务 → 接管开始;已在接管时再发 /ctr 可直接换一个任务。',
       '接管后是"路由"而非"转移":IM 消息路由到桌面同一个任务,桌面端仍能实时看到所有输出和工具调用,等于双端同屏。',
       '桌面端正在等待用户响应的卡片(权限审批 / ask / plan)会自动搬到 IM,在手机上点完就继续推进,无需切回电脑。',
@@ -302,8 +308,10 @@ export const CAPABILITIES: readonly CapabilityEntry[] = [
   {
     key: 'auto-update',
     title: '自动更新',
-    oneLiner: '后台检测并下载新版本,提示重启安装;可开「空闲时自动安装更新」;agent 可在用户确认后代为更新。',
-    detail: [
+    oneLiner: BRAND_NAME === 'OpenMo' ? '检查 OpenMo 正式版更新，区分测试包与可自动安装的签名版。'
+      : '后台检测并下载新版本,提示重启安装;可开「空闲时自动安装更新」;agent 可在用户确认后代为更新。',
+    detail: BRAND_NAME === 'OpenMo' ?
+      `桌面更新来自 ${BRAND_SOURCE_URL}/releases 。有版本号的本地测试包仅检查更新，可打开下载页。无版本号的开发构建不检查。受支持的正式签名 macOS 版校验下载后可按设置安装。引擎和插件独立获取。更新时先保存工作，使用客户端提供的操作，不能代用户绕过签名检查。` : [
       '内置更新器在后台检测并下载新版本(断点续传 + SHA256 校验),下载完成后提示用户重启应用来安装,不会意外重启。「设置 → 关于」有「空闲时自动安装更新」开关,开启后在空闲时自动安装并重启(Linux 支持用户目录安装和已免密授权的系统 .deb;需要系统密码的 .deb 只在用户选择重启时应用,开关不显示)。',
       'agent 工具(cindy_helper app_update 类):check_app_update 只读检查;install_app_update 由宿主弹确认卡(写明目标版本、会重启、会中断哪些任务),用户确认后才经内置更新器下载、安装并重启,重启后结果写回发起任务;set_app_auto_update 同样经确认卡开关上述设置。只有用户本人发起的轮次能触发。',
       '不要用 shell 下载安装包或替换应用;开发版、个人版等不支持应用内更新的构建会明确返回原因。',
@@ -349,10 +357,10 @@ export const CAPABILITIES: readonly CapabilityEntry[] = [
   {
     key: 'ai-art',
     title: 'AI 绘画 / 视频生成(media 工具)',
-    oneLiner: 'agent 通过 Cindy Core 的 media 工具调用 Cindy AI 或用户自带连接做文生图、改图、文生视频、图生视频,也用它交付已有图片。',
+    oneLiner: `agent 通过 ${BRAND_NAME} Core 的 media 工具调用 Cindy AI 或用户自带连接做文生图、改图、文生视频、图生视频,也用它交付已有图片。`,
     detail: [
-      'Cindy 对话内交付已有文件用 deliver_files，可一次交付多个 PDF、文档或压缩包，桌面和手机均可访问。',
-      '旧 lizi_art 的 image_generate / video_generate 等工具已不再提供。统一走 Cindy Core 的 media 工具:list_models 查当前连接已声明的生图 / 视频模型(能力 image.generate / image.edit / video.generate / video.image_to_video),prepare → request 发起生成,异步任务按 recommended_poll_after_ms 调 poll。自带模型不要求开启 Cindy AI；空清单时先核对供应商停用状态及实际 runtime 的媒体声明，缺 Guide 时通过 manage_media_guide 补齐。',
+      `${BRAND_NAME} 对话内交付已有文件用 deliver_files，可一次交付多个 PDF、文档或压缩包，桌面和手机均可访问。`,
+      `旧 lizi_art 的 image_generate / video_generate 等工具已不再提供。统一走 ${BRAND_NAME} Core 的 media 工具:list_models 查当前连接已声明的生图 / 视频模型(能力 image.generate / image.edit / video.generate / video.image_to_video),prepare → request 发起生成,异步任务按 recommended_poll_after_ms 调 poll。自带模型不要求开启 Cindy AI；空清单时先核对供应商停用状态及实际 runtime 的媒体声明，缺 Guide 时通过 manage_media_guide 补齐。`,
       '不要猜模型名或实际连接；prepare 固定 Guide 快照。原调用已付费但 Guide 解析不适配时，补好 Guide，重新 prepare 并传 source_invocation_id 复用原回执，随后直接 request/poll；所有配置、调用和文件交接仍走当前任务权限，不得自动重新生成。',
       '结果是 cindy-media:// / xdt-image:// / xdt-video:// 受管地址,在回复里直接嵌入展示一次即可,手机端也能看;把已有截图或本地图片发给用户用 import_image。生成结果不自动附图给模型,是否查看图片或视频由 Agent 按任务需要决定。需要查看、抽帧或分析媒体时可主动用 resolve_local_path 按当前权限取得 Host 本机路径,再自行选择已有工具;无需用户先问存储位置,也不要把 Host 路径当作 SSH 工作区路径。',
     ].join(' '),
@@ -360,8 +368,10 @@ export const CAPABILITIES: readonly CapabilityEntry[] = [
   {
     key: 'im-channels',
     title: 'IM 机器人渠道',
-    oneLiner: '在 Slack、Telegram、X、个人微信、企业微信、飞书 / Lark、钉钉、Discord 里使用 Cindy;设置 →「IM 机器人」配置。',
-    detail: [
+    oneLiner: BRAND_NAME === 'OpenMo' ? '在设置中查看可用的个人机器人和独立插件。'
+      : '在 Slack、Telegram、X、个人微信、企业微信、飞书 / Lark、钉钉、Discord 里使用 Cindy;设置 →「IM 机器人」配置。',
+    detail: BRAND_NAME === 'OpenMo' ?
+      `OpenMo 账号提供官网资料和可选的模型授权，不包含上游托管机器人。通过设置查看当前电脑支持的个人机器人。读取第三方消息需连接对应插件或服务。` : [
       '设置 →「IM 机器人」分两区:「官方」由 Cindy 提供并维护(Slack、Telegram、X 等卡片),无需自建机器人或凭证,按引导连接;「个人」用用户自己的账号或机器人:个人微信(扫码)、企业微信智能机器人、飞书 / Lark 机器人、钉钉机器人、Discord 机器人、Telegram 机器人,每个渠道的凭证、Agent / 模型与权限设置独立保存。可见渠道可能随账号与构建不同,以设置页实际显示为准。',
       '在 IM 里直接发消息即进入对应任务;常用命令有 /new、/stop、/model、/permission、/settings、/ctr(接管桌面任务,见 mobile-takeover)、/exctr、/help,各渠道支持程度不同。',
       '官方渠道(Slack / Telegram / X)的任务里,文字回复直接输出即可自动回到当前对话;发文件在最终回复里写 [文件名](xdt-file:///绝对路径)(文件须在当前工作目录内),图片直接引用受管地址。',
@@ -370,8 +380,10 @@ export const CAPABILITIES: readonly CapabilityEntry[] = [
   {
     key: 'remote-and-mobile',
     title: '远程连接(手机 / 其他电脑控制,SSH 远端主机)',
-    oneLiner: '同账号的手机与其他电脑可远程操控这台桌面上的任务;也可经 SSH 让 agent 在远端主机上运行。',
-    detail: [
+    oneLiner: BRAND_NAME === 'OpenMo' ? 'OpenMo 桌面版与 SSH 工作区的连接范围。'
+      : '同账号的手机与其他电脑可远程操控这台桌面上的任务;也可经 SSH 让 agent 在远端主机上运行。',
+    detail: BRAND_NAME === 'OpenMo' ?
+      `OpenMo 网站账号不会自动绑定其他电脑或手机，也不会开通上游远程控制服务。已有 SSH 工作区中的任务在对应远端执行。先核对任务的工作区和运行设备，再使用该环境提供的工具。` : [
       '入口:设置 →「远程连接」。同一 Cindy 账号登录的设备自动出现,无需手动配对;每台设备卡上按方向分两行:「我可以:控制它」与「它可以:控制本机」,两项各自独立开关,本机另有允许被控制的总开关。手机 App 只做控制端,任务与数据都在被控电脑上。',
       '控制端可查看与推进被控电脑上的任务(发消息、审批、切模型等),账号密钥与全局设置等不开放给控制端。主列表标题「全部任务 ▾」可切换只看本机或某台远程电脑。',
       'SSH 远端主机:在同一页添加主机(也读取 ~/.ssh/config),可在远端安装 Claude Code / Codex / Pi(未安装时首条消息自动安装)并新建远端任务,agent 进程与文件都在远端。',

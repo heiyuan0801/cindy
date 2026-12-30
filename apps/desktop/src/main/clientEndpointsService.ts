@@ -1,4 +1,6 @@
 import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { OPENMO_ORIGIN } from '../shared/openmo';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getInstanceConfig } from './instance-runtime/config.js';
@@ -697,8 +699,41 @@ function getLogDirSafe(): string | null {
   }
 }
 
+function initOpenMoEndpoints(): boolean {
+  const bundled = resolveClientEndpointsStrict(
+    getBundledEndpointManifest(BUILD_AUTH_REGION, `${ENDPOINT_MANIFEST_BASE_URL}/${MANIFEST_FILE_NAME}`),
+  );
+  if (!bundled.ok || (bundled.region !== null && bundled.region !== BUILD_AUTH_REGION)) {
+    throw new Error('openmo-bundled-endpoints-invalid');
+  }
+  const endpoints = Object.freeze({
+    ...bundled.endpoints,
+    websiteUrl: OPENMO_ORIGIN,
+    cloudInstanceApiBaseUrl: '',
+  });
+  resolvedEndpoints = endpoints;
+  resolvedRegion = BUILD_AUTH_REGION;
+  activeSessionRealm = BUILD_AUTH_REGION;
+  startedFromCachedManifest = false;
+  crossRealmOrgLoginEnabled = false;
+  realmManifestBaseUrls = { cn: '', global: '' };
+  realmEndpointCache.clear();
+  realmEndpointCache.set('cn', endpoints);
+  realmEndpointCache.set('global', endpoints);
+  captureCindyVersionOriginEndpoints({
+    manifestText: JSON.stringify({ schemaVersion: 1, region: BUILD_AUTH_REGION, ...endpoints }),
+    local: true,
+  });
+  log.info('endpoint discovery source=openmo-bundled region=%s', BUILD_AUTH_REGION);
+  return true;
+}
+
 export async function initClientEndpoints(recovery?: StartupRecovery): Promise<boolean> {
   const versionSnapshot = getCindyVersionEndpointOverride();
+  if (IS_OPENMO_DESKTOP && (app.isPackaged || (
+    BUILD_VARIANT !== 'dev' && !versionSnapshot && !getInstanceConfig() &&
+    !process.env.XDT_ENDPOINT_MANIFEST_FILE?.trim()
+  ))) return initOpenMoEndpoints();
   const source: EndpointSource = versionSnapshot
     ? { kind: 'file', filePath: 'Cindy Make' }
     : resolveEndpointSource({
@@ -874,6 +909,7 @@ export async function loadClientEndpointsForRealm(
 ): Promise<ClientEndpointMap> {
   const cached = realmEndpointCache.get(region);
   if (cached) return cached;
+  if (IS_OPENMO_DESKTOP && app.isPackaged) throw new Error('realm-manifest-url-unavailable');
   const baseUrl = realmManifestBaseUrls[region];
   if (!baseUrl) {
     throw new Error('realm-manifest-url-unavailable');

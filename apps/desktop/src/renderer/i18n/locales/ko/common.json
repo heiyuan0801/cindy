@@ -20329,7 +20329,7 @@
         "title": "Cindy AI",
         "desc": "별도의 Cindy 계정과 잔액을 사용하는 선택 서비스입니다.",
         "loginTitle": "OpenMo에 로그인",
-        "loginDesc": "허용 후 모델을 선택하거나 다른 제공업체를 이용하세요"
+        "loginDesc": "허용 후 모델을 선택하거나 다른 제공자를 이용하세요"
       },
       "othersToggle": "기타 제공자 ({{count}})",
       "presetSub": "API 키를 입력하여 연결",
@@ -22895,7 +22895,7 @@
       },
       "renameFailed": "이름 변경에 실패했습니다",
       "pinFailed": "작업 실패",
-      "projectPinSaveFailed": "프로젝트 고정 상태를 저장하지 못했습니다. 문제가 반복되면 설정의 ‘정보’에서 로그를 업로드하세요.",
+      "projectPinSaveFailed": "프로젝트 고정 상태를 저장하지 못했습니다. 문제가 반복되면 설정의 ‘정보’에서 로컬 로그를 확인하세요.",
       "muteNotificationsFailed": "알림 설정 변경 실패",
       "deleteFailed": "삭제 실패, 다시 시도하세요",
       "deleteUnconfirmed": "아직 삭제를 확인하지 못했어요. 잠시 후 작업 목록을 새로고침해 확인해 주세요.",
@@ -29508,12 +29508,12 @@
           "description": "Research, art, development and QA can run in parallel.\nI keep the work moving together."
         },
         "remote": {
-          "title": "Step away. The work keeps moving",
-          "description": "Check progress and make decisions from your phone,\nand take control of your computer when needed."
+          "title": "원하는 모델 선택",
+          "description": "OpenMo에서 모델을 승인하거나 개인 API 키를 사용하세요."
         },
         "game": {
-          "title": "Start with a game",
-          "description": "Try saying:\n“Make a black-cat parkour game and send me a playable build.”"
+          "title": "게임으로 시작하기",
+          "description": "“직접 플레이할 수 있는 픽셀 점프 게임을 만들어 줘”라고 해 보세요."
         }
       },
       "themeToLight": "Switch to light mode",
@@ -31088,6 +31088,14 @@
     "return": "원래 작업으로 돌아가기"
   },
   "openmo": {
+    "support": "OpenMo 지원",
+    "tickets": "지원 티켓 열기",
+    "docs": "사용 설명서",
+    "supportDescription": "안내서를 읽거나 OpenMo 지원팀에 문의하세요.",
+    "feedbackTitle": "의견 보내기",
+    "feedbackHint": "내용을 복사한 뒤 티켓에 붙여넣어 제출하세요. 로그와 대화는 업로드되지 않습니다. 키나 비밀번호는 입력하지 마세요.",
+    "feedbackPlaceholder": "진행한 단계, 실제 결과와 예상 결과를 설명해 주세요",
+    "copyFeedback": "의견 복사",
     "responses": "Responses를 사용하는 OpenAI 그룹용입니다. Claude 그룹은 OpenMo · Claude를 선택하세요.",
     "anthropic": "Anthropic Messages를 사용하는 Claude 그룹용입니다.",
     "usage": "키 사용량 확인",

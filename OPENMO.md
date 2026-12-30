@@ -49,7 +49,7 @@ node apps/desktop/scripts/sign-openmo-local.mjs
 node apps/desktop/scripts/smoke-packaged.mjs
 ```
 
-默认产物为 `apps/desktop/out/OpenMo-darwin-arm64/OpenMo.app`。默认数据目录为 `~/Library/Application Support/OpenMo`。OpenMo 创建的 Git 工作树位于项目下的 `.openmo-worktrees`。主应用注册 `openmo://`。引擎和插件继续使用各自的更新源。
+默认产物为 `apps/desktop/out/OpenMo-darwin-arm64/OpenMo.app`。默认数据目录为 `~/Library/Application Support/OpenMo`。OpenMo 创建的 Git 工作树位于项目下的 `.openmo-worktrees`。主应用注册 `openmo://`。程序启动时不主动预取引擎更新。缺少引擎时的恢复、手动安装和插件下载有独立来源。
 
 ## 主程序更新
 
@@ -71,17 +71,21 @@ node apps/desktop/scripts/smoke-packaged.mjs
 
 自动更新只接受当前平台对应的附件。安装前再次核对 SHA-256、应用标识 `dev.openmo.desktop`、版本、架构、开发者团队与系统策略。GitHub 不可用或限流时保留当前版本。没有匹配的自动安装包时，可从「设置 → 关于」打开发布页。
 
+## 帮助与反馈
+
+从设置里的帮助页打开[使用文档](https://openmo.dev/docs)或[支持中心](https://openmo.dev/support)。输入 `/issue` 可在本机整理反馈，复制后到[反馈中心](https://openmo.dev/tickets)粘贴、提交并跟进。复制操作不会发送内容，也不会附上对话、截图或日志。请先移除密码、密钥与个人信息。
+
 ## 发布前检查
 
 具体问题、处理顺序和验收方式见 [OpenMo 客户端适配计划](docs/OPENMO-PLAN.md)。
 
 | 项目 | 当前行为与待办 |
 | --- | --- |
-| 视觉素材 | 桌面图标和主界面已使用 OpenMo 标识。[首次引导](apps/desktop/src/renderer/features/first-run-guide/)仍使用上游黑猫角色，上线前需确认素材授权或换成自有形象。 |
+| 视觉素材 | [首次引导](apps/desktop/src/renderer/features/first-run-guide/)、桌面图标、菜单栏、分享长图、安装背景和小组件空态已使用 OpenMo 标识。伙伴头像、动画与灵动岛皮肤仍需核对。 |
 | 浏览器授权 | 部署网站端授权页和接口后，使用测试账号在正式域名验证允许、拒绝、超时和退出。 |
 | 本机账号与用量 | 切换 OpenMo 账号会沿用本机任务和手动配置的密钥。共享设备应使用独立的系统用户。正式上线后需验证生产环境授权、模型请求扣费与充值到账。 |
 | 插件与跨设备 | 本地插件可以使用。插件发布和分享、跨设备、远程控制等原云端功能需要独立服务。菜单栏的 Cindy AI 配额和 OpenMo 账号余额来自各自服务。 |
-| 服务与反馈 | [端点配置](config/endpoint.global.json)、插件市场、引擎和语音资源仍依赖上游。[反馈服务](apps/desktop/src/main/github-issue/index.ts)与[问题列表](apps/desktop/src/renderer/features/issue-tracker/IssueTrackerFeatureLayout.tsx)仍指向上游。公开发行前需确定支持渠道、资源托管、隐私条款与组件再分发条件。 |
+| 服务与反馈 | 启动端点和供应商目录随包提供。插件市场、引擎恢复、语音及部分资源仍依赖上游。发布前逐项复核托管和再分发条件。 |
 | macOS | 本地脚本按组件签名，保留小组件和实时活动扩展的权限。公开发行需自有 Developer ID、签名与公证，验证自动更新和回滚。 |
 | Windows | [远程桌面服务](apps/desktop/native/remote-desktop/windows-host/src/security.rs)和[签名工具](scripts/host-signing/windows.mts)仍校验上游可执行文件名。需要按构建身份适配并在 Windows 验证。 |
 | Linux 和移动端 | [Linux 安装脚本](apps/desktop/resources/linux/)仍有上游下载地址、路径和链接协议。移动端和 HarmonyOS 尚未进行独立适配。 |
@@ -89,4 +93,4 @@ node apps/desktop/scripts/smoke-packaged.mjs
 ## 兼容性
 
 - 本地模式沿用客户端现有的模型密钥存储、任务数据库和网络请求逻辑。本地 Claude 和 Codex 命令行登录及全局技能仍可能由多个客户端共享。「邮箱密码登录」使用独立的官网窗口。打开设置或侧栏个人菜单可查看余额、管理密钥或退出账号。
-- 新 OpenMo 桌面配置默认关闭使用分析。原作者署名、上游服务名、插件 ID、内部协议和已有文件扩展名保留原名，以便识别来源并维护兼容性。
+- 桌面版禁用上游使用统计、账号心跳、企业和插件用量上报、手动及自动日志上传。仍可打开本机日志目录。原作者署名、上游服务名、插件 ID、内部协议和已有文件扩展名保留原名，以便识别来源并维护兼容性。

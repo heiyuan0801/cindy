@@ -1,4 +1,4 @@
-import type { CindyRegion } from '@cindy/maker-shared/brand-identity';
+import { IS_OPENMO_DESKTOP, type CindyRegion } from '@cindy/maker-shared/brand-identity';
 import TapDBAPI from '@/vendor/tapdb/tapdb.esm.min.js';
 import { createLogger } from '@/lib/logger';
 import { makerChatStore } from '@/lib/makerChatStore';
@@ -138,7 +138,7 @@ function syncWorkingReport(): void {
 }
 
 export function initTapdb(auth: AuthStateObserver): void {
-  if (gateMounted) return;
+  if (IS_OPENMO_DESKTOP || gateMounted) return;
   gateMounted = true;
 
   const seed = auth.getSnapshot();
@@ -398,6 +398,7 @@ function rememberRegisteredChargeDigest(digest: string): void {
 }
 
 export async function registerTapdbChargeAliasForCheckout(): Promise<void> {
+  if (IS_OPENMO_DESKTOP) return;
   try {
     if (!sdkInitialized || !reportingAllowed) return;
     const alias = currentChargeAlias;

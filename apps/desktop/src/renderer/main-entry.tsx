@@ -9,7 +9,7 @@ import './themes/colors';
 
 import { captureRouteError } from './components/error/routeCrashDiagnostics';
 import { TopLevelErrorBoundary } from './components/error/TopLevelErrorBoundary';
-import { initTapdb } from './analytics/tapdbClient';
+import { initTapdb } from '@/analytics/tapdbClient';
 import { createAuthService } from './lib/authService';
 import { createLogger } from './lib/logger';
 import { installScrollbarAutoHide } from './lib/scrollbarAutoHide';

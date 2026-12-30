@@ -176,7 +176,7 @@ export type {
 } from './types.js';
 
 const D_LIST_TOOLS =
-  'Cindy 设置/控制入口：query 搜索壁纸、模型、伙伴、自动化、设备等；key 读单项说明；name 读已发现工具的参数。例：list_tools({query:"伙伴模型"})。' +
+  `${BRAND_NAME} 设置/控制入口：query 搜索壁纸、模型、伙伴、自动化、设备等；key 读单项说明；name 读已发现工具的参数。例：list_tools({query:"伙伴模型"})。` +
   `探索当前任务获准的 ${BRAND_NAME} 能力。登录、保密输入或扫码用 request_input_handoff；提问用各自的提问工具；连接 Grok 在 auth 类目，插件账号用 cindy 的 connect_account；` +
   'github 类目用于定时追踪 PR/CI/评审变化、按 PR 查找任务及管理关联；查询不会建立任务关联。其它先不传 category 查看用途与本机/跨电脑范围，再按类目发现工具，用 call_tool 执行。';
 
@@ -265,7 +265,7 @@ export const HELPER_CATEGORY_DESCRIPTIONS: Record<(typeof CATEGORY_ENUM)[number]
   storage: '插件自身 KV、私有文件、作品库、媒体与交接文件的统一调用接口；跨插件快照分享每次经宿主确认，仅同账号本机和同一组织范围。',
   discovery: '只读发现执行宿主实际提供的服务、本插件的批准事实与当前账号下的 Cindy 电脑列表（host_services、host_devices）；不开启远程控制，不安装、启停或撤销其他插件。',
   usage: '只读查询订阅额度、任务额度、已记录供应商用量与供应组状态。get_subscription_usage、供应商历史与组状态均可用 device 指定同账号已授权电脑，缺省本机；get_session_quota 按任务读取实际执行来源的额度，包含已授权的同账号电脑和供应商分享。插件需声明 usage 组。',
-  feedback: `向 ${BRAND_NAME} 官方提交反馈。`,
+  feedback: BRAND_NAME === 'OpenMo' ? '在 OpenMo 工单中心提交反馈。' : `向 ${BRAND_NAME} 官方提交反馈。`,
   handoff: [
     '新任务使用 worktree 时，可先用 control/list_worktree_sparse_profiles 查询目标仓库，再按需指定 sparse_profile。',
     '用于跨任务发消息，或为独立业务工作流新建用户侧边栏可见的普通任务（只服务当前任务的临时检查、复核或子步骤优先用引擎原生 subagent，多 worker 协同用 cindy_orca）。',
@@ -950,7 +950,7 @@ function createXdtHelperCore(
   if (deps.mcpSetup) registerMcpSetupTool(registry, () => resolveLiziMcpSessionContext(sessionCtx), deps.mcpSetup);
   if (deps.sharedTask) registerSharedTaskTools(registry, () => resolveLiziMcpSessionContext(sessionCtx), deps.sharedTask);
 
-  if (deps.githubIssue) {
+  if (deps.githubIssue && BRAND_NAME !== 'OpenMo') {
     registerSubmitGithubIssueTool(registry, {
       getSessionContext: () => resolveLiziMcpSessionContext(sessionCtx),
       submit: deps.githubIssue,

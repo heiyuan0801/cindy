@@ -23315,7 +23315,7 @@
       },
       "renameFailed": "Échec du renommage",
       "pinFailed": "Échec de l'opération",
-      "projectPinSaveFailed": "Impossible d’enregistrer l’état d’épinglage du projet. Si le problème se répète, envoyez les journaux depuis Paramètres → À propos.",
+      "projectPinSaveFailed": "Impossible d’enregistrer l’état d’épinglage du projet. Si le problème se répète, consultez les journaux locaux dans Paramètres → À propos.",
       "muteNotificationsFailed": "Échec de la mise à jour des paramètres de notification",
       "deleteFailed": "Échec de la suppression, veuillez réessayer",
       "deleteUnconfirmed": "La suppression n’a pas encore été confirmée. Actualisez la liste des tâches un peu plus tard pour vérifier.",
@@ -30076,12 +30076,12 @@
           "description": "Research, art, development and QA can run in parallel.\nI keep the work moving together."
         },
         "remote": {
-          "title": "Step away. The work keeps moving",
-          "description": "Check progress and make decisions from your phone,\nand take control of your computer when needed."
+          "title": "Choisissez votre modèle",
+          "description": "Autorisez des modèles via OpenMo ou utilisez votre propre clé API."
         },
         "game": {
-          "title": "Start with a game",
-          "description": "Try saying:\n“Make a black-cat parkour game and send me a playable build.”"
+          "title": "Commencez par un jeu",
+          "description": "Essayez « Crée un jeu de plateforme en pixel art auquel je peux jouer. »"
         }
       },
       "themeToLight": "Switch to light mode",
@@ -31703,6 +31703,14 @@
     "return": "Revenir à la tâche d'origine"
   },
   "openmo": {
+    "support": "Assistance OpenMo",
+    "tickets": "Ouvrir les tickets",
+    "docs": "Documentation",
+    "supportDescription": "Consultez les guides ou contactez l’assistance OpenMo.",
+    "feedbackTitle": "Vos remarques",
+    "feedbackHint": "Copiez vos remarques dans un ticket pour les envoyer. Les journaux et les discussions ne sont pas transmis. Ne saisissez aucune clé ni aucun mot de passe.",
+    "feedbackPlaceholder": "Décrivez les étapes, le résultat obtenu et le résultat attendu",
+    "copyFeedback": "Copier le texte",
     "responses": "Pour les groupes OpenAI utilisant Responses. Pour un groupe Claude, choisissez OpenMo · Claude.",
     "anthropic": "Pour les groupes Claude utilisant Anthropic Messages.",
     "usage": "Voir l’utilisation de la clé",

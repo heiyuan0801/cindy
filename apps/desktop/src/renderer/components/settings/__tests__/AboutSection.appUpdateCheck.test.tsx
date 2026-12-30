@@ -150,6 +150,7 @@ describe('AboutSection app version check-for-updates control', () => {
 
   afterEach(() => {
     releases.url = null;
+    vi.unstubAllGlobals();
     cleanup();
     Reflect.deleteProperty(window, 'electronAPI');
   });
@@ -165,6 +166,22 @@ describe('AboutSection app version check-for-updates control', () => {
       progressListeners.forEach((cb) => cb(payload));
     });
   };
+
+  it('shows local diagnostics without offering upstream reporting controls in OpenMo', async () => {
+    vi.stubGlobal('__OPENMO_DESKTOP__', true);
+    // reset-modules: load the OpenMo build after the default brand was evaluated at import time
+    vi.resetModules();
+    const { AboutSection: OpenMoAbout } = await import('../AboutSection');
+    const { aboutSettings } = await import('../AboutSection.settings-search');
+    render(<OpenMoAbout />);
+    for (const setting of [aboutSettings.analyticsLabel, aboutSettings.logUploadCrashAutoLabel, aboutSettings.logUploadUploadLabel]) {
+      expect(screen.queryByText(setting.titleKey)).toBeNull();
+      expect(setting.isVisible?.()).toBe(false);
+    }
+    expect(document.getElementById(aboutSettings.logsDirLabel.targetId)).toBeTruthy();
+    // reset-modules: restore the default build after importing modules with the OpenMo compile-time flag
+    vi.resetModules();
+  });
 
   it('shows the OpenMo desktop version and keeps release browsing separate from checking for updates', async () => {
     releases.url = 'https://github.com/heiyuan0801/cindy/releases';

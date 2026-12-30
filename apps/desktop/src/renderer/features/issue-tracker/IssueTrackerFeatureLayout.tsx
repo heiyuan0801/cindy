@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { Button } from '@/components/ui/button';
 import { GithubConnectButton } from '@/features/cc-agent/GithubConnectButton';
 
@@ -13,6 +14,7 @@ import { InvisibleWindowDragStrip, WINDOW_NO_DRAG_STYLE } from '@/components/lay
 import { useRegisterCCAgentSidebar } from '@/features/cc-agent/useRegisterCCAgentSidebar';
 
 import { MyIssueList } from './MyIssueList';
+import { OpenMoFeedbackPage } from './OpenMoFeedback';
 import { useMyIssues } from './hooks/useMyIssues';
 import { canTrustEmptyList, selectMyIssuesNotices } from './lib/myIssuesNotices';
 import { prefillIssueCommandDraft } from './lib/startIssueChat';
@@ -20,10 +22,14 @@ import { prefillIssueCommandDraft } from './lib/startIssueChat';
 const GITHUB_ISSUES_URL = 'https://github.com/makecindy/cindy/issues';
 
 export function IssueTrackerFeatureLayout() {
+  useRegisterCCAgentSidebar();
+  return IS_OPENMO_DESKTOP ? <OpenMoFeedbackPage /> : <GithubIssueTracker />;
+}
+
+function GithubIssueTracker() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const isContentHeaderHidden = useIsContentHeaderHidden();
-  useRegisterCCAgentSidebar();
   const { data, hasFreshData, loading, refreshing, error, refresh } = useMyIssues();
 
   const items = data?.items ?? [];

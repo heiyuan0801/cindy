@@ -1,4 +1,5 @@
 import { TAB_LABEL_KEY } from '@/lib/tabLabels';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { defineSettings, type SettingsSearchModule } from './settingsSearchTypes';
 
 export const aboutSettings = defineSettings({
@@ -95,6 +96,7 @@ export const aboutSettings = defineSettings({
   },
   analyticsLabel: {
     id: 'settings.about.analyticsLabel',
+    isVisible: IS_OPENMO_DESKTOP ? () => false : undefined,
     fallbackTargetId: 'settings-panel-about',
     tab: 'about',
     targetId: 'settings-search-settings-about-analyticsLabel',
@@ -134,6 +136,7 @@ export const aboutSettings = defineSettings({
   },
   logUploadCrashAutoLabel: {
     id: 'settings.about.logUpload.crashAutoLabel',
+    isVisible: IS_OPENMO_DESKTOP ? () => false : undefined,
     fallbackTargetId: 'settings-panel-about',
     tab: 'about',
     targetId: 'settings-search-settings-about-logUpload-crashAutoLabel',
@@ -142,6 +145,7 @@ export const aboutSettings = defineSettings({
   },
   logUploadUploadLabel: {
     id: 'settings.about.logUpload.uploadLabel',
+    isVisible: IS_OPENMO_DESKTOP ? () => false : undefined,
     fallbackTargetId: 'settings-panel-about',
     tab: 'about',
     targetId: 'settings-search-settings-about-logUpload-uploadLabel',

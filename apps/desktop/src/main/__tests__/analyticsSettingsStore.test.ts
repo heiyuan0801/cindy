@@ -37,6 +37,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   fs.rmSync(userDataDir, { recursive: true, force: true });
   if (originalDevReportingEnv === undefined) delete process.env.XDT_TAPDB_DEV;
   else process.env.XDT_TAPDB_DEV = originalDevReportingEnv;
@@ -315,6 +316,23 @@ describe('legacy consent migration window closure', () => {
 });
 
 describe('analytics build gate', () => {
+  it.each([true, false])('keeps OpenMo reporting disabled without changing saved consent (packaged=%s)', async (packaged) => {
+    vi.stubGlobal('__OPENMO_DESKTOP__', true);
+    isPackaged = packaged;
+    process.env.XDT_TAPDB_DEV = '1';
+    const record = JSON.stringify({ privacyConsentAccepted: true, analyticsEnabled: true });
+    fs.writeFileSync(settingsFile(), record);
+    const store = await importStore();
+    const core = await import('../analyticsPreferenceStoreCore');
+    expect(store.readAnalyticsSettings()).toMatchObject(JSON.parse(record));
+    expect(store.isReportingBuild()).toBe(false);
+    expect(store.isAnalyticsAllowed()).toBe(false);
+    expect(store.isAnalyticsAllowedInMemory()).toBe(false);
+    expect(store.readCompanyTokenReportingPreference()).toBe(false);
+    expect(core.readCompanyTokenReportingPreferenceFromFile(settingsFile, () => true)).toBe(false);
+    expect(fs.readFileSync(settingsFile(), 'utf8')).toBe(record);
+  });
+
   it('refuses to report from a dev build even after consent', async () => {
     isPackaged = false;
     const store = await importStore();

@@ -64,6 +64,7 @@ beforeEach(() => {
 describe('desktop beta recovery admission', () => {
   it('keeps OpenMo out of recovery even when a beta channel and old backup exist', async () => {
     vi.stubGlobal('__OPENMO_DESKTOP__', true);
+    // reset-modules: load the OpenMo build after the default brand was evaluated at import time
     vi.resetModules();
     try {
       const openMo = await import('../betaRecovery');
@@ -78,6 +79,7 @@ describe('desktop beta recovery admission', () => {
       expect(deps.apply).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();
+      // reset-modules: restore the default build after importing modules with the OpenMo compile-time flag
       vi.resetModules();
     }
   });

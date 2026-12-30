@@ -5,7 +5,7 @@ import { ChevronRight, Monitor, QrCode, Settings2, Smartphone, X } from 'lucide-
 import * as QRCode from 'qrcode';
 
 import { isMobilePlatform } from '@cindy/maker-shared/device-list';
-import cindyIconUrl from '@/../../resources/icon.png?url';
+import openMoIconUrl from '../../../../assets/openmo/icon.png?url';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -422,7 +422,7 @@ export function MobileDownloadDialog({
 
           <div className="flex flex-col items-center text-center">
             <img
-              src={cindyIconUrl}
+              src={openMoIconUrl}
               alt=""
               aria-hidden="true"
               className="h-16 w-16 select-none object-contain"

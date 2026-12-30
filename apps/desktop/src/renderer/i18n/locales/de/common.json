@@ -23048,7 +23048,7 @@
       },
       "renameFailed": "Umbenennen fehlgeschlagen",
       "pinFailed": "Vorgang fehlgeschlagen",
-      "projectPinSaveFailed": "Der Anheftstatus des Projekts konnte nicht gespeichert werden. Wenn das wiederholt passiert, lade die Protokolle unter Einstellungen → Info hoch.",
+      "projectPinSaveFailed": "Der Anheftstatus des Projekts konnte nicht gespeichert werden. Prüfe bei wiederholten Fehlern die lokalen Protokolle unter Einstellungen → Info.",
       "muteNotificationsFailed": "Benachrichtigungseinstellungen konnten nicht aktualisiert werden",
       "deleteFailed": "Löschen fehlgeschlagen, bitte erneut versuchen",
       "deleteUnconfirmed": "Die Löschung wurde noch nicht bestätigt. Aktualisiere die Aufgabenliste später, um den Status zu prüfen.",
@@ -29707,12 +29707,12 @@
           "description": "Research, art, development and QA can run in parallel.\nI keep the work moving together."
         },
         "remote": {
-          "title": "Step away. The work keeps moving",
-          "description": "Check progress and make decisions from your phone,\nand take control of your computer when needed."
+          "title": "Wähle dein Modell",
+          "description": "Verbinde Modelle über OpenMo oder nutze deinen eigenen API-Schlüssel."
         },
         "game": {
-          "title": "Start with a game",
-          "description": "Try saying:\n“Make a black-cat parkour game and send me a playable build.”"
+          "title": "Starte mit einem Spiel",
+          "description": "Sag zum Beispiel „Erstelle ein Pixel-Jump’n’Run zum Ausprobieren.“"
         }
       },
       "themeToLight": "Switch to light mode",
@@ -31303,6 +31303,14 @@
     "return": "Zur ursprünglichen Aufgabe zurückkehren"
   },
   "openmo": {
+    "support": "OpenMo-Support",
+    "tickets": "Tickets öffnen",
+    "docs": "Dokumentation",
+    "supportDescription": "Lies die Anleitungen oder wende dich an den OpenMo-Support.",
+    "feedbackTitle": "Feedback",
+    "feedbackHint": "Kopiere dein Feedback in ein Ticket und sende es dort ab. Protokolle und Chats werden nicht hochgeladen. Gib keine Schlüssel oder Passwörter ein.",
+    "feedbackPlaceholder": "Beschreibe die Schritte, das Ergebnis und deine Erwartung",
+    "copyFeedback": "Feedback kopieren",
     "responses": "Für OpenAI-Gruppen mit Responses. Wähle für Claude-Gruppen OpenMo · Claude.",
     "anthropic": "Für Claude-Gruppen mit Anthropic Messages.",
     "usage": "Schlüsselnutzung anzeigen",
