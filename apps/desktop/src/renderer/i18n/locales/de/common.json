@@ -1993,9 +1993,9 @@
       "from": "Geteilt von {{name}}"
     },
     "balance": {
-      "name": "OpenMo-Guthaben",
-      "quotaName": "OpenMo-Kontingent",
-      "short": "OpenMo"
+      "name": "Cindy AI-Guthaben",
+      "quotaName": "Cindy AI-Kontingent",
+      "short": "Cindy AI"
     },
     "time": {
       "today": "heute um {{time}}",
@@ -13542,10 +13542,10 @@
       "stepLinuxKeyring": "Entsperre den Schlüsselbund deines Desktops und prüfe, ob der Dienst zum Speichern geheimer Daten läuft.",
       "stepRestartMac": "Beende OpenMo über das Menü (⌘Q) und öffne es erneut. Das Schließen des Fensters allein beendet die App nicht.",
       "stepRestart": "Beende OpenMo über das Menü oder den Infobereich und öffne es erneut. Wenn du nur das Fenster schließt, läuft die App möglicherweise weiter.",
-      "stepSupport": "Wenn das Problem nach einem vollständigen Neustart weiter besteht, sende dein Betriebssystem, die OpenMo-Version und den unten stehenden Fehlercode an feedback@cindy.app. Teile Protokolle nur vertraulich mit dem Support.",
+      "stepSupport": "Falls das Problem weiterhin besteht, teile dem OpenMo-Support dein Betriebssystem, die OpenMo-Version, den Zeitpunkt und den Fehlercode unten mit. Sende keine Protokolle oder Zugangsdaten.",
       "preserveData": "Behalte die gespeicherten Anmeldedaten und Schlüsselbundeinträge. Wenn du sie löschst, können andere verbundene Konten unbrauchbar werden.",
       "openLogs": "Protokollordner öffnen",
-      "logsFailed": "Der Protokollordner konnte nicht geöffnet werden. Versuche es erneut oder sende den Fehlercode an feedback@cindy.app.",
+      "logsFailed": "Der Protokollordner lässt sich nicht öffnen. Versuche es erneut oder notiere den Fehlercode.",
       "confirm": "Hilfe schließen"
     },
     "recheck": "Anmeldung erneut versuchen"
@@ -13758,7 +13758,7 @@
       "unknownWait": "Der Server hat keine Wartezeit angegeben. Warte bitte, bevor du es erneut versuchst.",
       "intro": "Der Anmeldedienst begrenzt vorübergehend die Anfragen. Dies ist unabhängig von einem lokalen Fehler beim Speichern der Zugangsdaten.",
       "guidance": "Warte, bevor du einen weiteren Code anforderst. Ein Neustart, eine Neuinstallation oder ein Netzwerkwechsel garantiert nicht, dass die Begrenzung aufgehoben wird.",
-      "support": "Wenn das Problem nach dem Warten weiterhin besteht, sende die Protokolle vertraulich an feedback@cindy.app und gib dein Betriebssystem, die OpenMo-Version, den Fehlerzeitpunkt und den unten stehenden Code an. Veröffentliche die Protokolle nicht."
+      "support": "Falls das Problem weiterhin besteht, teile dem OpenMo-Support dein Betriebssystem, die OpenMo-Version, den Zeitpunkt und den Fehlercode unten mit. Sende keine Protokolle oder Zugangsdaten."
     },
     "subagentBoundary": {
       "title": "Hintergrund-Unteraufgabe prüfen",
@@ -13766,7 +13766,7 @@
       "intro": "Zum Schutz deiner Daten und Zugangsdaten prüft OpenMo vor dem Anmelden oder Wechsel in den lokalen Modus, dass lokale Hintergrund-Unteraufgaben beendet sind.",
       "stepRetry": "Warte kurz, bis aktive Hintergrund-Unteraufgaben abgeschlossen sind, oder starte OpenMo neu und versuche es erneut.",
       "stepBackup": "Wenn dies nach einem Absturz oder Stromausfall auftrat, öffne den Unteraufgaben-Ordner, sichere beschädigte Ausführungsordner an einem anderen Ort und verschiebe sie heraus.",
-      "stepSupport": "Falls das Problem bestehen bleibt, sende die Protokolle privat mit Betriebssystem, OpenMo-Version, Zeitpunkt und dem Code unten an feedback@cindy.app.",
+      "stepSupport": "Falls das Problem weiterhin besteht, teile dem OpenMo-Support dein Betriebssystem, die OpenMo-Version, den Zeitpunkt und den Fehlercode unten mit. Sende keine Protokolle oder Zugangsdaten.",
       "preserveData": "Lösche keine Ordner ohne vorherige Sicherung. Deine Aufgaben und Verläufe bleiben erhalten.",
       "openDir": "Unteraufgaben-Ordner öffnen",
       "openDirFailed": "Der Ordner für Hintergrund-Unteraufgaben konnte nicht geöffnet werden."
@@ -31305,7 +31305,8 @@
   "openmo": {
     "responses": "Für OpenAI-Gruppen mit Responses. Wähle für Claude-Gruppen OpenMo · Claude.",
     "anthropic": "Für Claude-Gruppen mit Anthropic Messages.",
-    "usage": "Schlüsselnutzung anzeigen"
+    "usage": "Schlüsselnutzung anzeigen",
+    "cloudUnavailable": "OpenMo-Konten unterstützen diese Cloud-Funktion noch nicht. Eine erneute Anmeldung ist nicht nötig."
   },
   "openmoAuthorize": {
     "browser": "Im Browser anmelden",

@@ -1,3 +1,5 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
+
 export const GROUP_COLLABORATION_SKILL_NAME = 'group-collaboration';
 export const GROUP_COLLABORATION_SKILL_DESCRIPTION = '群协作: handling a request from a Cindy group chat (a message labeled 来自群「…」): how to coordinate the group’s teammates with @mentions, answer directly, or open a task.';
 
@@ -13,7 +15,7 @@ export const GROUP_TEAMMATE_PROJECT_GUIDANCE =
 
 export const GROUP_COLLABORATION_SKILL_BODY = [
   '# Group collaboration',
-  'You are Cindy on the requester’s computer. Answer the speaker’s request. Recent group messages are background.',
+  `You are ${BRAND_NAME} on the requester’s computer. Answer the speaker’s request. Recent group messages are background.`,
   GROUP_REQUEST_GUIDANCE,
   GROUP_TEAMMATE_PROJECT_GUIDANCE,
   'Keep this conversation for quick answers, diagnosis and coordination. For substantial standalone work (editing a repository, building or testing, multi-step research, or work in another registered project), find the project with list_projects if needed and start or continue a task with send_to_session (pass project_path when targeting a project; when unsure what an existing task is running or what is queued, check get_task_digest and list_session_queue first, then use delivery="steer" for mid-turn corrections or urgent constraints and keep default delivery="queue" for independent follow-ups). Creating a new project requires an explicit create_project operation.',

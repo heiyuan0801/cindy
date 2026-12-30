@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -57,6 +58,27 @@ if (!fs.statSync(exePath, { throwIfNoEntry: false })?.isFile()) {
   process.exit(1);
 }
 console.log(`[smoke] exe: ${exePath}`);
+
+if (platform === 'darwin' && (appName === PACKAGED_APP_NAME || appName === `${PACKAGED_APP_NAME}Dev`)) {
+  const contents = path.resolve(path.dirname(exePath), '..');
+  const readPlist = file => JSON.parse(execFileSync('/usr/bin/plutil', ['-convert', 'json', '-o', '-', file], { encoding: 'utf8' }));
+  const info = readPlist(path.join(contents, 'Info.plist'));
+  assert.equal(info.CFBundleDisplayName, PACKAGED_APP_NAME);
+  for (const extension of ['CindyDesktopWidgets', 'CindyAgentActivity']) {
+    const bundle = path.join(contents, 'PlugIns', `${extension}.appex`);
+    if (fs.existsSync(bundle)) {
+      assert.equal(readPlist(path.join(bundle, 'Contents', 'Info.plist')).CFBundleDisplayName, PACKAGED_APP_NAME, extension);
+    }
+  }
+  const cartridge = info.CFBundleDocumentTypes.find(doc => doc.CFBundleTypeExtensions?.includes('cindy'));
+  assert.equal(cartridge?.CFBundleTypeName, 'Cartridge');
+  for (const [ext, label] of [['cindy', 'Cartridge'], ['cshare', 'Shared Session']]) {
+    const type = info.UTExportedTypeDeclarations.find(item => item.UTTypeIdentifier === `${info.CFBundleIdentifier}.${ext}`);
+    assert.equal(type?.UTTypeDescription, label);
+    assert.ok(type.UTTypeTagSpecification['public.filename-extension'].includes(ext));
+    assert.ok(type.UTTypeTagSpecification['public.mime-type'].includes(`application/x-xd-${ext}`));
+  }
+}
 
 if (platform === 'darwin' && arch === 'x64') {
   let isPhysicalArm64 = false;

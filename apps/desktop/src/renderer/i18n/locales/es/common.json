@@ -2015,9 +2015,9 @@
       "from": "Compartido por {{name}}"
     },
     "balance": {
-      "name": "Saldo de OpenMo",
-      "quotaName": "Cuota de OpenMo",
-      "short": "OpenMo"
+      "name": "Saldo de Cindy AI",
+      "quotaName": "Cuota de Cindy AI",
+      "short": "Cindy AI"
     },
     "time": {
       "today": "hoy a las {{time}}",
@@ -13683,10 +13683,10 @@
       "stepLinuxKeyring": "Desbloquea el depósito de claves de tu escritorio y comprueba que su servicio de almacenamiento de secretos esté en ejecución.",
       "stepRestartMac": "Sal de OpenMo desde su menú (⌘Q) y vuelve a abrirlo. Cerrar solo la ventana no cierra la aplicación.",
       "stepRestart": "Sal de OpenMo desde su menú o la bandeja del sistema y vuelve a abrirlo. Si solo cierras la ventana, la aplicación podría seguir ejecutándose.",
-      "stepSupport": "Si el problema persiste después de un reinicio completo, escribe a feedback@cindy.app e incluye tu sistema operativo, la versión de OpenMo y el código de error que aparece abajo. Comparte los registros únicamente en privado con soporte.",
+      "stepSupport": "Si el problema persiste, contacta con el soporte de OpenMo e indica el sistema operativo, la versión de OpenMo, la hora del error y el código que aparece abajo. No envíes registros ni credenciales.",
       "preserveData": "Conserva las credenciales guardadas y las entradas del llavero. Eliminarlas puede dejar inutilizables otras cuentas conectadas.",
       "openLogs": "Abrir carpeta de registros",
-      "logsFailed": "No se pudo abrir la carpeta de registros. Inténtalo de nuevo o envía el código de error a feedback@cindy.app.",
+      "logsFailed": "No se pudo abrir la carpeta de registros. Inténtalo de nuevo o anota el código de error.",
       "confirm": "Cerrar ayuda"
     },
     "recheck": "Reintentar inicio de sesión"
@@ -13899,7 +13899,7 @@
       "unknownWait": "El servidor no proporcionó un tiempo de espera. Espera antes de volver a intentarlo.",
       "intro": "El servicio de inicio de sesión está limitando temporalmente las solicitudes. Esto es independiente de un error local de almacenamiento de credenciales.",
       "guidance": "Espera antes de solicitar otro código. Reiniciar, reinstalar o cambiar de red no garantiza que se elimine el límite.",
-      "support": "Si esto continúa después de esperar, envía los registros de forma privada a feedback@cindy.app e incluye tu sistema operativo, la versión de OpenMo, la hora del error y el código que aparece abajo. No publiques los registros."
+      "support": "Si el problema persiste, contacta con el soporte de OpenMo e indica el sistema operativo, la versión de OpenMo, la hora del error y el código que aparece abajo. No envíes registros ni credenciales."
     },
     "subagentBoundary": {
       "title": "Se requiere atención en una subtarea",
@@ -13907,7 +13907,7 @@
       "intro": "Para proteger tus datos y credenciales, OpenMo confirma que las subtareas locales en segundo plano se hayan detenido antes de iniciar sesión o entrar en modo local.",
       "stepRetry": "Espera un momento a que finalicen las subtareas activas o reinicia OpenMo e inténtalo de nuevo.",
       "stepBackup": "Si ocurrió tras un bloqueo o corte de energía, abre la carpeta de subtareas, haz una copia de seguridad de la carpeta dañada en otra ubicación y muévela fuera antes de reintentar.",
-      "stepSupport": "Si el problema persiste, envía los registros en privado a feedback@cindy.app indicando tu sistema operativo, versión de OpenMo, hora del error y el código siguiente.",
+      "stepSupport": "Si el problema persiste, contacta con el soporte de OpenMo e indica el sistema operativo, la versión de OpenMo, la hora del error y el código que aparece abajo. No envíes registros ni credenciales.",
       "preserveData": "No elimines carpetas antes de respaldarlas. Tus tareas e historiales se conservan en el disco.",
       "openDir": "Abrir carpeta de subtareas",
       "openDirFailed": "No se pudo abrir la carpeta de subtareas en segundo plano."
@@ -31705,7 +31705,8 @@
   "openmo": {
     "responses": "Para grupos de OpenAI que usan Responses. Si tu grupo es de Claude, elige OpenMo · Claude.",
     "anthropic": "Para grupos de Claude que usan Anthropic Messages.",
-    "usage": "Ver uso de la clave"
+    "usage": "Ver uso de la clave",
+    "cloudUnavailable": "Las cuentas de OpenMo aún no admiten esta función en la nube. No necesitas volver a iniciar sesión."
   },
   "openmoAuthorize": {
     "browser": "Iniciar sesión en el navegador",

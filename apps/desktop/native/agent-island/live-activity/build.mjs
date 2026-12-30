@@ -172,6 +172,8 @@ export function installAgentActivityExtension(appPath, arch = process.arch) {
   if (!fs.existsSync(helper)) throw new Error(`[agent-activity] island helper missing at ${helper}`);
   const appPlist = path.join(appPath, 'Contents/Info.plist');
   const appId = plistBuddy(appPlist, 'Print :CFBundleIdentifier');
+  const displayName = plistBuddy(appPlist, 'Print :CFBundleDisplayName')
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   const shortVersion = plistBuddy(appPlist, 'Print :CFBundleShortVersionString');
   const bundleVersion = plistBuddy(appPlist, 'Print :CFBundleVersion');
   const appex = path.join(appPath, 'Contents/PlugIns', `${EXTENSION_NAME}.appex`);
@@ -193,7 +195,7 @@ export function installAgentActivityExtension(appPath, arch = process.arch) {
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
-  <key>CFBundleDisplayName</key><string>Cindy</string>
+  <key>CFBundleDisplayName</key><string>${displayName}</string>
   <key>CFBundleExecutable</key><string>${EXTENSION_NAME}</string>
   <key>CFBundleIdentifier</key><string>${appId}.agent-activity</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>

@@ -8,6 +8,9 @@ const mocks = vi.hoisted(() => ({
   exitLocalMode: vi.fn<() => Promise<void>>(),
   navigate: vi.fn(),
   toastError: vi.fn(),
+  toastInfo: vi.fn(),
+  hasOpenMo: false,
+  openMoLogin: vi.fn(),
   confirm: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
   schedules: [] as Array<{ status: string; source?: string }>,
   runningSnapshot: new Map<string, { isRunning: boolean }>(),
@@ -33,7 +36,12 @@ vi.mock('@/components/ui/confirm-dialog-provider', () => ({
 }));
 
 vi.mock('@/lib/toast', () => ({
-  toast: { error: mocks.toastError },
+  toast: { error: mocks.toastError, info: mocks.toastInfo },
+}));
+
+vi.mock('@/hooks/useOpenMoAccount', () => ({
+  hasOpenMoAccountWindow: () => mocks.hasOpenMo,
+  runOpenMoAccount: mocks.openMoLogin,
 }));
 
 vi.mock('@/features/scheduler/lib/schedulerTransport', () => ({
@@ -51,10 +59,35 @@ import { useSignInToCindy } from '../useSignInToCindy';
 describe('useSignInToCindy', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.hasOpenMo = false;
     mocks.mode = 'local';
     mocks.schedules.length = 0;
     mocks.runningSnapshot.clear();
     mocks.exitLocalMode.mockResolvedValue(undefined);
+  });
+
+  it.each([undefined, '/plugins?myPlugins=1', '/plugins?share=local'])(
+    'explains cloud-only actions without opening another OpenMo sign-in for %s',
+    async returnTo => {
+      mocks.hasOpenMo = true;
+      const { result } = renderHook(() => useSignInToCindy(returnTo));
+      await expect(result.current()).resolves.toBe('cancelled');
+      expect(mocks.toastInfo).toHaveBeenCalledWith('openmo.cloudUnavailable');
+      expect(mocks.openMoLogin).not.toHaveBeenCalled();
+      expect(mocks.exitLocalMode).not.toHaveBeenCalled();
+      expect(mocks.navigate).not.toHaveBeenCalled();
+    },
+  );
+
+  it('still signs in to an OpenMo account from the profile and onboarding', async () => {
+    mocks.hasOpenMo = true;
+    mocks.openMoLogin.mockResolvedValueOnce('connected');
+    const { result } = renderHook(() => useSignInToCindy(undefined, 'account'));
+    await expect(result.current()).resolves.toBe('proceeded');
+    expect(mocks.openMoLogin).toHaveBeenCalledWith('login');
+    expect(mocks.toastInfo).not.toHaveBeenCalled();
+    expect(mocks.exitLocalMode).not.toHaveBeenCalled();
+    expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
   it('asks before leaving local mode when active schedules would pause and aborts on cancel', async () => {

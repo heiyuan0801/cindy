@@ -1,5 +1,5 @@
 import { RICH_ANSWER_GUIDE } from '@cindy/maker-shared/rich-answer-guide';
-import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { BRAND_NAME, BRAND_SOURCE_URL } from '@cindy/maker-shared/branding';
 import { LEGACY_FEISHU_PLUGIN_ID, PUBLIC_FEISHU_PLUGIN_ID } from '@cindy/maker-shared/feishu-plugin';
 import { PUBLIC_SLACK_PLUGIN_ID } from '@cindy/maker-shared/slack-plugin';
 import { GROUP_MESSAGE_GUIDE } from './group-message-guidance.js';
@@ -34,8 +34,13 @@ export const CAPABILITIES: readonly CapabilityEntry[] = [
   {
     key: 'about-cindy',
     title: `${BRAND_NAME} 自身信息(产品身份 / 开源仓库 / 源码位置)`,
-    oneLiner: `${BRAND_NAME} 是什么、谁做的、开不开源、源码在哪、agent 跑在哪、版本号怎么查, 以及模型接入(官方服务 / 复用 Coding Plan / 自带 API key / 本地模型)与分区域官网下载定价。`,
-    detail: [
+    oneLiner: BRAND_NAME === 'OpenMo' ? 'OpenMo 桌面客户端的来源、源码、执行位置、账号与模型接入。'
+      : `${BRAND_NAME} 是什么、谁做的、开不开源、源码在哪、agent 跑在哪、版本号怎么查, 以及模型接入(官方服务 / 复用 Coding Plan / 自带 API key / 本地模型)与分区域官网下载定价。`,
+    detail: BRAND_NAME === 'OpenMo' ? [
+      `OpenMo 是基于 Cindy 独立开发的开源桌面 AI 助手，沿用 Apache-2.0 许可证。官网 https://openmo.dev ，客户端源码 ${BRAND_SOURCE_URL} ，上游项目 https://github.com/makecindy/cindy 。`,
+      '根据当前会话的工作区判断执行位置，可能是本机或 SSH 远程工作区。不要根据工具名猜测产品、版本或源码位置。',
+      '登录 OpenMo 账号可查看个人资料和余额。调用模型需要单独配置 OpenMo API Key，也可以连接其他模型渠道。不要索取密码或密钥。'
+    ].join(' ') : [
       `【是什么】${BRAND_NAME} 是 XD Inc. 出品的开源 AI 助手(open-source AI assistant), 以桌面 / 移动客户端形态交付, 源码 https://github.com/makecindy/cindy (Apache-2.0)。官网分区域: 中国大陆 https://cindy.cn, 国际版 https://cindy.app —— 给下载 / 定价链接前先确认用户所在区域, 不要一律给国际版。`,
       `【身份归本条, 执行位置不归】问"你是谁 / 你是什么"以本条为准, 不要用训练数据猜, 也不要凭工作目录路径或工具名反推。但 ${BRAND_NAME} 只是编排方(管会话、工具、上下文与 memory; 底层 harness 是 Claude Code 或 Codex, 可中途切换且上下文连续), 不代表代码在哪执行: agent 进程与 workdir 可能在本机, 也可能在 SSH 远程工作区的远端主机(文件与进程都在远端), 或经设备互联隧道驱动的被控桌面端。问"你跑在哪 / 文件在哪台机器"时以当前会话实际工作区为准, 拿不准就说明, 不要断言。`,
       `【源码范围】该仓库是客户端本体(desktop、mobile 及共享 packages 的 pnpm monorepo), 服务端不在其中也不开源。安装版不携带源码, agent 侧无法推断用户是否 clone 过、clone 在哪: 要读改源码就让用户给路径或用工程模式打开, 不要假设固定路径, 更不要因为工作目录里出现品牌名就断定当前目录是源码仓库。`,

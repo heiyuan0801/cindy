@@ -1,3 +1,4 @@
+import { BRAND_NAME, BRAND_SOURCE_URL } from '@cindy/maker-shared/branding';
 import { ANSWER_DELIVERY_PROMPT, PI_ANSWER_DELIVERY_PROMPT } from '@cindy/maker-shared/rich-answer-guide';
 
 import type { AgentRuntimeConfig } from '@cindy/maker-core';
@@ -43,8 +44,16 @@ export interface AgentRuntimeConfigPorts {
   subagentRouteMembers?(routeId: string): readonly { providerId: string; model: string }[];
 }
 
+function productCopy(template: string): string {
+  return template.replace(/\bCindy\b/g, BRAND_NAME);
+}
+
+const assistantPrompt = productCopy(hostSystemPrompt)
+  .replace('https://github.com/makecindy/cindy', BRAND_SOURCE_URL);
+const ownershipPrompt = productCopy(businessOwnershipPrompt);
+
 function composeHostPrompt(agentSpecific: string): string {
-  return [hostSystemPrompt, businessOwnershipPrompt, skillSourcePrecedencePrompt, agentSpecific]
+  return [assistantPrompt, ownershipPrompt, productCopy(skillSourcePrecedencePrompt), agentSpecific]
     .map(s => s.trim())
     .filter(s => s.length > 0)
     .join('\n\n');
@@ -142,7 +151,7 @@ export function buildPiRuntimeConfig(host: PiRuntimeConfigHost): AgentRuntimeCon
   const config: AgentRuntimeConfig = {
     behaviorFlags: (ctx) => ctx.spawnMode === 'remote' ? {} : toolchainThreadCapEnv(),
     taskShellEnv: inputHandoffTaskShellEnv,
-    systemPrompt: composePiSystemPrompt(`${hostSystemPrompt.trim()}\n\n${businessOwnershipPrompt.trim()}`, piSystemPrompt),
+    systemPrompt: composePiSystemPrompt(`${assistantPrompt.trim()}\n\n${ownershipPrompt.trim()}`, productCopy(piSystemPrompt)),
     answerDeliveryPrompt: PI_ANSWER_DELIVERY_PROMPT,
     managedExecutablePaths: { ripgrep: ripgrepPath },
     userDataPath: host.userDataPath,

@@ -31,7 +31,7 @@ export function ConnectProviderCard({ className, dismissible = true }: {
 }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const signInToCindy = useSignInToCindy();
+  const signInToCindy = useSignInToCindy(undefined, 'account');
   const website = useOpenMoAccount();
   const onboarding = useProviderOnboarding({ loadPresets: true, dismissible });
   const [othersOpen, setOthersOpen] = useState(false);

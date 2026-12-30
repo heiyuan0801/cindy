@@ -71,6 +71,22 @@ describe('capabilities data source', () => {
     expect(entry!.detail).toContain('https://cindy.app');
   });
 
+  it('explains the independent desktop identity and separate model credential', async () => {
+    vi.stubGlobal('__OPENMO_DESKTOP__', true);
+    vi.resetModules();
+    try {
+      const { findCapability } = await import('../xdt-helper/capabilities.js');
+      const about = findCapability('about-cindy')!;
+      expect(about.detail).toContain('https://github.com/heiyuan0801/cindy');
+      expect(about.detail).toContain('https://openmo.dev');
+      expect(about.detail).toContain('单独配置 OpenMo API Key');
+      expect(about.detail).not.toContain('OpenMo 是 XD Inc.');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
+  });
+
   it('guides a task without desktop tools to Computer automation on its own device', async () => {
     const call = vi.fn();
     const server = createXdtHelperMcpServer({

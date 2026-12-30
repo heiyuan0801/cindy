@@ -2059,7 +2059,7 @@ function LocalPluginCatalogSource({
       }
       setSearchParams(next);
       if (mode !== 'cloud') {
-        await signInForContribution();
+        if ((await signInForContribution()) === 'cancelled') return false;
         navigate('/login', { replace: true, state: { returnTo: `/plugins?${next}` } });
       }
       return false;

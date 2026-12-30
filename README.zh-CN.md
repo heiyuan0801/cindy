@@ -1,8 +1,15 @@
 # OpenMo Desktop
 
-这是 [OpenMo 桌面客户端](OPENMO.md) 的独立分支。首次使用可直接配置 OpenMo API Key，也可选其他模型渠道。下方保留上游 Cindy 说明。
+<img src="apps/desktop/assets/openmo/icon.png" width="80" alt="OpenMo">
 
----
+[使用与构建说明](OPENMO.md) · [OpenMo 官网](https://openmo.dev) · [English](README.md)
+
+OpenMo 是基于 Cindy 的独立桌面客户端。可以登录 OpenMo 账号查看余额，或直接进入本地模式。使用模型时，选择 OpenMo、OpenMo · Claude 或其他模型渠道，单独配置 API Key。
+
+浏览器授权需要网站配套接口。当前分支面向 macOS Apple 芯片本地测试，其他平台和云端功能的适配情况见[发布前检查](OPENMO.md#发布前检查)。
+
+<details>
+<summary>上游 Cindy 项目说明（其中的下载链接、账号及云服务属于上游）</summary>
 
 <p align="center">
   <a href="https://cindy.cn"><img src=".github/assets/hero-zh.webp" width="100%" alt="CINDY —— 想到，就能做到。开源、开箱即用的 AI Agent，在你自己的电脑上替你把真实工作做完。"></a>
@@ -246,6 +253,8 @@ agent；进入后应用内的账号状态显示为「未登录」。依赖服务
   情况下开始统计上报；关闭「使用统计」可避免。
 
 完整说明、已知例外、源码构建行为和实现链接见[隐私与遥测](docs/privacy-and-telemetry.zh-CN.md)。
+
+</details>
 
 ## 许可证 / License
 

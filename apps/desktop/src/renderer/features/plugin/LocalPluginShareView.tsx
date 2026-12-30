@@ -9,6 +9,7 @@ import { getDataOwnerGeneration, isDataOwnerGenerationCurrent } from '@/contexts
 import { useConfirmDialog } from '@/components/ui/confirm-dialog-provider';
 import { GHOST_INSTALL_CONSENT_TEXT_CLASS, GhostInstallConsentContent, ghostInstallConsentSourceLabel, validRunningEngineTurnCount } from '@/cindy-brain/GhostInstallConsentHost';
 import { useSignInToCindy } from '@/hooks/useSignInToCindy';
+import { hasOpenMoAccountWindow } from '@/hooks/useOpenMoAccount';
 import { extractIpcError } from '@/utils/ipcError';
 import type { InstalledGhost } from '../../../shared/ghost';
 import type { PluginManagementReceipt } from '../../../shared/pluginManagement';
@@ -59,7 +60,9 @@ export function LocalPluginShareView({ snapshotId, onBack, onInstalled, deviceCo
   return <main className="app-wallpaper-surface plugin-motion-root h-full min-h-0 w-full overflow-y-auto bg-[var(--surface)]" onScroll={onScroll}>
     <PluginDetailTopBar label={t('settings.ghosts.detail.backToList')} onBack={onBack} scrolled={scrolled} />
     <article className="plugin-detail-frame mx-auto w-full max-w-[824px] px-6 pb-16 pt-5">
-      {!isAuthenticated ? <div className="space-y-4 text-14 text-[var(--text-secondary)]">
+      {!isAuthenticated && hasOpenMoAccountWindow() ? (
+        <p role="status" className="text-14 text-[var(--text-secondary)]">{t('openmo.cloudUnavailable')}</p>
+      ) : !isAuthenticated ? <div className="space-y-4 text-14 text-[var(--text-secondary)]">
         <p>{t('sharing.localOpenHint')}</p>
         <Button variant="cta" onClick={() => void signIn()}>{t('sharing.localSignIn')}</Button>
       </div> : snapshot ? <>

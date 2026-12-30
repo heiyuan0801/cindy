@@ -44,7 +44,7 @@ export function UserProfileCard() {
   const account = useOpenMoAccount();
   const confirmDialog = useOptionalConfirmDialog();
   const { handleLogout } = useLogout();
-  const signInToCindy = useSignInToCindy();
+  const signInToCindy = useSignInToCindy(undefined, 'account');
   const navigate = useNavigate();
   const location = useLocation();
   const [avatarError, setAvatarError] = useState(false);

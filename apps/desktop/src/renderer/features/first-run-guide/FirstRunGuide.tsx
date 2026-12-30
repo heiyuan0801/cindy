@@ -159,7 +159,7 @@ function FirstRunGuideBody({
   const navigate = useNavigate();
   const location = useLocation();
   const { mode, user } = useAuth();
-  const signInToCindy = useSignInToCindy();
+  const signInToCindy = useSignInToCindy(undefined, 'account');
   const website = useOpenMoAccount();
   const onboarding = useProviderOnboarding({ loadPresets: true, dismissible: false, always: true });
   const { confirm } = useConfirmDialog();

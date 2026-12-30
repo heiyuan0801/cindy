@@ -1,6 +1,6 @@
 # OpenMo Desktop
 
-本目录是 [Cindy](https://github.com/makecindy/cindy) 的独立桌面客户端分支，基于上游提交 `1f878701`。沿用 Apache-2.0 许可证，变更说明见 [NOTICE](NOTICE)。OpenMo 提供模型 API。客户端不包含 Sub2API 后台，也不会修改网站、创建账号或自动创建密钥。
+[OpenMo Desktop](https://github.com/heiyuan0801/cindy/tree/feat/openmo-desktop) 是 [Cindy](https://github.com/makecindy/cindy) 的独立桌面客户端分支，基于上游提交 `35bbfc46`。沿用 Apache-2.0 许可证，变更说明见 [NOTICE](NOTICE)。OpenMo 提供模型 API。客户端不包含 Sub2API 后台，也不会自动创建账号或密钥。
 
 ## 浏览器授权
 
@@ -39,14 +39,25 @@ pnpm dev:desktop
 
 ```sh
 NODE_ENV=production NODE_OPTIONS=--max-old-space-size=10240 CINDY_VITE_CONCURRENCY=1 pnpm --filter desktop package
-codesign --force --deep --sign - --timestamp=none apps/desktop/out/OpenMo-darwin-arm64/OpenMo.app
+node apps/desktop/scripts/sign-openmo-local.mjs
 node apps/desktop/scripts/smoke-packaged.mjs
 ```
 
 默认产物为 `apps/desktop/out/OpenMo-darwin-arm64/OpenMo.app`。默认数据目录为 `~/Library/Application Support/OpenMo`。OpenMo 创建的 Git 工作树位于项目下的 `.openmo-worktrees`。主应用注册 `openmo://`，保留社区版本号 `0.0.0` 以免接收上游应用升级。引擎和插件仍可以从上游获取更新。
 
-## 边界
+## 发布前检查
 
-- 本地模式沿用客户端现有的模型密钥存储、任务数据库和网络请求逻辑。本地 Claude 和 Codex 命令行登录及全局技能仍可能由多个客户端共享。「邮箱密码登录」使用独立的官网窗口。打开设置或侧栏个人菜单可查看余额、管理密钥或退出账号。网站账号不授予上游插件市场、跨设备和远程控制权限。
-- 新 OpenMo 桌面配置默认关闭使用分析。原作者署名、上游服务、协议名、部分帮助内容保留原名称。手机端、云端账号回调、远程解锁及跨设备服务未做独立品牌适配。
-- 本机构建用于验证。对外发布前需处理自有签名与公证、更新服务、隐私条款和第三方组件再分发条件。上游使用说明仍保留在仓库中。
+| 项目 | 当前行为与待办 |
+| --- | --- |
+| 浏览器授权 | 部署网站端授权页和接口后，使用测试账号在正式域名验证允许、拒绝、超时和退出。 |
+| 本机账号与用量 | 账号卡片在登录和恢复时读取余额。切换 OpenMo 账号会沿用本机任务和模型密钥。共享设备应使用独立的系统用户，切换付费账号时需核对模型密钥。 |
+| 插件与跨设备 | 本地插件可以使用。插件发布和分享、跨设备、远程控制等原云端功能需要独立服务。菜单栏的 Cindy AI 配额和 OpenMo 账号余额来自各自服务。 |
+| 服务与反馈 | [端点配置](config/endpoint.global.json)、插件市场、引擎和语音资源仍依赖上游。部分帮助及反馈入口仍指向上游，公开发行前需确定支持渠道、资源托管、隐私条款与组件再分发条件。 |
+| macOS | 本地脚本按组件签名，保留小组件和实时活动扩展的权限。公开发行需自有 Developer ID、签名与公证，验证自动更新和回滚。 |
+| Windows | [远程桌面服务](apps/desktop/native/remote-desktop/windows-host/src/security.rs)和[签名工具](scripts/host-signing/windows.mts)仍校验上游可执行文件名。需要按构建身份适配并在 Windows 验证。 |
+| Linux 和移动端 | [Linux 安装脚本](apps/desktop/resources/linux/)仍有上游下载地址、路径和链接协议。移动端和 HarmonyOS 尚未进行独立适配。 |
+
+## 兼容性
+
+- 本地模式沿用客户端现有的模型密钥存储、任务数据库和网络请求逻辑。本地 Claude 和 Codex 命令行登录及全局技能仍可能由多个客户端共享。「邮箱密码登录」使用独立的官网窗口。打开设置或侧栏个人菜单可查看余额、管理密钥或退出账号。
+- 新 OpenMo 桌面配置默认关闭使用分析。原作者署名、上游服务名、插件 ID、内部协议和已有文件扩展名保留原名，以便识别来源并维护兼容性。

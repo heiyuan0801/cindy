@@ -1993,9 +1993,9 @@
       "from": "Dibagikan oleh {{name}}"
     },
     "balance": {
-      "name": "Saldo OpenMo",
-      "quotaName": "Kuota OpenMo periode ini",
-      "short": "OpenMo"
+      "name": "Saldo Cindy AI",
+      "quotaName": "Kuota Cindy AI periode ini",
+      "short": "Cindy AI"
     },
     "time": {
       "today": "hari ini pukul {{time}}",
@@ -13493,10 +13493,10 @@
       "stepLinuxKeyring": "Buka kunci keyring desktop dan pastikan layanan penyimpanan rahasianya berjalan.",
       "stepRestartMac": "Keluar dari OpenMo lewat menunya (⌘Q), lalu buka lagi. Menutup jendela saja tidak menutup aplikasi sepenuhnya.",
       "stepRestart": "Keluar dari OpenMo lewat menu atau baki sistem, lalu buka lagi. Menutup jendela saja bisa membuatnya tetap berjalan di latar belakang.",
-      "stepSupport": "Jika tetap terjadi setelah keluar total, hubungi feedback@cindy.app dengan OS, versi OpenMo, dan kode error di bawah. Bagikan log hanya secara pribadi ke tim dukungan.",
+      "stepSupport": "Jika masalah berlanjut, hubungi dukungan OpenMo dan sertakan sistem operasi, versi OpenMo, waktu kejadian, dan kode error di bawah. Jangan kirim log atau kredensial.",
       "preserveData": "Pertahankan kredensial dan item keychain yang tersimpan. Menghapusnya bisa membuat akun lain yang terhubung tidak bisa dipakai.",
       "openLogs": "Buka folder log",
-      "logsFailed": "Folder log tidak bisa dibuka. Coba lagi, atau kirim kode error ke feedback@cindy.app.",
+      "logsFailed": "Folder log tidak dapat dibuka. Coba lagi atau catat kode error.",
       "confirm": "Tutup bantuan"
     },
     "recheck": "Coba masuk lagi"
@@ -13709,7 +13709,7 @@
       "unknownWait": "Server tidak memberikan waktu tunggu. Tunggu dulu sebelum mencoba lagi, agar tidak meminta kode terus-menerus.",
       "intro": "Layanan login sementara membatasi jumlah permintaan. Ini masalah berbeda dari error penyimpanan kredensial di komputer ini.",
       "guidance": "Tunggu dulu sebelum meminta kode lagi. Memulai ulang, memasang ulang, atau mengganti jaringan tidak menjamin batas tersebut dicabut.",
-      "support": "Jika setelah menunggu masih tidak bisa masuk, kirim log secara privat ke feedback@cindy.app beserta sistem operasi, versi OpenMo, waktu error, dan kode di bawah. Jangan membagikan log secara publik."
+      "support": "Jika masalah berlanjut, hubungi dukungan OpenMo dan sertakan sistem operasi, versi OpenMo, waktu kejadian, dan kode error di bawah. Jangan kirim log atau kredensial."
     },
     "subagentBoundary": {
       "title": "Status subtugas latar belakang perlu perhatian",
@@ -13717,7 +13717,7 @@
       "intro": "Untuk melindungi data dan kredensial Anda, OpenMo memastikan semua subtugas latar belakang lokal telah berhenti sebelum masuk atau berpindah ke mode lokal.",
       "stepRetry": "Tunggu sebentar hingga subtugas aktif selesai, atau mulai ulang OpenMo lalu coba lagi.",
       "stepBackup": "Jika terjadi setelah komputer crash atau mati mendadak, buka folder subtugas latar belakang, cadangkan folder yang rusak ke lokasi lain, lalu pindahkan keluar sebelum mencoba lagi.",
-      "stepSupport": "Jika masih gagal masuk, kirim log secara pribadi ke feedback@cindy.app beserta OS, versi OpenMo, waktu kejadian, dan kode di bawah ini.",
+      "stepSupport": "Jika masalah berlanjut, hubungi dukungan OpenMo dan sertakan sistem operasi, versi OpenMo, waktu kejadian, dan kode error di bawah. Jangan kirim log atau kredensial.",
       "preserveData": "Jangan hapus folder sebelum mencadangkannya. Data tugas Anda tetap tersimpan di perangkat.",
       "openDir": "Buka folder subtugas",
       "openDirFailed": "Gagal membuka folder subtugas latar belakang."
@@ -31214,7 +31214,8 @@
   "openmo": {
     "responses": "Untuk grup OpenAI yang menggunakan Responses. Untuk grup Claude, pilih OpenMo · Claude.",
     "anthropic": "Untuk grup Claude yang menggunakan Anthropic Messages.",
-    "usage": "Lihat penggunaan API key"
+    "usage": "Lihat penggunaan API key",
+    "cloudUnavailable": "Akun OpenMo belum mendukung fitur cloud ini. Anda tidak perlu masuk lagi."
   },
   "openmoAuthorize": {
     "browser": "Masuk lewat browser",

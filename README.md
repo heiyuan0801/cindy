@@ -1,8 +1,15 @@
 # OpenMo Desktop
 
-[OpenMo Desktop](OPENMO.md) is an independent desktop fork with OpenMo API key setup and support for other model providers. The upstream Cindy documentation follows.
+<img src="apps/desktop/assets/openmo/icon.png" width="80" alt="OpenMo">
 
----
+[Setup and build guide](OPENMO.md) · [OpenMo](https://openmo.dev) · [简体中文](README.zh-CN.md)
+
+OpenMo Desktop is an independent fork of Cindy. Sign in to see your OpenMo account balance or start in local mode. Configure an API key separately for OpenMo, OpenMo · Claude, or another model provider.
+
+Browser sign-in requires the matching website endpoints. This branch targets local testing on Apple silicon Macs. See the [release checklist](OPENMO.md#发布前检查) for platform and hosted service limitations.
+
+<details>
+<summary>Upstream Cindy documentation, including its own downloads, accounts and cloud services</summary>
 
 <p align="center">
   <a href="https://cindy.app"><img src=".github/assets/hero-en.webp" width="100%" alt="CINDY — Consider it done. The open-source AI agent that works out of the box, doing real work on your own computer."></a>
@@ -285,6 +292,8 @@ for already-public issues can go straight to public issues or pull requests.
 
 Full details, the known exception, source-build behavior and implementation links:
 [Privacy & telemetry](docs/privacy-and-telemetry.md).
+
+</details>
 
 ## License / 许可证
 

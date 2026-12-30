@@ -15,6 +15,18 @@ describe('OpenMo desktop account copy', () => {
     expect(i18n.t('onboarding.connectProvider.cindy.loginTitle')).toBe(signIn);
     expect(i18n.t('login.openmo.cloudHint')).toContain('openmo.dev');
     expect(i18n.t('settings.providers.xd.title')).toBe('Cindy AI');
+    expect(i18n.t('openmo.cloudUnavailable')).toContain('OpenMo');
+    for (const key of ['menubar.balance.name', 'menubar.balance.quotaName', 'menubar.balance.short']) {
+      expect(i18n.t(key), key).toContain('Cindy AI');
+    }
+    for (const key of [
+      'credentialStore.dialog.stepSupport',
+      'credentialStore.dialog.logsFailed',
+      'login.rateLimit.support',
+      'login.subagentBoundary.stepSupport',
+    ]) {
+      expect(i18n.t(key), key).not.toContain('feedback@cindy.app');
+    }
     for (const key of [
       'login.openmo.title',
       'firstRunGuide.title.new',

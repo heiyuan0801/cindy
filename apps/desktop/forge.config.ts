@@ -1940,7 +1940,7 @@ const config: ForgeConfig = {
           LSItemContentTypes: ['public.folder'],
         },
         {
-          CFBundleTypeName: 'Cindy Cartridge',
+          CFBundleTypeName: 'Cartridge',
           CFBundleTypeRole: 'Viewer',
           LSHandlerRank: 'Alternate',
           LSItemContentTypes: [`${CINDY_UTI_PREFIX}.cindy`],
@@ -1950,7 +1950,7 @@ const config: ForgeConfig = {
       UTExportedTypeDeclarations: [
         {
           UTTypeIdentifier: `${CINDY_UTI_PREFIX}.cindy`,
-          UTTypeDescription: 'Cindy Cartridge',
+          UTTypeDescription: 'Cartridge',
           UTTypeConformsTo: ['public.data'],
           UTTypeTagSpecification: {
             'public.filename-extension': ['cindy'],
@@ -1959,7 +1959,7 @@ const config: ForgeConfig = {
         },
         {
           UTTypeIdentifier: `${CINDY_UTI_PREFIX}.cshare`,
-          UTTypeDescription: 'Cindy Session Share',
+          UTTypeDescription: 'Shared Session',
           UTTypeConformsTo: ['public.data'],
           UTTypeTagSpecification: {
             'public.filename-extension': ['cshare'],

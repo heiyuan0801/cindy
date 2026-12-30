@@ -1980,9 +1980,9 @@
       "from": "{{name}} 所分享"
     },
     "balance": {
-      "name": "OpenMo 餘資",
-      "quotaName": "OpenMo 本期限額",
-      "short": "OpenMo"
+      "name": "Cindy AI 餘資",
+      "quotaName": "Cindy AI 本期限額",
+      "short": "Cindy AI"
     },
     "time": {
       "today": "今日 {{time}}",
@@ -13446,10 +13446,10 @@
       "stepLinuxKeyring": "解鎖桌面之金鑰環，並確認系統金鑰儲存服務正在執行。",
       "stepRestartMac": "自 OpenMo 選單選擇結束（⌘Q），再重新開啟。僅關視窗不能結束應用程式。",
       "stepRestart": "自 OpenMo 選單或系統匣選擇結束，再重新開啟。僅關視窗或仍在背景執行。",
-      "stepSupport": "完整結束後仍未復，請聯絡 feedback@cindy.app，附作業系統、OpenMo 版本及下方錯誤碼。記錄僅私下予支援人員。",
+      "stepSupport": "若仍未復，請聯絡 OpenMo 支援，附作業系統、OpenMo 版本、事發之時與下方錯誤碼。勿寄日誌或憑證。",
       "preserveData": "請保留已存之憑證與鑰匙圈項目；刪之，恐致其他已連名籍不可用。",
       "openLogs": "啟記錄卷匣",
-      "logsFailed": "記錄卷匣無從開啟，請再試，或將錯誤碼遣至 feedback@cindy.app",
+      "logsFailed": "記錄卷匣未能開啟，可再試或記下錯誤碼。",
       "confirm": "闔說明"
     },
     "recheck": "再試登入"
@@ -13662,7 +13662,7 @@
       "unknownWait": "伺服器未示等待之時，請稍後再試，勿連續取驗證碼。",
       "intro": "登入服務暫限請求次數。此與本機憑證儲存之異，乃兩事也。",
       "guidance": "請稍待再取驗證碼。重新啟動、重新安裝或切換網路，皆不保解除限制。",
-      "support": "稍待之後仍無法登入，請將記錄私下寄予 feedback@cindy.app，並附作業系統、OpenMo 版本、出錯時間及下方錯誤碼。請勿公開發布記錄。"
+      "support": "若仍未復，請聯絡 OpenMo 支援，附作業系統、OpenMo 版本、事發之時與下方錯誤碼。勿寄日誌或憑證。"
     },
     "subagentBoundary": {
       "title": "後台子役狀態有異",
@@ -13670,7 +13670,7 @@
       "intro": "為護汝之卷帙與符信，OpenMo 凡登入或略過登入之先，必核本機後台子役悉已止息。",
       "stepRetry": "少候在役者畢功，或重啟 OpenMo 再試。",
       "stepBackup": "若起於驟宕斷電之後，可啟下方子役目錄，先將損毀之子役目錄另存遷出，而後復試。",
-      "stepSupport": "若猶見阻，請以日誌私寄 feedback@cindy.app，並具系統、OpenMo 版本、事發之時與下述誤碼。",
+      "stepSupport": "若仍未復，請聯絡 OpenMo 支援，附作業系統、OpenMo 版本、事發之時與下方錯誤碼。勿寄日誌或憑證。",
       "preserveData": "遷出之前務必另存為備，切勿徑刪；舊卷仍全於本機。",
       "openDir": "啟子役目錄",
       "openDirFailed": "未能啟後台子役目錄。"
@@ -31090,7 +31090,8 @@
   "openmo": {
     "responses": "適用於 OpenAI 群組（Responses）。Claude 群組請選擇 OpenMo · Claude。",
     "anthropic": "適用於 Claude 群組（Anthropic Messages）。",
-    "usage": "查看金鑰用量"
+    "usage": "查看金鑰用量",
+    "cloudUnavailable": "OpenMo 帳號尚不支援此雲端功能，無須再登入。"
   },
   "openmoAuthorize": {
     "browser": "瀏覽器一鍵登入",

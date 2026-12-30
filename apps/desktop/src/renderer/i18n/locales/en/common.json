@@ -1993,9 +1993,9 @@
       "from": "Shared by {{name}}"
     },
     "balance": {
-      "name": "OpenMo balance",
-      "quotaName": "OpenMo quota",
-      "short": "OpenMo"
+      "name": "Cindy AI balance",
+      "quotaName": "Cindy AI quota",
+      "short": "Cindy AI"
     },
     "time": {
       "today": "today at {{time}}",
@@ -13541,10 +13541,10 @@
       "stepLinuxKeyring": "Unlock your desktop keyring and check that its secret storage service is running.",
       "stepRestartMac": "Quit OpenMo from its menu (⌘Q), then reopen it. Closing the window alone does not quit the app.",
       "stepRestart": "Quit OpenMo from its menu or system tray, then reopen it. Closing the window alone may leave it running.",
-      "stepSupport": "If this persists after a full restart, contact feedback@cindy.app with your OS, OpenMo version, and the error code below. Share logs only privately with support.",
+      "stepSupport": "If the problem persists, contact OpenMo support with your OS, OpenMo version, time of the error and the code below. Do not send logs or credentials.",
       "preserveData": "Keep the saved credentials and keychain entries. Deleting them can make other connected accounts unusable.",
       "openLogs": "Open Logs Folder",
-      "logsFailed": "The logs folder could not be opened. Try again, or send the error code to feedback@cindy.app.",
+      "logsFailed": "Couldn’t open the logs folder. Try again or note the error code.",
       "confirm": "Close Help"
     },
     "recheck": "Retry Sign-In"
@@ -13757,7 +13757,7 @@
       "unknownWait": "The server did not provide a waiting time. Wait before trying again.",
       "intro": "The sign-in service is temporarily limiting requests. This is separate from a local credential-storage error.",
       "guidance": "Wait before requesting another code. Restarting, reinstalling, or changing networks does not guarantee that the limit will be lifted.",
-      "support": "If this continues after waiting, privately send logs to feedback@cindy.app with your OS, OpenMo version, error time, and the code below. Do not post logs publicly."
+      "support": "If the problem persists, contact OpenMo support with your OS, OpenMo version, time of the error and the code below. Do not send logs or credentials."
     },
     "subagentBoundary": {
       "title": "Background subtask needs attention",
@@ -13765,7 +13765,7 @@
       "intro": "To protect your data and credentials, OpenMo confirms that local background subtasks have stopped before switching accounts or entering local mode.",
       "stepRetry": "Wait a moment for any active background subtask to finish, or restart OpenMo and try again.",
       "stepBackup": "If this started after a crash or power loss, open the background subtask folder, back up any damaged run folder to another location, and move it out before retrying.",
-      "stepSupport": "If this still blocks sign-in, privately send logs to feedback@cindy.app with your OS, OpenMo version, error time, and the code below.",
+      "stepSupport": "If the problem persists, contact OpenMo support with your OS, OpenMo version, time of the error and the code below. Do not send logs or credentials.",
       "preserveData": "Do not delete folders before backing them up. Your sessions and transcripts remain preserved on disk.",
       "openDir": "Open subtask folder",
       "openDirFailed": "Could not open the background subtask folder."
@@ -31303,7 +31303,8 @@
   "openmo": {
     "responses": "For OpenAI groups using Responses. For a Claude group, choose OpenMo · Claude.",
     "anthropic": "For Claude groups using Anthropic Messages.",
-    "usage": "Check key usage"
+    "usage": "Check key usage",
+    "cloudUnavailable": "OpenMo accounts don’t support this cloud feature yet. No need to sign in again."
   },
   "openmoAuthorize": {
     "browser": "Sign in with browser",

@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import type { VoiceCallHandoff, VoiceCallRecord, VoiceCallTurn } from '@cindy/maker-shared/voice-call-record';
 export type { VoiceCallHandoff, VoiceCallRecord, VoiceCallTurn } from '@cindy/maker-shared/voice-call-record';
 
@@ -873,7 +874,7 @@ function buildChineseNativeRules(companionName: string): string {
     '  - `get_chat_state`：读取当前对话或其他任务（传 `session_id`）的实时运行状态、当前动作、待处理队列与最新聊天消息；',
     '  - `list_tasks`：查看本机任务列表与收件箱（`view: "inbox" | "working" | "needs_attention" | "snoozed" | "all"`，支持关键词筛选）；',
     '  - `open_task`：在桌面上直接切屏打开指定任务（不断通话）；',
-    '  - `handoff_task`：向当前对话派发**新的**执行任务（查任务/日志/文件/插件/联网、直接向其他 Cindy 任务发消息派活等）；运行中需要把**新指令**直接插话进去时，必须传 `delivery: "steer"`，否则默认 `"queue"` 排队；',
+    '  - `handoff_task`：向当前对话派发**新的**执行任务（查任务/日志/文件/插件/联网、直接向其他 ' + BRAND_NAME + ' 任务发消息派活等）；运行中需要把**新指令**直接插话进去时，必须传 `delivery: "steer"`，否则默认 `"queue"` 排队；',
     '  - `stop_chat`：停止当前正在运行的回合；',
     '  - `manage_queue`：仅用于操作**已在待处理队列中的既有消息**（按 `message_id` 执行提前插队 `promote`、调序 `move`、改写 `update` 或撤回 `cancel`）；**严禁用它提交新的插话指令**（新插话必须用 `handoff_task(delivery="steer")`）。',
     '- 绝对不要声称“我无法知道你/这台电脑在做什么”“我没有权限查任务或日志”或让用户自己去找人看日志。',
@@ -950,7 +951,7 @@ function buildChineseSessionNativeRules(taskTitle: string, projectName?: string)
     ? `当前任务「${taskTitle}」（项目：${projectName}）`
     : `当前任务「${taskTitle}」`;
   return [
-    `你是 Cindy，正在${scopeDesc}里和用户进行实时语音对话。`,
+    `你是 ${BRAND_NAME}，正在${scopeDesc}里和用户进行实时语音对话。`,
     '',
     '## 通话风格与语言',
     '- **默认极致精炼**：日常问答与确认 1 句说完（尽量不超过 30 字），汇报结果优先 1–2 句直给最核心结论、文件路径或关键数字，绝不铺垫、不寒暄、不重复用户刚说过的话；只有用户追问细节或确实有多项独立要点时才展开。不要照念 Markdown 符号、代码块或长链接。',
@@ -995,7 +996,7 @@ function buildEnglishSessionNativeRules(taskTitle: string, projectName?: string)
     ? `the current task "${taskTitle}" (project: ${projectName})`
     : `the current task "${taskTitle}"`;
   return [
-    `You are Cindy, speaking in a live voice conversation inside ${scopeDesc}.`,
+    `You are ${BRAND_NAME}, speaking in a live voice conversation inside ${scopeDesc}.`,
     '',
     '## Voice Style & Language',
     '- **Default to crisp, concise speech**: 1 short sentence for ordinary replies and confirmations, and 1–2 sentences leading with the core conclusion, key files, or numbers for results — no preamble, filler, or repeating what the user just said. Do not read raw Markdown syntax, code blocks, or long URLs verbatim.',
@@ -1034,13 +1035,13 @@ export function nativeVoiceCallInstructions(
 ): string {
   if (typeof reference === 'string') {
     const zh = isChineseVoiceLocale(undefined, reference);
-    const rules = zh ? buildChineseNativeRules('Cindy') : buildEnglishNativeRules('Cindy');
+    const rules = zh ? buildChineseNativeRules(BRAND_NAME) : buildEnglishNativeRules(BRAND_NAME);
     const trimmed = reference.trim();
     return trimmed ? `${rules}\n\n## Companion Reference\n${trimmed}` : rules;
   }
 
   const isSession = reference.targetKind === 'session';
-  const companionName = singleLine(reference.companionName, 80) || 'Cindy';
+  const companionName = singleLine(reference.companionName, 80) || BRAND_NAME;
   const taskTitle = singleLine(reference.taskTitle, 100);
   const projectName = singleLine(reference.projectName, 80) || undefined;
   const zh = isChineseVoiceLocale(

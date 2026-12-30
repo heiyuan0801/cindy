@@ -10,7 +10,10 @@ import { useAuth } from '@/contexts/AuthContext';
 
 export type SignInToCindyResult = 'proceeded' | 'cancelled';
 
-export function useSignInToCindy(returnTo?: string): () => Promise<SignInToCindyResult> {
+export function useSignInToCindy(
+  returnTo?: string,
+  target: 'cloud' | 'account' = 'cloud',
+): () => Promise<SignInToCindyResult> {
   const { mode, exitLocalMode } = useAuth();
   const confirmDialog = useOptionalConfirmDialog();
   const confirm = confirmDialog?.confirm;
@@ -20,6 +23,10 @@ export function useSignInToCindy(returnTo?: string): () => Promise<SignInToCindy
 
   return useCallback(() => {
     if (hasOpenMoAccountWindow() && mode !== 'cloud') {
+      if (target === 'cloud') {
+        toast.info(t('openmo.cloudUnavailable'));
+        return Promise.resolve<SignInToCindyResult>('cancelled');
+      }
       return runOpenMoAccount('login').then((status): SignInToCindyResult => {
         if (status === 'unavailable') toast.error(t('login.errors.AUTH_REQUEST_FAILED'));
         return status === 'connected' ? 'proceeded' : 'cancelled';
@@ -42,5 +49,5 @@ export function useSignInToCindy(returnTo?: string): () => Promise<SignInToCindy
     const navigation = navigateAfterExit();
     void navigation.catch(() => { toast.error(t('login.errors.AUTH_REQUEST_FAILED')); });
     return navigation;
-  }, [mode, exitLocalMode, confirm, navigate, returnTo, t]);
+  }, [mode, exitLocalMode, confirm, navigate, returnTo, target, t]);
 }

@@ -157,6 +157,7 @@ export function installDesktopWidgetsExtension(appPath, arch = process.arch) {
   }
   const appPlist = path.join(appPath, 'Contents/Info.plist');
   const appId = plistBuddy(appPlist, 'Print :CFBundleIdentifier');
+  const displayName = plistBuddy(appPlist, 'Print :CFBundleDisplayName');
   const shortVersion = plistBuddy(appPlist, 'Print :CFBundleShortVersionString');
   const bundleVersion = plistBuddy(appPlist, 'Print :CFBundleVersion');
   const dataPath = desktopWidgetDataPath(appId);
@@ -213,7 +214,7 @@ export function installDesktopWidgetsExtension(appPath, arch = process.arch) {
 <dict>
   <key>ATSApplicationFontsPath</key><string>.</string>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
-  <key>CFBundleDisplayName</key><string>Cindy</string>
+  <key>CFBundleDisplayName</key><string>${xmlEscape(displayName)}</string>
   <key>CFBundleExecutable</key><string>${EXTENSION_NAME}</string>
   <key>CFBundleIdentifier</key><string>${xmlEscape(appId)}.desktop-widgets</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>

@@ -2015,9 +2015,9 @@
       "from": "Partagé par {{name}}"
     },
     "balance": {
-      "name": "Solde OpenMo",
-      "quotaName": "Quota OpenMo",
-      "short": "OpenMo"
+      "name": "Solde Cindy AI",
+      "quotaName": "Quota Cindy AI",
+      "short": "Cindy AI"
     },
     "time": {
       "today": "aujourd'hui à {{time}}",
@@ -13683,10 +13683,10 @@
       "stepLinuxKeyring": "Déverrouillez le trousseau de votre environnement de bureau et vérifiez que son service de stockage des secrets est en cours d'exécution.",
       "stepRestartMac": "Quittez OpenMo depuis son menu (⌘Q), puis rouvrez-la. Fermer la fenêtre ne suffit pas à quitter l'application.",
       "stepRestart": "Quittez OpenMo depuis son menu ou la zone de notification, puis rouvrez-la. Fermer la fenêtre peut la laisser en cours d'exécution.",
-      "stepSupport": "Si le problème persiste après un redémarrage complet, contactez feedback@cindy.app en indiquant votre système d'exploitation, votre version de OpenMo et le code d'erreur ci-dessous. Ne partagez les journaux qu'en privé avec le support.",
+      "stepSupport": "Si le problème persiste, indiquez au support OpenMo votre système d’exploitation, la version d’OpenMo, l’heure de l’erreur et le code ci-dessous. N’envoyez ni journaux ni identifiants.",
       "preserveData": "Conservez les identifiants enregistrés et les entrées du trousseau. Les supprimer peut rendre d'autres comptes connectés inutilisables.",
       "openLogs": "Ouvrir le dossier des journaux",
-      "logsFailed": "Impossible d'ouvrir le dossier des journaux. Réessayez ou envoyez le code d'erreur à feedback@cindy.app.",
+      "logsFailed": "Impossible d’ouvrir le dossier des journaux. Réessayez ou notez le code d’erreur.",
       "confirm": "Fermer l'aide"
     },
     "recheck": "Réessayer la connexion"
@@ -13899,7 +13899,7 @@
       "unknownWait": "Le serveur n'a pas indiqué de délai d'attente. Veuillez patienter avant de réessayer.",
       "intro": "Le service de connexion limite temporairement les requêtes. Ce problème est distinct d'une erreur de stockage local des identifiants.",
       "guidance": "Patientez avant de demander un autre code. Redémarrer, réinstaller ou changer de réseau ne garantit pas la levée de la limite.",
-      "support": "Si le problème persiste après l'attente, envoyez en privé les journaux à feedback@cindy.app en indiquant votre système d'exploitation, votre version de OpenMo, l'heure de l'erreur et le code ci-dessous. Ne publiez pas les journaux publiquement."
+      "support": "Si le problème persiste, indiquez au support OpenMo votre système d’exploitation, la version d’OpenMo, l’heure de l’erreur et le code ci-dessous. N’envoyez ni journaux ni identifiants."
     },
     "subagentBoundary": {
       "title": "Sous-tâche en arrière-plan à vérifier",
@@ -13907,7 +13907,7 @@
       "intro": "Pour protéger vos données et identifiants, OpenMo vérifie que les sous-tâches locales en arrière-plan sont arrêtées avant toute connexion ou passage en mode local.",
       "stepRetry": "Attendez la fin des sous-tâches actives ou redémarrez OpenMo puis réessayez.",
       "stepBackup": "Si cela fait suite à un plantage ou une coupure de courant, ouvrez le dossier des sous-tâches, sauvegardez le dossier endommagé ailleurs et déplacez-le hors du répertoire avant de réessayer.",
-      "stepSupport": "Si la connexion reste bloquée, envoyez vos journaux en privé à feedback@cindy.app avec votre OS, la version de OpenMo, l’heure et le code ci-dessous.",
+      "stepSupport": "Si le problème persiste, indiquez au support OpenMo votre système d’exploitation, la version d’OpenMo, l’heure de l’erreur et le code ci-dessous. N’envoyez ni journaux ni identifiants.",
       "preserveData": "Ne supprimez aucun dossier avant de l’avoir sauvegardé. Vos données locales restent préservées.",
       "openDir": "Ouvrir le dossier des sous-tâches",
       "openDirFailed": "Impossible d’ouvrir le dossier des sous-tâches en arrière-plan."
@@ -31705,7 +31705,8 @@
   "openmo": {
     "responses": "Pour les groupes OpenAI utilisant Responses. Pour un groupe Claude, choisissez OpenMo · Claude.",
     "anthropic": "Pour les groupes Claude utilisant Anthropic Messages.",
-    "usage": "Voir l’utilisation de la clé"
+    "usage": "Voir l’utilisation de la clé",
+    "cloudUnavailable": "Les comptes OpenMo ne prennent pas encore en charge cette fonction cloud. Inutile de vous reconnecter."
   },
   "openmoAuthorize": {
     "browser": "Se connecter via le navigateur",

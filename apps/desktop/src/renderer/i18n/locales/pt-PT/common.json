@@ -2015,9 +2015,9 @@
       "from": "Partilhado por {{name}}"
     },
     "balance": {
-      "name": "Saldo de OpenMo",
-      "quotaName": "Quota de OpenMo",
-      "short": "OpenMo"
+      "name": "Saldo de Cindy AI",
+      "quotaName": "Quota de Cindy AI",
+      "short": "Cindy AI"
     },
     "time": {
       "today": "hoje às {{time}}",
@@ -13683,10 +13683,10 @@
       "stepLinuxKeyring": "Desbloqueie o porta-chaves do ambiente de trabalho e verifique se o serviço de armazenamento de segredos está em execução.",
       "stepRestartMac": "Saia de OpenMo através do menu (⌘Q) e volte a abrir a aplicação. Fechar apenas a janela não encerra a aplicação.",
       "stepRestart": "Saia de OpenMo através do menu ou da área de notificação e volte a abrir a aplicação. Fechar apenas a janela pode deixá-la em execução.",
-      "stepSupport": "Se o problema persistir após um reinício completo, contacte feedback@cindy.app com o seu sistema operativo, a versão de OpenMo e o código de erro abaixo. Partilhe registos apenas em privado com o apoio.",
+      "stepSupport": "Se o problema persistir, indique ao apoio do OpenMo o sistema operativo, a versão do OpenMo, a hora do erro e o código abaixo. Não envie registos nem credenciais.",
       "preserveData": "Mantenha as credenciais guardadas e as entradas do porta-chaves. Eliminá-las pode inutilizar outras contas ligadas.",
       "openLogs": "Abrir pasta de registos",
-      "logsFailed": "Não foi possível abrir a pasta de registos. Tente novamente ou envie o código de erro para feedback@cindy.app.",
+      "logsFailed": "Não foi possível abrir a pasta de registos. Tente novamente ou anote o código de erro.",
       "confirm": "Fechar ajuda"
     },
     "recheck": "Tentar iniciar sessão novamente"
@@ -13899,7 +13899,7 @@
       "unknownWait": "O servidor não indicou um tempo de espera. Aguarde antes de tentar novamente.",
       "intro": "O serviço de início de sessão está a limitar temporariamente os pedidos. Isto é independente de um erro local de armazenamento de credenciais.",
       "guidance": "Aguarde antes de pedir outro código. Reiniciar, reinstalar ou mudar de rede não garante que o limite seja levantado.",
-      "support": "Se o problema continuar após aguardar, envie os registos em privado para feedback@cindy.app com o seu sistema operativo, a versão de OpenMo, a hora do erro e o código abaixo. Não publique registos."
+      "support": "Se o problema persistir, indique ao apoio do OpenMo o sistema operativo, a versão do OpenMo, a hora do erro e o código abaixo. Não envie registos nem credenciais."
     },
     "subagentBoundary": {
       "title": "Subtarefa em segundo plano requer atenção",
@@ -13907,7 +13907,7 @@
       "intro": "Para proteger os seus dados e credenciais, o OpenMo confirma que as subtarefas locais em segundo plano pararam antes de iniciar sessão ou entrar em modo local.",
       "stepRetry": "Aguarde um momento até que as subtarefas ativas terminem ou reinicie o OpenMo e tente novamente.",
       "stepBackup": "Se isto ocorreu após uma falha do sistema ou corte de energia, abra a pasta de subtarefas, faça cópia de segurança da pasta danificada noutro local e mova-a para fora antes de tentar novamente.",
-      "stepSupport": "Se continuar bloqueado, envie os registos em privado para feedback@cindy.app indicando o sistema operativo, versão do OpenMo, hora do erro e o código abaixo.",
+      "stepSupport": "Se o problema persistir, indique ao apoio do OpenMo o sistema operativo, a versão do OpenMo, a hora do erro e o código abaixo. Não envie registos nem credenciais.",
       "preserveData": "Não elimine pastas antes de fazer cópia de segurança. Os seus dados locais permanecem preservados.",
       "openDir": "Abrir pasta de subtarefas",
       "openDirFailed": "Não foi possível abrir a pasta de subtarefas em segundo plano."
@@ -31705,7 +31705,8 @@
   "openmo": {
     "responses": "Para grupos da OpenAI que utilizam Responses. Para grupos do Claude, escolha OpenMo · Claude.",
     "anthropic": "Para grupos do Claude que utilizam Anthropic Messages.",
-    "usage": "Ver utilização da chave"
+    "usage": "Ver utilização da chave",
+    "cloudUnavailable": "As contas OpenMo ainda não suportam esta funcionalidade na nuvem. Não precisa de voltar a iniciar sessão."
   },
   "openmoAuthorize": {
     "browser": "Iniciar sessão no navegador",

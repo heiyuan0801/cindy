@@ -12,6 +12,7 @@ import { ghostPluginIconSource, type GhostPluginListItem } from './lib/ghostPlug
 import type { PluginMarketDetail } from '../../../shared/pluginMarket';
 import { AccountSwitcherDialog } from '@/components/sidebar/AccountSwitcherDialog';
 import { useSignInToCindy } from '@/hooks/useSignInToCindy';
+import { hasOpenMoAccountWindow } from '@/hooks/useOpenMoAccount';
 import { useWindowShown } from '@/hooks/useWindowVisible';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -1267,7 +1268,9 @@ export function MyPluginsPage({
             </header>
           )}
           {!isDetail && contributor ? <TeamPublishResults /> : null}
-          {!contributor ? (
+          {!contributor && mode !== 'cloud' && hasOpenMoAccountWindow() ? (
+            <p role="status" className="text-14 leading-6 text-[var(--text-secondary)]">{t('openmo.cloudUnavailable')}</p>
+          ) : !contributor ? (
             <div className="space-y-4">
               <p role="status" className="text-14 leading-6 text-[var(--text-secondary)]">
                 {t(`${copy}.signInRequired`)}

@@ -1,4 +1,7 @@
-const APP_URL = 'https://cindy.app';
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { OPENMO_ORIGIN } from '../../shared/openmo.js';
+
+const APP_URL = BRAND_NAME === 'OpenMo' ? OPENMO_ORIGIN : 'https://cindy.app';
 
 export function withProviderAppAttribution(
   upstream: string,
@@ -24,7 +27,7 @@ export function withProviderAppAttribution(
     if (![...names].some(key => explicit.has(key) || deleted.has(key))) result[name] = value;
   };
   setDefault('HTTP-Referer', APP_URL);
-  setDefault(openRouter ? 'X-OpenRouter-Title' : 'X-Title', 'Cindy',
+  setDefault(openRouter ? 'X-OpenRouter-Title' : 'X-Title', BRAND_NAME,
     openRouter ? ['x-title'] : []);
   return result;
 }
