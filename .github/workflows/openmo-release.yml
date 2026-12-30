@@ -25,6 +25,15 @@ on:
           - macos
           - windows
           - linux
+      macos_runner:
+        description: GitHub hosted macOS runner label
+        required: false
+        default: macos-latest
+        type: choice
+        options:
+          - macos-latest
+          - macos-15
+          - macos-14
 
 permissions:
   contents: read
@@ -81,10 +90,11 @@ jobs:
     name: Build macOS (${{ matrix.arch }})
     needs: plan
     if: needs.plan.outputs.run_macos == 'true'
-    runs-on: macos-15
+    runs-on: ${{ inputs.macos_runner || 'macos-latest' }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         arch: [arm64, x64]
     steps:
@@ -372,11 +382,18 @@ jobs:
             fakeroot \
             dpkg \
             desktop-file-utils \
+            libpng-dev \
+            libglib2.0-dev \
+            libpipewire-0.3-dev \
             libwayland-dev \
             libwayland-bin \
             libxkbcommon-dev \
             libjson-c-dev \
             libx11-dev \
+            libxext-dev \
+            libxfixes-dev \
+            libxcomposite-dev \
+            libxcursor-dev \
             libxtst-dev \
             xvfb \
             xauth \
