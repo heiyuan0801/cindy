@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, execSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { extractFile } from '@electron/asar';
 import { packagedDesktopLayout } from './ci/package-lib.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -64,6 +65,11 @@ if (platform === 'darwin' && (appName === PACKAGED_APP_NAME || appName === `${PA
   const readPlist = file => JSON.parse(execFileSync('/usr/bin/plutil', ['-convert', 'json', '-o', '-', file], { encoding: 'utf8' }));
   const info = readPlist(path.join(contents, 'Info.plist'));
   assert.equal(info.CFBundleDisplayName, PACKAGED_APP_NAME);
+  const packaged = JSON.parse(extractFile(path.join(contents, 'Resources', 'app.asar'), 'package.json').toString('utf8'));
+  assert.equal(packaged.productName, PACKAGED_APP_NAME);
+  assert.equal(info.CFBundleShortVersionString, packaged.version);
+  assert.equal(info.CFBundleVersion, packaged.version);
+  if (process.env.APP_VERSION) assert.equal(packaged.version, process.env.APP_VERSION);
   for (const extension of ['CindyDesktopWidgets', 'CindyAgentActivity']) {
     const bundle = path.join(contents, 'PlugIns', `${extension}.appex`);
     if (fs.existsSync(bundle)) {

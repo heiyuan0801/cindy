@@ -84,6 +84,40 @@ async function flush() {
 }
 
 describe('Agent app update install', () => {
+  it('names OpenMo in permission and update messages while preserving the original tool protocol', async () => {
+    vi.stubGlobal('__OPENMO_DESKTOP__', true);
+    vi.resetModules();
+    try {
+      const { createAgentAppUpdateService: openMo } = await import('../agentAppUpdateService.js');
+      const blocked = setup({ resolveCaller: () => 'not-owner' });
+      await expect(openMo(blocked.deps).install(caller)).resolves.toMatchObject({
+        errorCode: 'OWNER_TURN_REQUIRED', message: expect.stringContaining('更新 OpenMo'),
+      });
+      expect(blocked.deps.requestHostPermission).not.toHaveBeenCalled();
+      const manual = setup({ supportsUnattendedInstall: () => false });
+      await expect(openMo(manual.deps).setAutoUpdate(caller, true)).resolves.toMatchObject({
+        status: 'unsupported', message: expect.stringContaining('https://github.com/heiyuan0801/cindy/releases/latest'),
+      });
+      expect(manual.deps.writeAutoUpdate).not.toHaveBeenCalled();
+      let finish!: () => void;
+      const applying = new Promise<void>(resolve => { finish = resolve; });
+      const { deps } = setup({ waitForCallerTurnToEnd: () => applying });
+      const service = openMo(deps);
+      await expect(service.install(caller)).resolves.toMatchObject({
+        status: 'started', message: expect.stringContaining('OpenMo 正在通过内置更新器'),
+      });
+      expect(vi.mocked(deps.requestHostPermission).mock.calls[0]?.[2].toolName).toBe(AGENT_APP_UPDATE_TOOL_NAME);
+      await expect(service.install(caller)).resolves.toMatchObject({
+        status: 'in_progress', message: expect.stringContaining('OpenMo 会自动重启'),
+      });
+      finish();
+      await flush();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
+  });
+
   it('does not download or restart until the owner approves the Host card', async () => {
     let resolveCard!: (decision: InteractionDecision) => void;
     const { deps, service } = setup({

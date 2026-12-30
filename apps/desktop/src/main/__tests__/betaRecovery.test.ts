@@ -62,6 +62,26 @@ beforeEach(() => {
 });
 
 describe('desktop beta recovery admission', () => {
+  it('keeps OpenMo out of recovery even when a beta channel and old backup exist', async () => {
+    vi.stubGlobal('__OPENMO_DESKTOP__', true);
+    vi.resetModules();
+    try {
+      const openMo = await import('../betaRecovery');
+      expect(openMo.isBetaRecoveryAvailable()).toBe(false);
+      expect(openMo.configureBetaRecovery(false)).toEqual({});
+      openMo.registerBetaRecovery(() => owner, () => owner);
+      const openMoHandler = deps.register.mock.lastCall![1] as Handler;
+      expect(await openMoHandler({ sender }, 'status')).toEqual({ available: false });
+      await expect(openMoHandler({ sender }, 'preview')).rejects.toThrow();
+      expect(deps.prepare).not.toHaveBeenCalled();
+      expect(deps.history).not.toHaveBeenCalled();
+      expect(deps.apply).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
+  });
+
   it('keeps the normal stable boot free of downloads and recovery plans', async () => {
     deps.channel = false;
     deps.version = '0.1.0';

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { getBundledEndpointManifest } from '@cindy/maker-shared/client-endpoints';
 import { CURRENT_CINDY_REGION } from '../shared/brandRegion';
 import { ENDPOINT_MANIFEST_BASE_URL } from '../shared/endpoints';
@@ -23,6 +24,7 @@ export interface PreparedBetaRelease extends ReleaseAsset {
 }
 
 async function fetchReleaseAsset(): Promise<ReleaseAsset> {
+  if (IS_OPENMO_DESKTOP) throw new Error('release_unsupported');
   const base = ENDPOINT_MANIFEST_BASE_URL;
   if (CURRENT_CINDY_REGION === 'dev'
     || !getBundledEndpointManifest(CURRENT_CINDY_REGION, `${base}/endpoint.json`)) {

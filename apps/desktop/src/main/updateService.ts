@@ -12,7 +12,9 @@ import {
   requestStopAllPiSubagentRunsSync,
   stopAllPiSubagentRunsForExit,
 } from '@cindy/maker-core/pi-subagent-runs';
-import { BRAND_IDENTITY } from '@cindy/maker-shared/brand-identity';
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
+import { BRAND_IDENTITY, IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { openMoAssetName, openMoDownloadUrl, openMoAssetUrlAllowed, trustedOpenMoManifest, notifyOpenMoRelease } from './openmoUpdate';
 
 import { supportsBetaUpdateChannel } from '../shared/updateChannelCapability';
 import {
@@ -191,6 +193,8 @@ let interruptedMacUpdate: { version: string; channelEpoch: number; applyAttempts
 let downloadingVersion: string | undefined;
 let lastDownloadProgress: DownloadProgress | undefined;
 let readyFilePath: string | undefined;
+let openMoReady: { version: string; sha256: string; size: number; arch: string } | undefined;
+let manualReleaseVersion: string | undefined;
 let readyChannelEpoch: number | undefined;
 let readyTargetArch: string | undefined;
 let updateChannelEpoch = 0;
@@ -709,7 +713,7 @@ function evaluateScheduledRelaunch(nowMs = Date.now()): void {
     log.info('scheduled relaunch armed for %s', new Date(step.arm.dueAtMs).toString());
   }
   if (step.decision === 'missed' || (step.decision === 'fire' && holdScheduledRelaunchForSleep('due'))) {
-    log.info('scheduled relaunch time passed while the computer was asleep or Cindy was not checking; waiting for the next selected day');
+    log.info('scheduled relaunch time passed while the computer was asleep or the application was inactive; waiting for the next selected day');
   } else if (step.decision === 'fire') {
     void runScheduledRelaunch();
   }
@@ -884,7 +888,7 @@ function checkExistingPatch(): {
   version?: string;
   targetArch?: string;
 } {
-  if (isCindyPersonalRuntime()) return { action: 'none' };
+  if (isCindyPersonalRuntime() || IS_OPENMO_DESKTOP) return { action: 'none' };
   const updatesDir = getUpdatesDir();
   const patchInfo = readPatchInfo(updatesDir);
   if (!patchInfo) return { action: 'check' };
@@ -1075,12 +1079,14 @@ function discardStagedPatchFiles(): void {
     log.info('deferring staged patch discard until auto-relaunch eligibility settles');
     return;
   }
+  manualReleaseVersion = undefined;
   const discardedVersion = readyVersion;
   if (readyFilePath) {
     try { fs.unlinkSync(readyFilePath); } catch { }
   }
   readyVersion = undefined;
   readyFilePath = undefined;
+  openMoReady = undefined;
   readyChannelEpoch = undefined;
   readyTargetArch = undefined;
   linuxStagedDebSha256 = null;
@@ -1108,6 +1114,7 @@ function flushDeferredStagedPatchClear(): void {
     if (readyChannelEpoch === stale.epoch) {
       readyVersion = undefined;
       readyFilePath = undefined;
+      openMoReady = undefined;
       readyChannelEpoch = undefined;
       readyTargetArch = undefined;
     }
@@ -1275,6 +1282,8 @@ async function doCheckForUpdate(manifestOverride?: Manifest | null): Promise<Che
 
   const wasReady = currentStatus === 'ready';
   const previousReadyVersion = wasReady ? readyVersion : undefined;
+  const previousOpenMoReady = wasReady ? openMoReady : undefined;
+  manualReleaseVersion = undefined;
   const previousReadyFilePath = wasReady ? readyFilePath : undefined;
   const previousReadyChannelEpoch = wasReady ? readyChannelEpoch : undefined;
   const previousReadyTargetArch = wasReady ? readyTargetArch : undefined;
@@ -1293,7 +1302,7 @@ async function doCheckForUpdate(manifestOverride?: Manifest | null): Promise<Che
     log.info('staged patch changed while checking for updates — abandoning stale check result');
     return 'idle';
   }
-  if (!manifest) {
+  if (!manifest || (IS_OPENMO_DESKTOP && !trustedOpenMoManifest(manifest))) {
     log.info('Manifest fetch failed');
     if (!wasReady) currentStatus = 'idle';
     return 'manifest_failed';
@@ -1351,17 +1360,25 @@ async function doCheckForUpdate(manifestOverride?: Manifest | null): Promise<Che
     } else {
       currentStatus = 'idle';
     }
+    if (IS_OPENMO_DESKTOP) {
+      manualReleaseVersion = latestVersion;
+      return 'manual_download';
+    }
     return 'idle';
   }
 
   if (wasReady && latestVersion === previousReadyVersion && targetArch === previousReadyTargetArch) {
+    if (IS_OPENMO_DESKTOP && (openMoReady?.sha256 !== asset.sha256 || openMoReady.size !== asset.size)) {
+      discardStagedPatchFiles();
+      return 'manifest_failed';
+    }
     log.info('Ready patch v%s still matches latest — no superseding needed', previousReadyVersion);
     return 'ready';
   }
 
   log.info('Update available: %s → %s (wasReady=%s)', currentVersion, latestVersion, wasReady);
 
-  const downloadUrl = `${getBaseUrl()}/${asset.file}`;
+  const downloadUrl = IS_OPENMO_DESKTOP ? openMoDownloadUrl(latestVersion, asset.file) : `${getBaseUrl()}/${asset.file}`;
   const fileName = path.basename(asset.file);
   const destPath = path.join(getUpdatesDir(), fileName);
 
@@ -1429,6 +1446,10 @@ async function doCheckForUpdate(manifestOverride?: Manifest | null): Promise<Che
     await reclaimMacArchive(destPath, asset.sha256.toLowerCase());
     const result = await download({
       url: downloadUrl,
+      ...(IS_OPENMO_DESKTOP ? {
+        maxBytes: asset.size,
+        isUrlAllowed: (url: string) => openMoAssetUrlAllowed(downloadUrl, url),
+      } : {}),
       targetPath: destPath,
       sha256: asset.sha256.toLowerCase(),
       expectedSize: typeof asset.size === 'number' ? asset.size : undefined,
@@ -1463,6 +1484,9 @@ async function doCheckForUpdate(manifestOverride?: Manifest | null): Promise<Che
       },
     });
 
+    if (IS_OPENMO_DESKTOP && (result.path !== destPath || result.size !== asset.size || result.sha256 !== asset.sha256)) {
+      throw new DownloadError('CHECKSUM', 'OpenMo update verification failed');
+    }
     normalizer.flush();
     reporter.setPhase('completed');
     broadcastUpdateProgress({
@@ -1500,6 +1524,9 @@ async function doCheckForUpdate(manifestOverride?: Manifest | null): Promise<Che
     }
     readyVersion = latestVersion;
     readyFilePath = result.path;
+    if (IS_OPENMO_DESKTOP) {
+      openMoReady = { version: latestVersion, sha256: asset.sha256, size: asset.size, arch: process.arch };
+    }
     readyChannelEpoch = updateChannelEpoch;
     readyTargetArch = targetArch;
     linuxStagedDebSha256 = normalizeLinuxDebSha256(asset.sha256 ?? '');
@@ -1527,6 +1554,7 @@ async function doCheckForUpdate(manifestOverride?: Manifest | null): Promise<Che
         }
         readyVersion = undefined;
         readyFilePath = undefined;
+        openMoReady = undefined;
         readyChannelEpoch = undefined;
         readyTargetArch = undefined;
         removePatchInfo();
@@ -1536,6 +1564,7 @@ async function doCheckForUpdate(manifestOverride?: Manifest | null): Promise<Che
       log.info('Superseding download failed — rolling back to ready v%s', previousReadyVersion);
       readyVersion = previousReadyVersion;
       readyFilePath = previousReadyFilePath;
+      openMoReady = previousOpenMoReady;
       readyChannelEpoch = previousReadyChannelEpoch;
       readyTargetArch = previousReadyTargetArch;
       setStatus('ready', { version: previousReadyVersion });
@@ -1568,11 +1597,13 @@ function keepsInterruptedMacRecord(reason: string): boolean {
 }
 
 function handleApplyFailure(reason: string): void {
+  manualReleaseVersion = undefined;
   cancelStartupUpdateMarkers();
   log.error('Update apply failed (reason=%s), notifying renderer', reason);
   if (!reason.startsWith('mac_handoff_') && !keepsInterruptedMacRecord(reason)) removePatchInfo();
   readyVersion = undefined;
   readyFilePath = undefined;
+  openMoReady = undefined;
   readyChannelEpoch = undefined;
   readyTargetArch = undefined;
   isRelaunching = false;
@@ -1594,7 +1625,7 @@ function prepareWindowsUpdate(zipPath: string, theme: 'light' | 'dark'):
   const lockFilePath = getUpdateLockPath();
   const logDir = path.join(app.getPath('userData'), 'logs');
   fs.mkdirSync(logDir, { recursive: true });
-  const logPath = path.join(logDir, 'cindy-update.log');
+  const logPath = path.join(logDir, IS_OPENMO_DESKTOP ? 'openmo-update.log' : 'cindy-update.log');
   const pid = process.pid;
 
   log.info('Windows relaunch: exe=%s, zip=%s, pid=%d', maskPath(appExePath), maskPath(zipPath), pid);
@@ -1731,7 +1762,7 @@ function prepareMacOSUpdate(zipPath: string): () => Promise<void> {
   const lockFilePath = getUpdateLockPath();
   const logDir = path.join(app.getPath('userData'), 'logs');
   fs.mkdirSync(logDir, { recursive: true });
-  const logPath = path.join(logDir, 'cindy-update.log');
+  const logPath = path.join(logDir, IS_OPENMO_DESKTOP ? 'openmo-update.log' : 'cindy-update.log');
   const pid = process.pid;
 
   log.info('macOS relaunch: app=%s, zip=%s, pid=%d', maskPath(appPath), maskPath(zipPath), pid);
@@ -1746,7 +1777,14 @@ function prepareMacOSUpdate(zipPath: string): () => Promise<void> {
     log.error('pre-update stat failed:', err);
   }
 
-  return () => handoffMacOSUpdate({ pid, appPath, appName, zipPath, lockFilePath, logPath });
+  const openMoRelease = IS_OPENMO_DESKTOP ? openMoReady : undefined;
+  if (IS_OPENMO_DESKTOP && (!openMoRelease || readyVersion !== openMoRelease.version ||
+    zipPath !== path.join(getUpdatesDir(), openMoAssetName(openMoRelease.version)))) {
+    throw new Error('unverified_openmo_update');
+  }
+  return () => handoffMacOSUpdate({
+    pid, appPath, appName, zipPath, lockFilePath, logPath, ...(openMoRelease ? { openMoRelease } : {}),
+  });
 }
 
 async function executeUpdateMacOS(zipPath: string, applyAttempts: number | undefined): Promise<void> {
@@ -1863,7 +1901,7 @@ function prepareLinuxUpdate(
   const lockFilePath = getUpdateLockPath();
   const logDir = path.join(app.getPath('userData'), 'logs');
   fs.mkdirSync(logDir, { recursive: true });
-  const logPath = path.join(logDir, 'cindy-update.log');
+  const logPath = path.join(logDir, IS_OPENMO_DESKTOP ? 'openmo-update.log' : 'cindy-update.log');
   const pid = process.pid;
 
   if (!debPath.toLowerCase().endsWith('.deb') || !fs.existsSync(debPath)) {
@@ -2077,6 +2115,23 @@ async function executeRelaunchUnguarded(
     return;
   }
 
+  if (IS_OPENMO_DESKTOP) {
+    const release = openMoReady;
+    const archive = readyFilePath;
+    try {
+      if (!release || process.platform !== 'darwin' || release.version !== readyVersion || release.arch !== process.arch ||
+          archive !== path.join(getUpdatesDir(), openMoAssetName(release.version)) ||
+          !fs.lstatSync(archive).isFile() || fs.statSync(archive).size !== release.size ||
+          await computeHash(archive) !== release.sha256 || openMoReady !== release || readyFilePath !== archive) {
+        handleApplyFailure('openmo_unverified_archive');
+        return;
+      }
+    } catch {
+      handleApplyFailure('openmo_unreadable_archive');
+      return;
+    }
+  }
+
   if (!ensureWindowsUpdaterPrerequisites()) return;
 
   let linuxInstallation: LinuxUserInstallation | null = null;
@@ -2198,7 +2253,7 @@ function agentUpdateApplyBlockReason(): string | null {
   if (process.platform !== 'win32' && process.platform !== 'darwin' && process.platform !== 'linux') {
     return '当前平台不支持应用内更新。';
   }
-  if (isMacAppTranslocated()) return '请先将 Cindy 移入「应用程序」文件夹，再安装更新。';
+  if (isMacAppTranslocated()) return `请先将 ${BRAND_NAME} 移入「应用程序」文件夹，再安装更新。`;
   if (process.platform === 'win32' && !checkWindowsUpdaterPrerequisites(undefined, process.resourcesPath).satisfied) {
     return 'Windows 更新器运行环境不可用；已下载的更新将保留。';
   }
@@ -2232,6 +2287,7 @@ function agentUpdateUnsupportedReason(): string | null {
 }
 
 function beginBetaRelease(): void {
+  if (IS_OPENMO_DESKTOP) throw new Error('release_unsupported');
   if (betaReleaseInProgress || isUpdateApplyCommitted() || inFlightCheck || startupUpdateCheckInProgress
     || autoRelaunchDecisionDepth > 0 || pendingChannelChangeHolds > 0 || isSleepWorkHeld()
     || fs.existsSync(getUpdateLockPath())) throw new Error('update_busy');
@@ -2508,13 +2564,13 @@ export async function applyConfirmedAppUpdateForAgent(options: {
     if (isRelaunching || autoRelaunchInProgress) return { status: 'relaunching', targetVersion };
     return {
       status: 'failed',
-      reason: '更新器没有启动，Cindy 未重启。',
+      reason: `更新器没有启动，${BRAND_NAME} 未重启。`,
       errorCode: lastErrorCode ?? 'relaunch_not_started',
     };
   };
   const relaunchInProgress: AgentConfirmedAppUpdateResult = {
     status: 'failed',
-    reason: 'Cindy 已经在通过设置页或空闲自动安装重启更新，本次请求没有另外安装。',
+    reason: `${BRAND_NAME} 已经在通过设置页或空闲自动安装重启更新，本次请求没有另外安装。`,
     errorCode: 'relaunch_in_progress',
   };
   const unsupported = agentUpdateUnsupportedReason();
@@ -2611,7 +2667,7 @@ export async function applyConfirmedAppUpdateForAgent(options: {
   if (process.platform === 'darwin') {
     return isRelaunching
       ? { status: 'relaunching', targetVersion }
-      : { status: 'failed', reason: '更新器没有启动，Cindy 未重启。', errorCode: lastErrorCode ?? 'relaunch_not_started' };
+      : { status: 'failed', reason: `更新器没有启动，${BRAND_NAME} 未重启。`, errorCode: lastErrorCode ?? 'relaunch_not_started' };
   }
   return awaitRelaunchOutcome(targetVersion, AGENT_RELAUNCH_SETTLE_MS);
 }
@@ -3026,6 +3082,7 @@ export function initUpdateService({
         );
         readyVersion = undefined;
         readyFilePath = undefined;
+        openMoReady = undefined;
         readyChannelEpoch = undefined;
         readyTargetArch = undefined;
         linuxStagedDebSha256 = null;
@@ -3074,16 +3131,22 @@ export function initUpdateService({
   powerMonitor.on('unlock-screen', handlePowerMonitorActivity);
   powerMonitor.on('user-did-become-active', handlePowerMonitorActivity);
 
+  const backgroundCheck = async () => {
+    const result = await checkForUpdate();
+    if (IS_OPENMO_DESKTOP && result === 'manual_download' && manualReleaseVersion) {
+      notifyOpenMoRelease(manualReleaseVersion);
+    }
+  };
   firstCheckTimer = setTimeout(() => {
     firstCheckTimer = null;
     log.info('First background check fires');
-    checkForUpdate().catch((err) => {
+    backgroundCheck().catch((err) => {
       log.error('Background check threw:', err);
     });
 
     pollTimer = setInterval(() => {
       log.info('Poll timer fires');
-      checkForUpdate().catch((err) => {
+      backgroundCheck().catch((err) => {
         log.error('Poll check threw:', err);
       });
     }, POLL_INTERVAL_MS);

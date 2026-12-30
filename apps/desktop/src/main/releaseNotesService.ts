@@ -1,6 +1,7 @@
 import { StringDecoder } from 'node:string_decoder';
 
 import { net } from 'electron';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 
 import {
   hasRenderableContent,
@@ -8,6 +9,8 @@ import {
 } from '../shared/releaseNotesContent';
 
 import { getBaseUrl, getPlatformKey } from './manifestService';
+import { openMoReleaseNotes, openMoReleaseVersions } from './openmoUpdate';
+import { compareAppUpdateVersions, parseAppUpdateVersion } from './updateVersionPolicy';
 
 import { createLogger } from './logger';
 
@@ -126,6 +129,22 @@ async function fetchCdnJson<T>(url: string): Promise<T | null> {
   return null;
 }
 
+function stableVersion(value: unknown): value is string {
+  return typeof value === 'string' && value !== '0.0.0' && !value.includes('-') && parseAppUpdateVersion(value) === value;
+}
+
+async function loadNotes(version: string): Promise<RawReleaseNotes | null> {
+  if (IS_OPENMO_DESKTOP) {
+    if (!stableVersion(version)) return null;
+    const release = await openMoReleaseNotes(version).catch(() => null);
+    const text = release?.body.trim();
+    if (!release || !text) return null;
+    return { version, date: release.date, topics: [{ title: 'OpenMo', text }] };
+  }
+  const url = `${getBaseUrl()}/notice/${getPlatformKey()}/${version}.json?t=${Date.now()}`;
+  return fetchCdnJson<RawReleaseNotes>(url);
+}
+
 export async function fetchReleaseNotes(version: string): Promise<RawReleaseNotes | null> {
   const hit = cache.get(version);
   if (hit) return hit;
@@ -134,9 +153,7 @@ export async function fetchReleaseNotes(version: string): Promise<RawReleaseNote
   if (pending) return pending;
 
   const request = (async () => {
-    const platform = getPlatformKey();
-    const url = `${getBaseUrl()}/notice/${platform}/${version}.json?t=${Date.now()}`;
-    const json = await fetchCdnJson<RawReleaseNotes>(url);
+    const json = await loadNotes(version);
     if (!json) return null;
     if (!hasRenderableContent(json)) {
       log.warn('Payload has no renderable content, treating as failure: version=%s', version);
@@ -157,6 +174,16 @@ export async function fetchReleaseNotes(version: string): Promise<RawReleaseNote
 
 export async function fetchReleaseNotesIndex(): Promise<string[] | null> {
   if (indexCache) return indexCache;
+
+  if (IS_OPENMO_DESKTOP) {
+    const versions = await openMoReleaseVersions().catch(() => null);
+    if (!versions) return null;
+    indexCache = [...new Set(versions.filter(stableVersion))].sort((a, b) => {
+      const relation = compareAppUpdateVersions(a, b);
+      return relation === 'newer' ? 1 : relation === 'older' ? -1 : 0;
+    });
+    return indexCache;
+  }
 
   const platform = getPlatformKey();
   const url = `${getBaseUrl()}/notice/${platform}/index.json?t=${Date.now()}`;

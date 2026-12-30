@@ -54,8 +54,8 @@ const _require = createRequire(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const DESKTOP_PACKAGE_VERSION = (_require('./package.json') as { version: string }).version;
 const DESKTOP_TARGET_VERSION = desktopTargetVersion(DESKTOP_PACKAGE_VERSION, process.env.APP_VERSION);
-if (DESKTOP_TARGET_VERSION.version !== '0.0.0' || DESKTOP_PACKAGE_VERSION !== '0.0.0') {
-  throw new Error('OpenMo requires a versionless community build to keep upstream application updates disabled.');
+if (!/^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/.test(DESKTOP_TARGET_VERSION.version)) {
+  throw new Error('OpenMo Desktop requires a stable APP_VERSION in X.Y.Z format.');
 }
 const CINDY_SOURCE_METADATA_PATH = path.join(__dirname, 'resources', 'cindy-source.json');
 const REMOTE_DAEMON_RELEASE_DIR = process.env.CINDY_REMOTE_DAEMON_RELEASE_DIR?.trim();
@@ -109,6 +109,9 @@ function removeCindySourceMetadata(): void {
 const CINDY_REGION = resolveCindyRegion(
   process.env.CINDY_AUTH_REGION?.trim() || process.env.VITE_CINDY_AUTH_REGION,
 );
+if (DESKTOP_TARGET_VERSION.version !== '0.0.0' && CINDY_REGION !== 'global') {
+  throw new Error('Versioned OpenMo packages require CINDY_AUTH_REGION=global.');
+}
 process.env.VITE_CINDY_AUTH_REGION = CINDY_REGION;
 const CINDY_APP_ID = brandAppId(CINDY_REGION, BRAND_IDENTITY);
 const CINDY_UTI_PREFIX = brandBundleIdPrefix(CINDY_REGION, BRAND_IDENTITY);
@@ -1982,6 +1985,7 @@ const config: ForgeConfig = {
     },
     extraResource: extraResourcesForTarget(requestedTargetPlatform(), requestedTargetArch()),
     ...DESKTOP_TARGET_VERSION.packager,
+    buildVersion: DESKTOP_TARGET_VERSION.version,
     afterCopyExtraResources: [
       (buildPath, _electronVersion, platform, _arch, callback) => {
         try {
@@ -2001,6 +2005,12 @@ const config: ForgeConfig = {
       (buildPath, electronVersion, platform, arch, callback) => {
         (async () => {
           try {
+            const metadata = path.join(buildPath, 'package.json');
+            const pkg = JSON.parse(fs.readFileSync(metadata, 'utf8'));
+            if (pkg.version !== DESKTOP_TARGET_VERSION.version) {
+              pkg.version = DESKTOP_TARGET_VERSION.version;
+              fs.writeFileSync(metadata, JSON.stringify(pkg, null, 2) + '\n');
+            }
             bundleNativeDeps(buildPath, platform, arch);
             await rebuildNativeDepsInPackage(buildPath, electronVersion, platform, arch);
             copySqliteVecBinary(buildPath, platform, arch);

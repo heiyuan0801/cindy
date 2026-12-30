@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import type { InteractionDecision, InteractionRequest } from '@cindy/maker-core';
+import { BRAND_NAME, BRAND_SOURCE_URL } from '@cindy/maker-shared/branding';
 
 import {
   AGENT_APP_AUTO_UPDATE_TOOL_NAME,
@@ -128,7 +129,7 @@ function ownerTurnRequired(): ToolResult {
     ok: false,
     errorCode: 'OWNER_TURN_REQUIRED',
     message:
-      '只有当前 Cindy 用户本人在本机、手机远程或私聊中发起的请求才能更新 Cindy；自动化、其他任务、群成员或共享任务成员的消息不能触发。',
+      `只有当前 ${BRAND_NAME} 用户本人在本机、手机远程或私聊中发起的请求才能更新 ${BRAND_NAME}；自动化、其他任务、群成员或共享任务成员的消息不能触发。`,
   };
 }
 
@@ -352,7 +353,7 @@ export function createAgentAppUpdateService(deps: AgentAppUpdateDeps) {
           : {
               status: 'in_progress',
               targetVersion: flow.targetVersion,
-              message: '更新已在进行中，完成后 Cindy 会自动重启。',
+              message: `更新已在进行中，完成后 ${BRAND_NAME} 会自动重启。`,
             };
       }
       const authority = deps.resolveCaller(caller);
@@ -398,7 +399,7 @@ export function createAgentAppUpdateService(deps: AgentAppUpdateDeps) {
           currentVersion: from,
           targetVersion: to,
           message:
-            'Cindy 正在通过内置更新器下载并安装更新，本轮回复结束后会自动重启；重启后结果会写回本任务。请简短告知用户，不要再执行其他操作。',
+            `${BRAND_NAME} 正在通过内置更新器下载并安装更新，本轮回复结束后会自动重启；重启后结果会写回本任务。请简短告知用户，不要再执行其他操作。`,
         };
       } finally {
         if (!started) flow = null;
@@ -415,8 +416,9 @@ export function createAgentAppUpdateService(deps: AgentAppUpdateDeps) {
         return {
           status: 'unsupported',
           autoUpdateEnabled: deps.readAutoUpdate(),
-          message:
-            '这台电脑的 Cindy 用系统 .deb 安装，更新需要输入系统密码，不能在空闲时自动安装；改用 Linux 用户目录安装后才可开启。未做任何更改。',
+          message: BRAND_NAME === 'OpenMo'
+            ? `当前安装的 ${BRAND_NAME} 不支持空闲时自动安装更新。可前往 ${BRAND_SOURCE_URL}/releases/latest 手动下载。未做任何更改。`
+            : `这台电脑的 ${BRAND_NAME} 用系统 .deb 安装，更新需要输入系统密码，不能在空闲时自动安装；改用 Linux 用户目录安装后才可开启。未做任何更改。`,
         };
       }
       if (autoUpdateConfirming) {

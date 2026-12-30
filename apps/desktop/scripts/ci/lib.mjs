@@ -721,6 +721,16 @@ export function adhocSignMacApp(appPath, helperEntitlementsPath, mainEntitlement
   exec(`find "${frameworksDir}" -type f | while IFS= read -r f; do if file "$f" | grep -qE "Mach-O"; then ${signBase} "$f"; fi; done`);
   exec(`find "${frameworksDir}" -name "*.app" -exec ${signBase} --entitlements "${helperEntitlementsPath}" "{}" \\;`);
   exec(`find "${frameworksDir}" -maxdepth 1 -name "*.framework" -exec ${signBase} "{}" \\;`);
+  const agentNet = path.join(appPath, 'Contents', 'Resources', 'agent-net', 'cindy-agent-net.node');
+  if (fs.existsSync(agentNet)) execFileSync('/usr/bin/codesign', ['--force', '--options', 'runtime', '--sign', '-', agentNet]);
+  const extensions = path.join(appPath, 'Contents', 'PlugIns');
+  if (fs.existsSync(extensions)) {
+    for (const name of fs.readdirSync(extensions).filter(item => item.endsWith('.appex'))) {
+      const extension = path.join(extensions, name);
+      execFileSync('/usr/bin/codesign', ['--force', '--sign', '-', '--preserve-metadata=entitlements', extension]);
+      execFileSync('/usr/bin/codesign', ['--verify', '--strict', extension]);
+    }
+  }
   exec(`${signBase} --entitlements "${mainEntitlementsPath}" "${appPath}"`);
   exec(`/usr/bin/codesign --verify --deep --strict "${appPath}"`);
   verifyMacContactsPermissions(appPath);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { execFileSync, execFile, spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,6 +14,8 @@ import {
 import { MACOS_UPDATE_RELAUNCH_ARG } from '../updateRelaunchSafety';
 
 const isDarwin = process.platform === 'darwin';
+
+const openMoRelease = { version: '1.2.3', arch: 'arm64', sha256: 'a'.repeat(64) };
 
 function makeParams(overrides: Partial<MacUpdateScriptParams> = {}): MacUpdateScriptParams {
   return {
@@ -40,6 +43,106 @@ describe('escapeEre', () => {
   it('leaves plain paths untouched', () => {
     expect(escapeEre('/Applications/plain/')).toBe('/Applications/plain/');
   });
+});
+
+describe('OpenMo update requirements', () => {
+  const build = (release = openMoRelease, changes: Partial<MacUpdateScriptParams> = {}) => buildMacOSUpdateScript(makeParams({
+    appName: 'OpenMo', appPath: '/Applications/OpenMo.app', openMoRelease: release,
+    logPath: '/tmp/OpenMo/logs/cindy-update.log', lockFilePath: '/tmp/OpenMo/updates/.updating',
+    zipPath: `/tmp/OpenMo/updates/OpenMo-${release.version}-darwin-${release.arch}.zip`,
+    ...changes,
+  }));
+
+  it('stops malformed release parameters before generating an installer', () => {
+    for (const change of [{ version: '1.0.1\n' }, { version: '1.0.1-beta.2' }, { arch: 'unknown' }, { sha256: 'f'.repeat(63) }]) {
+      expect(() => build({ ...openMoRelease, ...change })).toThrow('Invalid OpenMo release');
+    }
+    expect(() => buildMacOSUpdateScript(makeParams({ openMoRelease }))).toThrow('Invalid OpenMo release');
+    for (const zipPath of ['/tmp/other.zip', '/tmp/OpenMo/updates/../other.zip', '/tmp/OpenMo/updates/OpenMo-2.0.0-darwin-arm64.zip']) {
+      expect(() => build(openMoRelease, { zipPath })).toThrow('Invalid OpenMo release');
+    }
+    expect(() => build(openMoRelease, { lockFilePath: '/tmp/another/updates/.updating' })).toThrow('Invalid OpenMo release');
+  });
+
+  it('validates the installed app and candidate before a swap without an unsigned fallback', () => {
+    const script = build();
+    expect(script).not.toContain('signature check skipped');
+    expect(script).not.toContain('xattr -cr');
+    expect(script.indexOf('reject_update digest')).toBeLessThan(script.indexOf('/usr/bin/ditto -x'));
+    expect(script.indexOf('reject_update policy')).toBeLessThan(script.indexOf('Staging new app'));
+    expect(script).toContain('--verify --deep --strict -R "$SIGNED_BY" "/Applications/OpenMo.app"');
+    expect(script).toContain('--verify --deep --strict -R "$SIGNED_BY" "$NEW_APP"');
+    expect(script).toContain('dev.openmo.desktop');
+    expect(script).toContain('/usr/bin/lipo -archs "$NEW_APP/Contents/MacOS/OpenMo"');
+    expect(script).toContain('(^|[[:space:]])arm64([[:space:]]|$)');
+    expect(build({ ...openMoRelease, arch: 'x64' })).toContain('(^|[[:space:]])x86_64([[:space:]]|$)');
+  });
+
+  it.runIf(isDarwin)('validates the archive and metadata in isolation without invoking the installer', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'openmo-verify-'));
+    const stage = path.join(root, 'stage');
+    const contents = path.join(stage, 'OpenMo.app', 'Contents');
+    const fixture = path.join(root, 'fixture.zip');
+    let seq = 0;
+    try {
+      fs.mkdirSync(contents, { recursive: true });
+      const verify = (options: { hash?: string; version?: string; team?: string; arch?: string; invalid?: boolean; symlink?: boolean } = {}) => {
+        const extractDir = path.join(root, 'extract-' + seq++);
+        const sha256 = options.hash ?? createHash('sha256').update(fs.readFileSync(fixture)).digest('hex');
+        const version = options.version ?? openMoRelease.version;
+        const profile = path.join(root, 'profile-' + seq);
+        const zipPath = path.join(profile, 'updates', `OpenMo-${version}-darwin-arm64.zip`);
+        fs.mkdirSync(path.dirname(zipPath), { recursive: true });
+        fs.mkdirSync(path.join(profile, 'logs'));
+        if (options.symlink) fs.symlinkSync(fixture, zipPath);
+        else fs.copyFileSync(fixture, zipPath);
+        const script = buildMacOSUpdateScript(makeParams({
+          appName: 'OpenMo', appPath: path.join(root, 'Installed/OpenMo.app'),
+          logPath: path.join(profile, 'logs', 'verify.log'), zipPath, extractDir,
+          lockFilePath: path.join(profile, 'updates', '.updating'),
+          openMoRelease: { ...openMoRelease, sha256, version },
+        }));
+        expect(spawnSync('/bin/bash', ['-n'], { input: script }).status).toBe(0);
+        const checks = script.slice(script.indexOf('PATH=/usr/bin:'), script.indexOf('|| reject_update policy') + '|| reject_update policy'.length);
+        expect(checks.replace(`/bin/rm -f "${zipPath}"`, '')).not.toMatch(/\b(?:mv|open|rm|kill) /);
+        const result = spawnSync('/bin/bash', ['-c', [
+          'keep_old_app() { exit 1; }',
+          `mock_archs() { echo "${options.arch ?? 'arm64'}"; }`,
+          'mock_sign() {',
+          `  if [ "$1" = -dv ]; then echo "TeamIdentifier=${options.team ?? 'TEAMAAAAAA'}" >&2; return; fi`,
+          '  [[ "$5" == *\'certificate leaf[subject.OU] = "TEAMAAAAAA"\'* ]] || return 1',
+          options.invalid ? '  [[ "$6" != "$NEW_APP" ]]' : '  return 0',
+          '}',
+          checks.replaceAll('/usr/bin/lipo ', 'mock_archs ').replaceAll('/usr/bin/codesign ', 'mock_sign ')
+            .replace('/usr/sbin/spctl ', 'true '),
+        ].join('\n')]);
+        expect(fs.existsSync(fixture)).toBe(true);
+        expect(fs.existsSync(zipPath)).toBe(result.status === 0 || !!options.symlink);
+        return result.status;
+      };
+      fs.writeFileSync(path.join(contents, 'Info.plist'), JSON.stringify({
+        CFBundleIdentifier: 'dev.openmo.desktop', CFBundleShortVersionString: '1.2.3',
+        CFBundleVersion: '1.2.3', CFBundleExecutable: 'OpenMo',
+      }));
+      execFileSync('/usr/bin/ditto', ['-c', '-k', stage, fixture]);
+      expect(verify()).toBe(0);
+      expect(verify({ symlink: true })).toBe(1);
+      expect(verify({ hash: '0'.repeat(64) })).toBe(1);
+      expect(verify({ version: '1.2.4' })).toBe(1);
+      expect(verify({ arch: 'x86_64 arm64' })).toBe(0);
+      expect(verify({ arch: 'arm64 x86_64' })).toBe(0);
+      expect(verify({ arch: 'x86_64 arm64e' })).toBe(1);
+      expect(verify({ arch: 'x86_64' })).toBe(1);
+      expect(verify({ team: 'not set' })).toBe(1);
+      expect(verify({ team: 'TEAMBBBBBB' })).toBe(1);
+      expect(verify({ invalid: true })).toBe(1);
+      fs.mkdirSync(path.join(stage, '.other.app'));
+      execFileSync('/usr/bin/ditto', ['-c', '-k', stage, fixture]);
+      expect(verify()).toBe(1);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 20_000);
 });
 
 describe('buildMacOSUpdateScript structure', () => {

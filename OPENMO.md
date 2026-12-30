@@ -43,14 +43,37 @@ pnpm dev:desktop
 在 Apple 芯片 Mac 上打包并运行隔离的启动检查。
 
 ```sh
+export CINDY_AUTH_REGION=global APP_VERSION=0.2.0
 NODE_ENV=production NODE_OPTIONS=--max-old-space-size=10240 CINDY_VITE_CONCURRENCY=1 pnpm --filter desktop package
 node apps/desktop/scripts/sign-openmo-local.mjs
 node apps/desktop/scripts/smoke-packaged.mjs
 ```
 
-默认产物为 `apps/desktop/out/OpenMo-darwin-arm64/OpenMo.app`。默认数据目录为 `~/Library/Application Support/OpenMo`。OpenMo 创建的 Git 工作树位于项目下的 `.openmo-worktrees`。主应用注册 `openmo://`，保留社区版本号 `0.0.0` 以免接收上游应用升级。引擎和插件仍可以从上游获取更新。
+默认产物为 `apps/desktop/out/OpenMo-darwin-arm64/OpenMo.app`。默认数据目录为 `~/Library/Application Support/OpenMo`。OpenMo 创建的 Git 工作树位于项目下的 `.openmo-worktrees`。主应用注册 `openmo://`。引擎和插件继续使用各自的更新源。
+
+## 主程序更新
+
+客户端从 [heiyuan0801/cindy 的稳定发布](https://github.com/heiyuan0801/cindy/releases)检查新版本并读取发布说明。提交到分支不会触发更新。主程序不会回退到上游的应用包或 Beta 恢复通道。
+
+| 安装方式 | 更新行为 |
+| --- | --- |
+| 开发模式、未指定版本的 `0.0.0` 构建 | 不检查更新。已安装的旧版需手动换装一次有版本号的 OpenMo。 |
+| 有版本号的本地签名包、Windows 和 Linux | 检查正式版，发现新版时引导用户打开本仓库的发布页。 |
+| 开发者签名的正式 macOS 全局版 | 在可写的应用程序目录内使用 `OpenMo.app` 时，自动下载匹配架构的正式版，并按设置提示重启或空闲安装。 |
+
+### 准备正式更新包
+
+1. 用比已发布版本高的 `APP_VERSION=X.Y.Z` 和 `CINDY_AUTH_REGION=global` 打包。不要调用上游的自动递增版本、发布或上传命令。
+2. 使用项目自有的 Developer ID Application 完成签名和公证，将公证票据装订到应用。上面的本地签名脚本仅适用于测试。首次正式安装需手动安装签名版。
+3. 执行 `node apps/desktop/scripts/prepare-openmo-release.mjs "$APP_VERSION" arm64`，Intel 构建使用 `x64`。脚本核对身份、版本、架构、签名、公证和 Gatekeeper，生成只含根目录 `OpenMo.app` 的应用归档并输出摘要。脚本不联网发布。
+4. 经发布负责人确认后，在上述仓库创建 `vX.Y.Z` 的正式 Release，并将其设为最新版本。附件名必须是 `OpenMo-X.Y.Z-darwin-arm64.zip` 或 `OpenMo-X.Y.Z-darwin-x64.zip`。核对 GitHub 返回的 `digest` 和 `size` 与打包输出一致，完善发布说明。
+5. 用较旧的正式签名版验证检查、下载、重启、更换与数据保留。校验失败应保留原应用。手动恢复时使用受信任的签名包和事先备份的用户数据，避免让低版本打开已升级的数据。
+
+自动更新只接受当前平台对应的附件。安装前再次核对 SHA-256、应用标识 `dev.openmo.desktop`、版本、架构、开发者团队与系统策略。GitHub 不可用或限流时保留当前版本。没有匹配的自动安装包时，可从「设置 → 关于」打开发布页。
 
 ## 发布前检查
+
+具体问题、处理顺序和验收方式见 [OpenMo 客户端适配计划](docs/OPENMO-PLAN.md)。
 
 | 项目 | 当前行为与待办 |
 | --- | --- |

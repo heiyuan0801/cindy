@@ -1,4 +1,5 @@
 import { hasOpenMoAccountWindow } from '@/hooks/useOpenMoAccount';
+import { openMoReleases } from '@/lib/appReleaseLinks';
 import { OPENMO_ORIGIN, OPENMO_USAGE_URL } from '../../../shared/openmo';
 import { aboutSettings } from './AboutSection.settings-search';
 
@@ -934,6 +935,7 @@ export function AboutSection() {
         {!window.electronAPI.hostClientMode && (
           <AppVersionRow label={t(aboutSettings.appVersionLabel.titleKey)} />
         )}
+        {openMoReleases && <LegalLinkRow label="GitHub Releases" url={openMoReleases} />}
         <AutoUpdateToggleRow showScheduledRelaunch />
         <AnalyticsToggleRow />
         {!window.electronAPI.hostClientMode && window.electronAPI.engineRoot && (
@@ -1827,7 +1829,7 @@ function AppVersionRow({
     };
   }, []);
 
-  const versionDisplay = window.electronAPI?.appDisplayVersion ?? '';
+  const versionDisplay = window.electronAPI?.appDisplayVersion || window.electronAPI?.appVersion || '';
   const versionDetail = window.electronAPI?.appDisplayVersionDetail ?? versionDisplay;
   const canCheckForUpdates = typeof window.electronAPI?.checkForUpdate === 'function';
   const isDownloading = status === 'downloading' || status === 'superseding';
@@ -1904,7 +1906,7 @@ function AppVersionRow({
         title={versionDetail}
         className="truncate text-13 font-medium tabular-nums text-[var(--settings-section-title)]"
       >
-        {versionDisplay}
+        {openMoReleases ? `OpenMo ${versionDisplay}` : versionDisplay}
       </span>
       {canCheckForUpdates && (
         <Button

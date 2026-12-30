@@ -34,6 +34,7 @@ const appGetPath = vi.fn((name: string) => {
 });
 const fetchManifest = vi.fn();
 const getBaseUrl = vi.fn(() => CDN_EXTERNAL_BASE_URL);
+const githubRelease = vi.fn();
 const isDev = vi.fn(() => false);
 const syncWindowsVersionAfterUpdate = vi.fn(async () => undefined);
 const download = vi.fn();
@@ -108,6 +109,7 @@ const logDebug = vi.fn();
 const maskPath = vi.fn((value: string) => value);
 
 vi.mock('electron', () => ({
+  net: { fetch: githubRelease },
   app: {
     getVersion: appGetVersion,
     getPath: appGetPath,
@@ -2440,6 +2442,68 @@ describe('checkForUpdate Linux installer flow', () => {
 
       expect(getHandler?.({ sender: { id: 1 } })).toMatchObject({ enableBeta: expected });
     } finally {
+      service.stopUpdateService();
+    }
+  });
+});
+
+describe('OpenMo GitHub updates', () => {
+  beforeEach(() => {
+    vi.stubGlobal('__OPENMO_DESKTOP__', true);
+    githubRelease.mockReset();
+    appGetVersion.mockReturnValue('0.1.0');
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it('rejects upstream and unverified manifests even if a local ZIP exists', async () => {
+    const service = await freshUpdateService('darwin');
+    const dir = path.join(TEST_USER_DATA, 'updates');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'old.zip'), 'stale');
+    fs.writeFileSync(path.join(dir, 'patch-info.json'), JSON.stringify({ version: '9.0.0', fileName: 'old.zip' }));
+    expect(await service.checkForUpdate(updateManifest('9.0.0'))).toBe('manifest_failed');
+    fetchManifest.mockResolvedValueOnce(null);
+    service.initUpdateService();
+    try {
+      expect(await ipcHandlers.get('update-check-startup')!()).toMatchObject({ hasUpdate: false, action: 'none' });
+      expect(service.getUpdateStatus()).toBe('idle');
+      expect(download).not.toHaveBeenCalled();
+      expect(getBaseUrl).not.toHaveBeenCalled();
+    } finally {
+      service.stopUpdateService();
+    }
+  });
+
+  it.each([true, false])('uses the exact project asset only on a signed installation (%s)', async signed => {
+    const service = await freshUpdateService('darwin', 'arm64');
+    const identity = await import('../openmoMacIdentity');
+    const canInstall = vi.spyOn(identity, 'openMoMacCanAutoInstall').mockResolvedValue(signed);
+    const { fetchOpenMoManifest } = await import('../openmoUpdate');
+    const release = 'https://github.com/heiyuan0801/cindy/releases';
+    const name = 'OpenMo-0.1.1-darwin-arm64.zip';
+    const url = release + '/download/v0.1.1/' + name;
+    const sha256 = 'f'.repeat(64);
+    githubRelease.mockResolvedValueOnce(Response.json({
+      tag_name: 'v0.1.1', html_url: release + '/tag/v0.1.1', published_at: '2026-12-01T00:00:00Z',
+      draft: false, prerelease: false, assets: [{ name, size: 123, state: 'uploaded', browser_download_url: url, digest: 'sha256:' + sha256 }],
+    }));
+    download.mockImplementationOnce(async opts => ({ path: opts.targetPath, size: 123, sha256 }));
+    try {
+      const manifest = await fetchOpenMoManifest();
+      expect(manifest).not.toBeNull();
+      expect(await service.checkForUpdate(manifest)).toBe(signed ? 'ready' : 'manual_download');
+      if (signed) {
+        expect(download).toHaveBeenCalledWith(expect.objectContaining({ url, sha256, expectedSize: 123, maxBytes: 123 }));
+      } else {
+        expect(download).not.toHaveBeenCalled();
+      }
+      expect(getBaseUrl).not.toHaveBeenCalled();
+    } finally {
+      canInstall.mockRestore();
       service.stopUpdateService();
     }
   });

@@ -156,6 +156,29 @@ describe('checkForUpdateWithToast', () => {
     expect(listeners.size).toBe(0);
   });
 
+  it('offers the OpenMo release only on explicit click and never falls back to an upstream site', async () => {
+    vi.stubGlobal('__OPENMO_DESKTOP__', true);
+    vi.resetModules();
+    try {
+      const { checkForUpdateWithToast: check } = await import('../checkForUpdateWithToast');
+      const openExternal = vi.fn().mockResolvedValue({ success: false });
+      Object.assign(window.electronAPI, { openExternal, clientEndpoints: { websiteUrl: 'https://cindy.app' } });
+      checkForUpdate.mockResolvedValueOnce({ result: 'manual_download' });
+      await check(translate);
+      expect(openExternal).not.toHaveBeenCalled();
+      expect(toast.warning).toHaveBeenCalledWith('update.agentInstall.reasons.manualDownload', expect.objectContaining({
+        action: { label: 'update.translocated.download', onClick: expect.any(Function) },
+      }));
+      toast.warning.mock.calls[0]![1].action.onClick();
+      await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('settings.about.legal.openFailed'));
+      expect(openExternal).toHaveBeenCalledExactlyOnceWith('https://github.com/heiyuan0801/cindy/releases/latest');
+      expect(relaunchToUpdate).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
+  });
+
   it('uses versionless downloading copy during superseding instead of the previous ready version', async () => {
     let resolveCheck!: (value: { result: string }) => void;
     checkForUpdate.mockImplementation(

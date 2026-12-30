@@ -16,6 +16,7 @@ import { initialDownloadProgress } from '../../../shared/downloadProgress';
 import { useUpdateBannerDismiss } from '@/hooks/useUpdateBannerDismiss';
 import { useDeferUpdateBannerWhileBusy } from '@/hooks/useDeferUpdateBannerWhileBusy';
 import { regionalWebsiteUrl } from '@/lib/regionalWebsiteUrl';
+import { openAppDownload, openMoReleases } from '@/lib/appReleaseLinks';
 import { isSameVersionAppUpdate } from '@/lib/checkForUpdateWithToast';
 import { useLocale } from '@/hooks/useLocale';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -28,7 +29,6 @@ import {
   type RelaunchActivitySummary,
 } from '../../../shared/relaunchActivitySummary';
 
-const websiteUrl = () => window.electronAPI.clientEndpoints.websiteUrl;
 const WINDOWS_VC_RUNTIME_DOWNLOAD_URL = 'https://aka.ms/vs/17/release/vc_redist.x64.exe';
 
 interface UpdateBannerProps {
@@ -238,12 +238,12 @@ export function UpdateBanner({
 
   const handleManualDownload = () => {
     setShowTranslocatedDialog(false);
-    window.open(websiteUrl(), '_blank');
+    void openAppDownload(t);
   };
 
   const handleSpawnFailedDownload = () => {
     setShowSpawnFailedDialog(false);
-    window.open(websiteUrl(), '_blank');
+    void openAppDownload(t);
   };
 
   const handleWindowsRuntimeDownload = () => {
@@ -281,13 +281,17 @@ export function UpdateBanner({
           onOpenChange={handleLinuxDialogOpenChange}
           title={t('update.linuxInstallation.title')}
           description={t('update.linuxInstallation.description')}
-          confirmText={t('update.linuxInstallation.guide')}
+          confirmText={t(openMoReleases ? 'update.translocated.download' : 'update.linuxInstallation.guide')}
           tertiaryText={t('update.linuxInstallation.retry')}
           cancelText={t('update.linuxInstallation.later')}
           autoFocusConfirm
           onConfirm={() => {
             handleLinuxDialogOpenChange(false);
-            const site = regionalWebsiteUrl(websiteUrl()) ?? new URL(
+            if (openMoReleases) {
+              void openAppDownload(t);
+              return;
+            }
+            const site = regionalWebsiteUrl(window.electronAPI.clientEndpoints.websiteUrl) ?? new URL(
               import.meta.env.VITE_CINDY_AUTH_REGION === 'cn' ? 'https://cindy.cn' : 'https://cindy.app',
             );
             const locale = site.hostname === 'cindy.cn' || effectiveLocale.startsWith('zh') ? 'zh-cn' : 'en';

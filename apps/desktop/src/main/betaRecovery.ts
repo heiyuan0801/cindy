@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { app, dialog, ipcMain, safeStorage } from 'electron';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { betaRecoveryActions, type BetaRecoveryAction, type BetaRecoveryResult } from '../shared/betaRecovery';
 import { supportsBetaUpdateChannel } from '../shared/updateChannelCapability';
 import { CURRENT_CINDY_REGION } from '../shared/brandRegion';
@@ -32,7 +33,7 @@ const restore = new BetaRestore({
 });
 
 function embeddedRelease() {
-  return app.isPackaged && CURRENT_CINDY_REGION !== 'dev' && !isCindyPersonalRuntime() && !isHostClientMode();
+  return !IS_OPENMO_DESKTOP && app.isPackaged && CURRENT_CINDY_REGION !== 'dev' && !isCindyPersonalRuntime() && !isHostClientMode();
 }
 
 let startedOnBeta = false;

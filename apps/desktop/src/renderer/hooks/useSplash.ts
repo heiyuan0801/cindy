@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useAppShellCover } from '@/contexts/AppShellCoverContext';
 import { useEnvCheck } from '@/contexts/EnvCheckContext';
 import { useUpdateStatus } from '@/hooks/useUpdateStatus';
-
-const websiteUrl = () => window.electronAPI.clientEndpoints.websiteUrl;
+import { openAppDownload } from '@/lib/appReleaseLinks';
 
 export type SplashPhase =
   | 'init'
@@ -269,8 +268,8 @@ export function useSplash() {
   }, [phase, checkEnvironment]);
 
   const onSpawnFailedDownload = useCallback(() => {
-    window.open(websiteUrl(), '_blank');
-  }, []);
+    void openAppDownload(t);
+  }, [t]);
 
   const isDownloading = phase === 'splash_downloading' || phase === 'splash_updating';
 

@@ -1,4 +1,6 @@
 import { app, net } from 'electron';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { fetchOpenMoManifest } from './openmoUpdate.js';
 import * as canaryFlagStore from './canaryFlagStore';
 
 import { resolveUpdateChannel, type UpdateChannel } from '@cindy/maker-shared/update-channel';
@@ -80,6 +82,7 @@ export function onManifestFetched(listener: (manifest: Manifest) => void): () =>
 }
 
 function currentUpdateChannel(): UpdateChannel {
+  if (IS_OPENMO_DESKTOP) return 'release';
   return resolveUpdateChannel(canaryFlagStore.read(), isBetaChannelEnabled());
 }
 
@@ -113,6 +116,7 @@ export async function fetchAppUpdateManifest(
   timeoutMs?: number,
   signal?: AbortSignal,
 ): Promise<Manifest | null> {
+  if (IS_OPENMO_DESKTOP) return fetchOpenMoManifest(timeoutMs, signal);
   const channel = currentUpdateChannel();
   const epochAtStart = manifestEpoch;
   const manifest = await fetchManifest(timeoutMs, signal);

@@ -1,6 +1,7 @@
 import { requestUpdateBannerReveal } from '@/hooks/useUpdateBannerDismiss';
 import { requestUpdateStatusSync } from '@/hooks/updateStatusSync';
 import { toast } from '@/lib/toast';
+import { openAppDownload, openMoReleases } from './appReleaseLinks';
 
 type Translate = (key: string, options?: { version?: string }) => string;
 
@@ -128,7 +129,17 @@ export function checkForUpdateWithToast(
           toast.error(t('titleBar.updateCheckToast.downloadFailed'));
           break;
         case 'manual_download':
-          toast.warning(t('titleBar.updateCheckToast.manualDownload'));
+          if (openMoReleases) {
+            toast.warning(t('update.agentInstall.reasons.manualDownload'), {
+              duration: 10000,
+              action: {
+                label: t('update.translocated.download'),
+                onClick: () => void openAppDownload(t),
+              },
+            });
+          } else {
+            toast.warning(t('titleBar.updateCheckToast.manualDownload'));
+          }
           break;
       }
     } catch {

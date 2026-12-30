@@ -11,6 +11,12 @@ const toast = vi.hoisted(() => ({
 }));
 
 const requestUpdateBannerReveal = vi.hoisted(() => vi.fn());
+const releases = vi.hoisted(() => ({ url: null as string | null }));
+
+vi.mock('@/lib/appReleaseLinks', () => ({
+  get openMoReleases() { return releases.url; },
+  openAppDownload: vi.fn(),
+}));
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -143,6 +149,7 @@ describe('AboutSection app version check-for-updates control', () => {
   });
 
   afterEach(() => {
+    releases.url = null;
     cleanup();
     Reflect.deleteProperty(window, 'electronAPI');
   });
@@ -158,6 +165,19 @@ describe('AboutSection app version check-for-updates control', () => {
       progressListeners.forEach((cb) => cb(payload));
     });
   };
+
+  it('shows the OpenMo desktop version and keeps release browsing separate from checking for updates', async () => {
+    releases.url = 'https://github.com/heiyuan0801/cindy/releases';
+    render(<AboutSection />);
+    expect(screen.getByText('OpenMo 0.1.190')).toBeTruthy();
+    const releasesButton = screen.getByRole('button', { name: 'settings.about.legal.viewDocument:GitHub Releases' });
+    fireEvent.click(releasesButton);
+    expect(window.electronAPI.openExternal).toHaveBeenCalledExactlyOnceWith(releases.url);
+    expect(checkForUpdate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'settings.about.checkForUpdates.button' }));
+    await waitFor(() => expect(checkForUpdate).toHaveBeenCalledOnce());
+    expect(relaunchToUpdate).not.toHaveBeenCalled();
+  });
 
   it('shows the version with a check-for-updates button and displays a background-download tip without forcing restart', async () => {
     let resolveCheck!: (value: { result: string }) => void;
