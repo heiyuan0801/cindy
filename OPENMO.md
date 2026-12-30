@@ -27,7 +27,7 @@
 
 ## 开发和本机构建
 
-使用 Node.js 24、项目锁定的 pnpm 11、Git LFS 和 macOS 的 Xcode 命令行工具。首次构建需要联网下载 Electron、引擎和 Swift 依赖。
+使用 [.nvmrc](.nvmrc) 指定的 Node.js 22.22.3、项目锁定的 pnpm 11、Git LFS 和 macOS 的 Xcode 命令行工具。首次构建需要联网下载 Electron、引擎和 Swift 依赖。使用 nvm 时可先执行 `nvm install` 和 `nvm use`。本地也用 Node.js 24.21.0 打包过，但该版本下插件导航测试的 jsdom 和 Node 对 AbortSignal 的类型判断不一致，运行测试请使用仓库指定版本。
 
 ```sh
 git lfs pull --include="apps/desktop/native/sqlite-vec/darwin-arm64/vec0.dylib"
@@ -49,10 +49,11 @@ node apps/desktop/scripts/smoke-packaged.mjs
 
 | 项目 | 当前行为与待办 |
 | --- | --- |
+| 视觉素材 | 桌面图标和主界面已使用 OpenMo 标识。[首次引导](apps/desktop/src/renderer/features/first-run-guide/)仍使用上游黑猫角色，上线前需确认素材授权或换成自有形象。 |
 | 浏览器授权 | 部署网站端授权页和接口后，使用测试账号在正式域名验证允许、拒绝、超时和退出。 |
 | 本机账号与用量 | 账号卡片在登录和恢复时读取余额。切换 OpenMo 账号会沿用本机任务和模型密钥。共享设备应使用独立的系统用户，切换付费账号时需核对模型密钥。 |
 | 插件与跨设备 | 本地插件可以使用。插件发布和分享、跨设备、远程控制等原云端功能需要独立服务。菜单栏的 Cindy AI 配额和 OpenMo 账号余额来自各自服务。 |
-| 服务与反馈 | [端点配置](config/endpoint.global.json)、插件市场、引擎和语音资源仍依赖上游。部分帮助及反馈入口仍指向上游，公开发行前需确定支持渠道、资源托管、隐私条款与组件再分发条件。 |
+| 服务与反馈 | [端点配置](config/endpoint.global.json)、插件市场、引擎和语音资源仍依赖上游。[反馈服务](apps/desktop/src/main/github-issue/index.ts)与[问题列表](apps/desktop/src/renderer/features/issue-tracker/IssueTrackerFeatureLayout.tsx)仍指向上游。公开发行前需确定支持渠道、资源托管、隐私条款与组件再分发条件。 |
 | macOS | 本地脚本按组件签名，保留小组件和实时活动扩展的权限。公开发行需自有 Developer ID、签名与公证，验证自动更新和回滚。 |
 | Windows | [远程桌面服务](apps/desktop/native/remote-desktop/windows-host/src/security.rs)和[签名工具](scripts/host-signing/windows.mts)仍校验上游可执行文件名。需要按构建身份适配并在 Windows 验证。 |
 | Linux 和移动端 | [Linux 安装脚本](apps/desktop/resources/linux/)仍有上游下载地址、路径和链接协议。移动端和 HarmonyOS 尚未进行独立适配。 |
