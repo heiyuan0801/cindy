@@ -27,7 +27,7 @@ import anniePreviewUrl from '@/assets/agent-island-annie.png?url';
 import blackcatPreviewUrl from '@/assets/agent-island-blackcat.png?url';
 import boliPreviewUrl from '@/assets/agent-island-boli.png?url';
 import chakuPreviewUrl from '@/assets/agent-island-chaku.png?url';
-import cindyPreviewUrl from '@/assets/agent-island-cindy.png?url';
+import cindyPreviewUrl from '../../../../assets/openmo/mark.svg?url';
 import erikaPreviewUrl from '@/assets/agent-island-erika.png?url';
 import muffinPreviewUrl from '@/assets/agent-island-muffin.png?url';
 import pululuPreviewUrl from '@/assets/agent-island-pululu.svg?url';
@@ -586,7 +586,7 @@ function MascotPreview({
           aria-hidden="true"
         />
       ))}
-      {skin === 'pululu' ? (
+      {skin === 'pululu' || skin === 'cindy' ? (
         <MascotPreviewImage src={MASCOT_PREVIEW_URLS[skin]} animated />
       ) : (
         <SpriteMascotPreview src={MASCOT_PREVIEW_URLS[skin]} config={MASCOT_PREVIEW_CONFIGS[skin]} />

@@ -993,6 +993,7 @@ function buildRemoteDesktopInput(platform: ForgePlatform, arch: ForgeArch): void
         arch,
         MACOS_REMOTE_DESKTOP_INPUT_DEPLOYMENT_TARGET,
         [
+          '-D', 'OPENMO_DESKTOP',
           '-Xlinker', '-sectcreate', '-Xlinker', '__TEXT', '-Xlinker', '__info_plist',
           '-Xlinker', path.join(__dirname, 'native', 'remote-desktop', 'macos-input-Info.plist'),
         ],
@@ -1015,6 +1016,7 @@ function buildRemoteDesktopInput(platform: ForgePlatform, arch: ForgeArch): void
           'release',
           '--product',
           'cindy-macos-remote-credentials',
+          '-Xswiftc', '-DOPENMO_DESKTOP',
           '--triple',
           target,
           '--scratch-path',
@@ -1728,7 +1730,7 @@ function buildMacAgentIslandHelper(platform: ForgePlatform, arch: ForgeArch): vo
   fs.rmSync(soundsDest, { recursive: true, force: true });
   fs.cpSync(soundsSrc, soundsDest, { recursive: true });
   fs.rmSync(mascotsDest, { recursive: true, force: true });
-  fs.cpSync(mascotsSrc, mascotsDest, { recursive: true });
+  fs.cpSync(mascotsSrc, mascotsDest, { recursive: true, filter: file => path.basename(file) !== 'cindy.png' });
   fs.chmodSync(dest, 0o755);
   const sizeMb = (fs.statSync(dest).size / (1024 * 1024)).toFixed(2);
   console.log(
@@ -1990,6 +1992,10 @@ const config: ForgeConfig = {
       (buildPath, _electronVersion, platform, _arch, callback) => {
         try {
           const resources = packagedResourcesPath(buildPath, platform);
+          fs.copyFileSync(
+            path.join(__dirname, 'assets', 'openmo', 'icon.png'),
+            path.join(resources, 'companion-preset-avatars', 'cindy.png'),
+          );
           prunePackagedMigrationSnapshots(resources);
           stageBetaRecoveryMetadata(resources);
           if (platform === 'darwin' || platform === 'mas') {

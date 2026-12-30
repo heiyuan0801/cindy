@@ -18,5 +18,5 @@ mountPage({
       },
     };
   },
-  render: () => <div className="mx-auto max-w-3xl p-6"><AgentIslandSection /></div>,
+  render: () => <div className="mx-auto h-screen max-w-3xl overflow-y-auto p-6"><AgentIslandSection /></div>,
 });

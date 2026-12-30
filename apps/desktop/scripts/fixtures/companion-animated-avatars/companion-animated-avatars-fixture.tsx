@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { mountPage } from '../../ui-page/harness';
 import { PARTNERS_META, STATE_META, type PartnerMeta } from '../../../src/renderer/vendor/cindy-avatars/cindy-avatars.js';
 import { AnimatedCompanionPortrait } from '../../../src/renderer/features/bots/animated-avatar/AnimatedCompanionPortrait';
@@ -19,7 +20,7 @@ function PartnerRows({ group }: { group: readonly PartnerMeta[] }) {
       </div>
       {group.map((partner) => (
         <div key={partner.id} className={ROW} data-partner={partner.id}>
-          <span className="text-sm text-[var(--text-primary)]">{partner.name.split(' · ')[0]}</span>
+          <span className="text-sm text-[var(--text-primary)]">{partner.clientAvatarIndex === 0 ? BRAND_NAME : partner.name.split(' · ')[0]}</span>
           {COMPANION_AVATAR_STATES.map((state) => (
             <span
               key={state}

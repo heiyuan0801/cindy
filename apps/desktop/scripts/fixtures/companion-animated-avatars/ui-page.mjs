@@ -5,6 +5,7 @@ const PARTNERS = 26;
 
 export default {
   name: 'companion-animated-avatars',
+  openMoDesktop: true,
   entry: './companion-animated-avatars-fixture.tsx',
   viewport: { width: 960, height: 900 },
   real: 'AnimatedCompanionPortrait, the vendored cindy-avatars SDK hub, client portrait index mapping and all five companion states for the 26 built-in portraits',
@@ -16,7 +17,9 @@ export default {
   async check(page, ui) {
     await page.waitForFunction((expected) => {
       const hosts = [...globalThis.document.querySelectorAll('[data-companion-portrait-state]')];
-      return hosts.length === expected && hosts.every((host) => host.shadowRoot?.querySelector('svg')?.getBoundingClientRect().width > 0);
+      const marks = hosts.filter(host => host.querySelector('img')?.naturalWidth > 0);
+      const portraits = hosts.filter(host => host.shadowRoot?.querySelector('svg')?.getBoundingClientRect().width > 0);
+      return hosts.length === expected && marks.length === 5 && portraits.length === expected - 5;
     }, PARTNERS * STATES.length);
     assert.equal(await page.locator('[data-partner]').count(), PARTNERS);
     const states = await page

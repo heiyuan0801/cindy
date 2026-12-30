@@ -275,7 +275,7 @@ const PERMISSIONS_GRANT_REUSE_MAX_AGE_MS = 15_000;
 const MAX_STDOUT_BYTES = 5 * 1024 * 1024;
 const MAX_STDERR_BYTES = 512 * 1024;
 const DOCS_URL = 'https://cua.ai/docs/cua-driver';
-const mirrorBase = ports.downloadEdition === 'dev' ? null : ports.downloadEdition === 'cn'
+const mirrorBase = BRAND_NAME === 'OpenMo' || ports.downloadEdition === 'dev' ? null : ports.downloadEdition === 'cn'
   ? 'https://hotfix.cindy.com.cn/cindy/dependencies/cua-driver'
   : 'https://hotfix.cindy.app/cindy/dependencies/cua-driver';
 const upstreamScripts = 'https://raw.githubusercontent.com/trycua/cua/main/libs/cua-driver/scripts';

@@ -1,8 +1,10 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { TEAMMATE_AVATAR } from '@cindy/maker-shared/teammate-status';
 import { rewriteToRemoteMediaOrigin } from '@/../shared/remoteMediaUrl';
 import { useEffect, useRef, useState } from 'react';
 
-import cindyPresetAvatar from '@/assets/bot-presets/cindy.png';
+import openMoMark from '../../../../assets/openmo/mark.svg';
+import legacyAvatar from '@/assets/bot-presets/cindy.png';
 import dashPresetAvatar from '../../../../resources/legacy-teammate-avatars/dash.png';
 import liziPresetAvatar from '../../../../resources/legacy-teammate-avatars/lizi.png';
 import { cn } from '@/lib/utils';
@@ -43,6 +45,8 @@ const HUE_TOKENS: Record<BotAvatarHue, string> = {
   graphite: 'var(--bot-avatar-graphite-bg)',
 };
 
+
+const cindyPresetAvatar = IS_OPENMO_DESKTOP ? openMoMark : legacyAvatar;
 const BUNDLED_AVATAR_BY_SENTINEL: Readonly<Record<string, string>> = {
   'cindy://avatar/preset/cindy': cindyPresetAvatar,
   'cindy://avatar/preset/dash': dashPresetAvatar,
@@ -185,7 +189,8 @@ function ProfileAvatar({ bot, size = 'md', className, motion }: BotAvatarProps) 
           draggable={false}
           data-share-avatar-fallback={fallbackInitial || undefined}
           onError={() => setFailed((previous) => [...previous, visibleArtwork])}
-          className="pointer-events-none h-full w-full select-none rounded-full object-cover"
+          className={cn('pointer-events-none h-full w-full select-none rounded-full object-cover',
+            animated && portraitIndex === 0 && IS_OPENMO_DESKTOP && 'invisible')}
         />
       ) : glyph ? (
         <span className="leading-none" style={{ fontSize: GLYPH_FONT_SIZE }}>{glyph}</span>

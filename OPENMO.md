@@ -51,6 +51,18 @@ node apps/desktop/scripts/smoke-packaged.mjs
 
 默认产物为 `apps/desktop/out/OpenMo-darwin-arm64/OpenMo.app`。默认数据目录为 `~/Library/Application Support/OpenMo`。OpenMo 创建的 Git 工作树位于项目下的 `.openmo-worktrees`。主应用注册 `openmo://`。程序启动时不主动预取引擎更新。缺少引擎时的恢复、手动安装和插件下载有独立来源。
 
+## macOS 引擎资源
+
+OpenMo 0.2.2 的正式构建和有版本号测试包都在包内保存 Apple 芯片和 Intel 的[引擎清单](apps/desktop/src/main/openmo-engines.json)。首次安装或恢复缺失引擎时，客户端使用清单中的相对路径、版本、大小和 SHA-256。主程序只从本仓库的 GitHub Releases 检查更新。Pi 的独立上游选项仍使用 Pi 项目自己的发布渠道。
+
+未设置镜像时，引擎文件继续来自原有分发站点。客户端运行时修改 `XDT_CDN_BASE_URL` 无法改变打包版的引擎来源。手动配置的模型 API 与引擎文件各自独立。
+
+1. 在仓库根目录运行 `node apps/desktop/scripts/stage-openmo-engines.mjs all`。已有本地副本时，最后加上本地目录，文件层级与清单一致。也可将 `all` 换成 `darwin-arm64` 或 `darwin-x64`。脚本校验每个归档和清单提供了摘要的可执行文件，成功后输出 `artifacts/openmo/` 下的独立目录。它不执行引擎、不上传文件。
+2. 按各组件许可确认托管权限。把获准托管的文件按原目录结构放到自己的 HTTPS 站点，验证目标架构所需的每个文件可下载且摘要一致。引擎资源不应作为主应用的最新版本发布。
+3. 打包时设置 `OPENMO_ENGINE_MIRROR` 为已经验证的 openmo.dev 或其子域下的 HTTPS 目录。路径分段仅使用字母、数字、短横线和下划线。未部署时留空。设置后不会自动切回其他下载站。升级引擎时同步核对清单、归档与兼容性并重新打包。
+
+这项配置仅覆盖 macOS 的 Claude Code、Codex、Codex Package 和 Pi。插件市场、语音模型和动态壁纸仍有独立来源。电脑控制组件使用 CUA 项目自身的下载地址。
+
 ## 主程序更新
 
 客户端从 [heiyuan0801/cindy 的稳定发布](https://github.com/heiyuan0801/cindy/releases)检查新版本并读取发布说明。提交到分支不会触发更新。主程序不会回退到上游的应用包或 Beta 恢复通道。
@@ -62,6 +74,8 @@ node apps/desktop/scripts/smoke-packaged.mjs
 | 开发者签名的正式 macOS 全局版 | 在可写的应用程序目录内使用 `OpenMo.app` 时，自动下载匹配架构的正式版，并按设置提示重启或空闲安装。 |
 
 ### 准备正式更新包
+
+先运行 `node apps/desktop/scripts/openmo-signing.mjs` 检查本机是否存在有效的 Developer ID Application 身份和公证工具。此检查不会输出证书持有人信息，也不会签名或发送文件。正式归档会检查主应用、远程输入助手、凭据助手、实时活动和小组件的签名团队与强化运行时。远程助手只接受同团队签名的 `dev.openmo.desktop` 主程序，并核验父进程、可执行路径及应用封装的资源。
 
 1. 用比已发布版本高的 `APP_VERSION=X.Y.Z` 和 `CINDY_AUTH_REGION=global` 打包。不要调用上游的自动递增版本、发布或上传命令。
 2. 使用项目自有的 Developer ID Application 完成签名和公证，将公证票据装订到应用。上面的本地签名脚本仅适用于测试。首次正式安装需手动安装签名版。
@@ -81,11 +95,11 @@ node apps/desktop/scripts/smoke-packaged.mjs
 
 | 项目 | 当前行为与待办 |
 | --- | --- |
-| 视觉素材 | [首次引导](apps/desktop/src/renderer/features/first-run-guide/)、桌面图标、菜单栏、分享长图、安装背景和小组件空态已使用 OpenMo 标识。伙伴头像、动画与灵动岛皮肤仍需核对。 |
+| 视觉素材 | [首次引导](apps/desktop/src/renderer/features/first-run-guide/)、桌面图标、菜单栏、分享长图、安装背景和小组件空态已使用 OpenMo 标识。默认伙伴头像、状态动画、插件讨论头像及默认灵动岛标识已改为 OpenMo。保留可选角色和用户自选头像，发行前需核对再分发条件。 |
 | 浏览器授权 | 部署网站端授权页和接口后，使用测试账号在正式域名验证允许、拒绝、超时和退出。 |
 | 本机账号与用量 | 切换 OpenMo 账号会沿用本机任务和手动配置的密钥。共享设备应使用独立的系统用户。正式上线后需验证生产环境授权、模型请求扣费与充值到账。 |
 | 插件与跨设备 | 本地插件可以使用。插件发布和分享、跨设备、远程控制等原云端功能需要独立服务。菜单栏的 Cindy AI 配额和 OpenMo 账号余额来自各自服务。 |
-| 服务与反馈 | 启动端点和供应商目录随包提供。插件市场、引擎恢复、语音及部分资源仍依赖上游。发布前逐项复核托管和再分发条件。 |
+| 服务与反馈 | 启动端点和供应商目录随包提供。引擎支持构建时指定自有镜像，未设置时仍用原下载站。插件市场、语音及部分资源仍依赖上游。发布前逐项复核托管和再分发条件。 |
 | macOS | 本地脚本按组件签名，保留小组件和实时活动扩展的权限。公开发行需自有 Developer ID、签名与公证，验证自动更新和回滚。 |
 | Windows | [远程桌面服务](apps/desktop/native/remote-desktop/windows-host/src/security.rs)和[签名工具](scripts/host-signing/windows.mts)仍校验上游可执行文件名。需要按构建身份适配并在 Windows 验证。 |
 | Linux 和移动端 | [Linux 安装脚本](apps/desktop/resources/linux/)仍有上游下载地址、路径和链接协议。移动端和 HarmonyOS 尚未进行独立适配。 |

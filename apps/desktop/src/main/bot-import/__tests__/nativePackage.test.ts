@@ -250,6 +250,10 @@ it('ships only what the client reads: the manifest, the avatar, the knowledge bo
       'profile/identity.md', 'profile/source-evidence.json', 'routines/selection.json']) expect(files, `${id}: ${audit}`).not.toContain(audit);
     const raw = await fs.readFile(path.join(root, id, version, 'manifest.json'), 'utf8');
     expect(raw, id).toBe(JSON.stringify(JSON.parse(raw)));
+    expect(raw, id).toContain('OpenMo');
+    expect(raw, id).not.toContain('原创 Cindy');
+    const ops = await fs.readFile(path.join(root, id, version, 'skills', id + '-ops', 'SKILL.md'), 'utf8');
+    expect(ops, id).toContain('OpenMo 伙伴');
     const manifest = JSON.parse(raw);
     expect(Object.keys(manifest.integrity.files).sort(), id).toEqual(files.filter(name => name !== 'manifest.json'));
     expect(manifest.routines.every((routine: Record<string, unknown>) => !('sourcePaths' in routine)), id).toBe(true);

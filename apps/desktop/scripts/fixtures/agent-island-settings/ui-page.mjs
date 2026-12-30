@@ -1,5 +1,6 @@
 export default {
   name: 'agent-island-settings',
+  openMoDesktop: true,
   entry: './island-fixture.tsx',
   viewport: { width: 900, height: 640 },
   real: 'AgentIslandSection, useAgentIslandSettings, Switch',

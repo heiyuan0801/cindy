@@ -1,6 +1,10 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { useEffect, useState, type CSSProperties } from 'react';
-import cindyPortrait from '@/assets/bot-presets/cindy.png';
+import openMoMark from '../../../../../assets/openmo/mark.svg';
+import legacyAvatar from '@/assets/bot-presets/cindy.png';
 import gallery from '../../../../../resources/teammate-portrait-gallery.png';
+
+const cindyPortrait = IS_OPENMO_DESKTOP ? openMoMark : legacyAvatar;
 
 export const BOT_PORTRAIT_COUNT = 26;
 export const PORTRAIT_GALLERY_COLUMNS = 5;

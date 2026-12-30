@@ -3,6 +3,7 @@ import { tokenizer, tokTypes } from 'acorn';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { openMoMirrorUrl } from './src/main/openmoEngines';
 import { managedHostBuild } from './forge-managed-host';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { desktopClientBuildEnv } from '../../scripts/shared/client-endpoint-build-env.mjs';
@@ -177,6 +178,7 @@ export default defineConfig(({ command, mode }) => {
     },
     define: {
       __OPENMO_DESKTOP__: true,
+      __OPENMO_ENGINE_MIRROR__: JSON.stringify(openMoMirrorUrl(process.env.OPENMO_ENGINE_MIRROR)),
       __CINDY_MANAGED_RELEASE__: JSON.stringify(managedHostBuild(process.env.CINDY_FORGE_HANDOVER)?.pin ?? null),
       'import.meta.env.VITE_CINDY_ORCA_TEAM_MODE': JSON.stringify(readMainEnv('VITE_CINDY_ORCA_TEAM_MODE')),
       'import.meta.env.VITE_CINDY_AUTH_REGION': JSON.stringify(

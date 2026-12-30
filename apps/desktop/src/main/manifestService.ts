@@ -1,5 +1,6 @@
 import { app, net } from 'electron';
 import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { pinnedOpenMoEngines, openMoEngineMirror } from './openmoEngines.js';
 import { fetchOpenMoManifest } from './openmoUpdate.js';
 import * as canaryFlagStore from './canaryFlagStore';
 
@@ -87,6 +88,9 @@ function currentUpdateChannel(): UpdateChannel {
 }
 
 export function getBaseUrl(): string {
+  if (IS_OPENMO_DESKTOP && app.isPackaged) {
+    return openMoEngineMirror(getPlatformKey()) ?? getClientEndpoint('cdnBaseUrl');
+  }
   if (process.env.XDT_CDN_BASE_URL) return process.env.XDT_CDN_BASE_URL;
   return getClientEndpoint('cdnBaseUrl');
 }
@@ -107,6 +111,16 @@ export async function fetchManifest(
   timeoutMs?: number,
   signal?: AbortSignal,
 ): Promise<Manifest | null> {
+  if (IS_OPENMO_DESKTOP && app.isPackaged) {
+    if (signal?.aborted) return null;
+    const engines = pinnedOpenMoEngines(getPlatformKey());
+    if (engines) {
+      const manifest = { ...engines, app: { version: app.getVersion() } };
+      cached = manifest;
+      cachedChannel = 'release';
+      return manifest;
+    }
+  }
   return requestManifest(getPlatformKey(), true, timeoutMs, signal);
 }
 

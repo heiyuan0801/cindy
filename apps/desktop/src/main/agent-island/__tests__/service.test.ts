@@ -3365,7 +3365,7 @@ describe('AgentIslandService native publishing', () => {
       expect(mocks.showMessageBox).toHaveBeenCalledWith(expect.objectContaining({
         type: 'warning',
         title: 'macOS folder access denied',
-        message: 'Cindy cannot access your Desktop folder',
+        message: 'OpenMo cannot access your Desktop folder',
         buttons: ['Open System Settings', 'Cancel'],
       }));
       expect(mocks.openExternal).not.toHaveBeenCalled();
@@ -3403,7 +3403,7 @@ describe('AgentIslandService native publishing', () => {
       ));
       expect(mocks.showMessageBox).toHaveBeenCalledWith(
         mainWindow,
-        expect.objectContaining({ message: 'Cindy cannot access your Documents folder' }),
+        expect.objectContaining({ message: 'OpenMo cannot access your Documents folder' }),
       );
     } finally {
       platformSpy.mockRestore();
@@ -3512,7 +3512,7 @@ describe('AgentIslandService native publishing', () => {
 
       await vi.waitFor(() => expect(mocks.showMessageBox).toHaveBeenCalledTimes(1));
       expect(mocks.showMessageBox).toHaveBeenCalledWith(expect.objectContaining({
-        message: 'Cindy cannot access your Desktop folder',
+        message: 'OpenMo cannot access your Desktop folder',
       }));
     } finally {
       platformSpy.mockRestore();
@@ -3549,7 +3549,7 @@ describe('AgentIslandService native publishing', () => {
 
       await vi.waitFor(() => expect(mocks.showMessageBox).toHaveBeenCalledTimes(1));
       expect(mocks.showMessageBox).toHaveBeenCalledWith(expect.objectContaining({
-        message: 'Cindy cannot access your Documents folder',
+        message: 'OpenMo cannot access your Documents folder',
       }));
     } finally {
       platformSpy.mockRestore();
@@ -3588,7 +3588,7 @@ describe('AgentIslandService native publishing', () => {
       expect(mocks.opendir).toHaveBeenCalledWith(documentsDir, { bufferSize: 1 });
       expect(mocks.opendir).toHaveBeenCalledWith(desktopDir, { bufferSize: 1 });
       expect(mocks.showMessageBox).toHaveBeenCalledWith(expect.objectContaining({
-        message: 'Cindy cannot access your Desktop folder',
+        message: 'OpenMo cannot access your Desktop folder',
       }));
     } finally {
       platformSpy.mockRestore();
@@ -3627,7 +3627,7 @@ describe('AgentIslandService native publishing', () => {
       expect(mocks.opendir).toHaveBeenCalledWith(desktopDir, { bufferSize: 1 });
       expect(mocks.opendir).toHaveBeenCalledWith(documentsDir, { bufferSize: 1 });
       expect(mocks.showMessageBox).toHaveBeenCalledWith(expect.objectContaining({
-        message: 'Cindy cannot access your Documents folder',
+        message: 'OpenMo cannot access your Documents folder',
       }));
     } finally {
       platformSpy.mockRestore();
@@ -3661,7 +3661,7 @@ describe('AgentIslandService native publishing', () => {
 
       await vi.waitFor(() => expect(mocks.showMessageBox).toHaveBeenCalledTimes(1));
       expect(mocks.showMessageBox).toHaveBeenNthCalledWith(1, expect.objectContaining({
-        message: 'Cindy cannot access your Desktop folder',
+        message: 'OpenMo cannot access your Desktop folder',
       }));
 
       service.handleAgentEvent(
@@ -3675,7 +3675,7 @@ describe('AgentIslandService native publishing', () => {
 
       await vi.waitFor(() => expect(mocks.showMessageBox).toHaveBeenCalledTimes(2));
       expect(mocks.showMessageBox).toHaveBeenNthCalledWith(2, expect.objectContaining({
-        message: 'Cindy cannot access your Documents folder',
+        message: 'OpenMo cannot access your Documents folder',
       }));
     } finally {
       platformSpy.mockRestore();

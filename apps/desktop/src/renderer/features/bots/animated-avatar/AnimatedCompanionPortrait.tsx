@@ -1,3 +1,5 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import openMoMark from '../../../../../assets/openmo/mark.svg';
 import { useEffect, useRef, useState } from 'react';
 import type { CindyAvatarHub, PartnerId } from '@/vendor/cindy-avatars/cindy-avatars.js';
 import { useWindowShown } from '@/hooks/useWindowVisible';
@@ -23,7 +25,28 @@ interface PortraitBinding {
   partnerId: PartnerId;
 }
 
-export function AnimatedCompanionPortrait({
+export function AnimatedCompanionPortrait(props: AnimatedCompanionPortraitProps) {
+  if (IS_OPENMO_DESKTOP && props.portraitIndex === 0) {
+    const busy = props.state === 'thinking' || props.state === 'coding';
+    return (
+      <span className={cn('relative block', props.className)} data-companion-portrait-state={props.state} aria-hidden>
+        <img src={openMoMark} alt="" draggable={false} className="block size-full rounded-full" />
+        {busy && (
+          <span
+            className="absolute inset-0 rounded-full border-2 border-transparent border-t-[var(--status-success)] motion-safe:animate-spin"
+          />
+        )}
+        {(props.state === 'done' || props.state === 'oops') && (
+          <span className={cn('absolute inset-0 rounded-full border-2', props.state === 'done'
+            ? 'border-[var(--status-success)]' : 'border-[var(--status-error)]')} />
+        )}
+      </span>
+    );
+  }
+  return <GalleryCompanionPortrait {...props} />;
+}
+
+function GalleryCompanionPortrait({
   portraitIndex,
   ownerKey,
   state,

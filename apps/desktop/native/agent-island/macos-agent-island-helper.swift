@@ -700,24 +700,6 @@ struct SpriteMascotConfig {
     eyeRyClosedAdd: 0.08
   )
 
-  static let cindy = SpriteMascotConfig(
-    image: AgentIslandAssets.cindyMascotImage.map { Image(nsImage: $0) },
-    fallbackColor: Color(red: 0.251, green: 0.255, blue: 0.322),
-    alertColor: Color(red: 0.875, green: 0.180, blue: 0.153),
-    completionBadgeColor: Color(red: 0.404, green: 0.463, blue: 0.941),
-    eyeColor: Color(red: 0.420, green: 0.239, blue: 0.196),
-    approvalGlowColor: Color(red: 0.875, green: 0.180, blue: 0.153),
-    bodyScale: 1.0,
-    eyeLeftX: 6.71,
-    eyeRightX: 9.30,
-    eyeY: 9.50,
-    eyeRxBase: 0.585,
-    eyeRxClosedAdd: 0.55,
-    eyeRyMin: 0.40,
-    eyeRyOpen: 0.98,
-    eyeRyClosedAdd: 0.08
-  )
-
   static let blackcat = SpriteMascotConfig(
     image: AgentIslandAssets.blackcatMascotImage.map { Image(nsImage: $0) },
     fallbackColor: Color(red: 0.169, green: 0.196, blue: 0.220),
@@ -777,7 +759,6 @@ enum AgentIslandMascotCatalog {
     case "annie": return .annie
     case "chaku": return .chaku
     case "muffin": return .muffin
-    case "cindy": return .cindy
     case "blackcat": return .blackcat
     case "erika": return .erika
     default: return nil
@@ -1632,7 +1613,6 @@ private let whitesnowMascotFileName = "whitesnow.png"
 private let annieMascotFileName = "annie.png"
 private let chakuMascotFileName = "chaku.png"
 private let muffinMascotFileName = "muffin.png"
-private let cindyMascotFileName = "cindy.png"
 private let blackcatMascotFileName = "blackcat.png"
 private let erikaMascotFileName = "erika.png"
 private let defaultAgentIslandMascotSkin = "cindy"
@@ -1727,10 +1707,6 @@ private enum AgentIslandAssets {
 
   static let muffinMascotImage: NSImage? = {
     mascotImage(fileName: muffinMascotFileName, size: NSSize(width: 128, height: 128))
-  }()
-
-  static let cindyMascotImage: NSImage? = {
-    mascotImage(fileName: cindyMascotFileName, size: NSSize(width: 128, height: 128))
   }()
 
   static let blackcatMascotImage: NSImage? = {
@@ -4664,13 +4640,55 @@ struct RunningMascotIcon: View {
   }
 }
 
+private struct OpenMoIslandMark: View {
+  let state: AgentIslandMascotAnimationState
+  let size: CGFloat
+  @Environment(\.agentIslandMascotAnimationsActive) private var animationsActive
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  private var accent: Color {
+    switch state {
+    case .waitingApproval: return .orange
+    case .completed: return .green
+    default: return Color(red: 0, green: 0.79, blue: 0.60)
+    }
+  }
+
+  var body: some View {
+    let moving = state == .working && animationsActive && !reduceMotion
+    TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: !moving)) { context in
+      let progress = moving ? context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.5) / 1.5 : 0
+      ZStack {
+        Circle().fill(Color.black)
+        Circle().strokeBorder(Color.white, lineWidth: size * 0.072)
+        if state != .idle {
+          Circle().trim(from: 0, to: state == .working ? 0.32 : 1)
+            .stroke(accent, style: StrokeStyle(lineWidth: size * 0.09, lineCap: .round))
+            .padding(size * 0.05)
+            .rotationEffect(.degrees(360 * progress - 90))
+        }
+        Path { path in
+          path.move(to: CGPoint(x: size * 0.26, y: size * 0.70))
+          path.addLine(to: CGPoint(x: size * 0.26, y: size * 0.34))
+          path.addLine(to: CGPoint(x: size * 0.50, y: size * 0.47))
+          path.addLine(to: CGPoint(x: size * 0.74, y: size * 0.34))
+          path.addLine(to: CGPoint(x: size * 0.74, y: size * 0.70))
+        }.stroke(Color.white, style: StrokeStyle(lineWidth: size * 0.088, lineJoin: .miter))
+        Circle().fill(accent).frame(width: size * 0.15, height: size * 0.15).offset(y: size * 0.14)
+      }.frame(width: size, height: size)
+    }
+  }
+}
+
 struct AgentIslandMascotView: View {
   let skin: String
   let state: AgentIslandMascotAnimationState
   let size: CGFloat
 
   var body: some View {
-    if let config = AgentIslandMascotCatalog.spriteConfig(for: skin) {
+    if skin == defaultAgentIslandMascotSkin {
+      OpenMoIslandMark(state: state, size: size)
+    } else if let config = AgentIslandMascotCatalog.spriteConfig(for: skin) {
       SpriteMascotView(size: size, state: state, config: config)
     } else {
       PululuMascotView(size: size, state: state)

@@ -1,6 +1,8 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { net } from 'electron';
+import { app, net } from 'electron';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { pinnedOpenMoEngines } from '../openmoEngines.js';
 import type { PiKernelSource } from '../../shared/piKernel.js';
 import { atomicWriteFileSync, readAtomicFileSync } from '../utils/atomicWriteFile.js';
 import { withSecurityBoundaryLock } from '../device-link/crossProcessLock.js';
@@ -44,9 +46,13 @@ async function lookupRelease(source: PiKernelSource, signal: AbortSignal): Promi
       releaseUrl: `https://github.com/earendil-works/pi/releases/tag/v${release.version}` };
   }
   const base = getBaseUrl();
-  const response = await net.fetch(`${base}/manifest-${getPlatformKey()}.json?t=${Date.now()}`, { signal });
-  if (!response.ok) throw new Error('Official Pi release unavailable');
-  const data: unknown = await response.json();
+  const platform = getPlatformKey();
+  let data: unknown = IS_OPENMO_DESKTOP && app.isPackaged && pinnedOpenMoEngines(platform);
+  if (!data) {
+    const response = await net.fetch(`${base}/manifest-${platform}.json?t=${Date.now()}`, { signal });
+    if (!response.ok) throw new Error('Official Pi release unavailable');
+    data = await response.json();
+  }
   try { return parseOfficialPiRelease(data, base); }
   catch (error) { throw piBinaryUpdateError(error, 'asset-validation'); }
 }

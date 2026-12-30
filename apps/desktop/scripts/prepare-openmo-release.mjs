@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { verifyOpenMoSignatures } from './openmo-signing.mjs';
 import { extractFile } from '@electron/asar';
 
 const [version, arch = process.arch] = process.argv.slice(2);
@@ -27,6 +28,7 @@ if (!run('/usr/bin/lipo', ['-archs', path.join(contents, 'MacOS/OpenMo')]).split
 }
 const requirement = '=anchor apple generic and identifier "dev.openmo.desktop" and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists';
 run('/usr/bin/codesign', ['--verify', '--deep', '--strict', '-R', requirement, bundle]);
+verifyOpenMoSignatures(contents);
 run('/usr/bin/xcrun', ['stapler', 'validate', bundle]);
 run('/usr/sbin/spctl', ['--assess', '--type', 'execute', bundle]);
 const dest = path.join(desktop, 'out', 'OpenMo-' + version + '-darwin-' + arch + '.zip');

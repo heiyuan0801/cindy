@@ -1,0 +1,58 @@
+{
+  "darwin-arm64": {
+    "claudeCode": {
+      "version": "2.1.358",
+      "file": "claude-code/2.1.358/darwin-arm64/claude.gz",
+      "sha256": "2d603eda4eff17ebcaaef58d1134032dd0202215c6828fa2fde3528c0aabe2be",
+      "size": 156148313,
+      "binarySha256": "82c0947e258f28cc8531d6d37fb367f06f2731c9bc06368a54038250c34b8d89"
+    },
+    "codex": {
+      "version": "0.174.0",
+      "file": "codex/0.174.0/darwin-arm64/codex.gz",
+      "sha256": "863a671836e21f1786bccbe3b4e8e9b081fd310505fce1008e528ca88c265669",
+      "size": 115970649,
+      "binarySha256": "5a636cfee64f3f39399a37ba9808fdeb737c6d90c5534dfa90deab7b8b9126c7"
+    },
+    "codexPackage": {
+      "version": "0.180.0",
+      "file": "codex-package/0.180.0/darwin-arm64/codex-package.dist.tar.gz",
+      "sha256": "604abc4cb1cca0400c92a295073640c653a7e518750018be8283007232cc0dfe",
+      "size": 177388060
+    },
+    "pi": {
+      "version": "1.12.0",
+      "file": "pi/1.12.0/darwin-arm64/pi.dist.tar.gz",
+      "sha256": "11805556ccd7d9a00887a417d8f89d7a66aee0c20bb1d7112f2107a0c2f0c1d1",
+      "size": 48145492
+    }
+  },
+  "darwin-x64": {
+    "claudeCode": {
+      "version": "2.1.358",
+      "file": "claude-code/2.1.358/darwin-x64/claude.gz",
+      "sha256": "642c27618827854d2583b05addc56dcbf820944caf7ff883ba46e0a007c16883",
+      "size": 156979303,
+      "binarySha256": "eecc86ad5372e942031159798bd6a37d2652a57fc750fabde95469ee72310870"
+    },
+    "codex": {
+      "version": "0.174.0",
+      "file": "codex/0.174.0/darwin-x64/codex.gz",
+      "sha256": "3e1a23a2fda8fda6bc3a2bebf68df7c27d21d1f5e0eac02c78db0e23a44e0ab8",
+      "size": 123251472,
+      "binarySha256": "eb2f2f803a94c7e2299f79c4fbd08c465bba0c09c6ab9e084f88e43cb4e054a8"
+    },
+    "codexPackage": {
+      "version": "0.180.0",
+      "file": "codex-package/0.180.0/darwin-x64/codex-package.dist.tar.gz",
+      "sha256": "27f4034657fef513fa385d57cf07db587e14091a7c5de25489f20bc955ff7bfc",
+      "size": 191487832
+    },
+    "pi": {
+      "version": "1.12.0",
+      "file": "pi/1.12.0/darwin-x64/pi.dist.tar.gz",
+      "sha256": "c7c445b9e6188f64c7bd59d2809f007f17865d8a35f915bc83b9fe05b3417a18",
+      "size": 50537713
+    }
+  }
+}

@@ -1,12 +1,16 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { useCallback, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DiscussionPage, PluginReview, ReviewFeedback, ReviewMessage, ReviewThread } from '@cindy/plugin-protocol';
 import type { PluginReviewTarget } from '../../../shared/pluginMarket';
-import cindyAvatar from '@/assets/bot-presets/cindy.png';
+import openMoMark from '../../../../assets/openmo/mark.svg';
+import legacyAvatar from '@/assets/bot-presets/cindy.png';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { PluginAskCindy, type PluginQuestionDetails } from './PluginAskCindy';
+
+const cindyAvatar = IS_OPENMO_DESKTOP ? openMoMark : legacyAvatar;
 
 const copy = 'settings.ghosts.reviews';
 const maxVisible = 30;
