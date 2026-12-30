@@ -125,6 +125,7 @@ jobs:
           NODE_ENV: production
           NODE_OPTIONS: --max-old-space-size=10240
           CINDY_VITE_CONCURRENCY: '1'
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           pnpm --filter desktop build:remote-bundles
@@ -314,6 +315,7 @@ jobs:
           NODE_ENV: production
           NODE_OPTIONS: --max-old-space-size=10240
           CINDY_VITE_CONCURRENCY: '1'
+          GITHUB_TOKEN: ${{ github.token }}
           WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
         run: |
           $ErrorActionPreference = 'Stop'
@@ -429,6 +431,7 @@ jobs:
           NODE_ENV: production
           NODE_OPTIONS: --max-old-space-size=10240
           CINDY_VITE_CONCURRENCY: '1'
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           pnpm --filter desktop build:remote-bundles
