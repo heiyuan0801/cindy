@@ -38,7 +38,7 @@ export function LocalNetworkPermission() {
           tone="quiet"
           type="button"
           className="max-w-full self-start"
-          data-settings-search-action="Reveals the running Cindy application in Finder"
+          data-settings-search-action="Reveals the running application in Finder"
           title={app.path}
           onClick={app.reveal}
         >

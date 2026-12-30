@@ -1,3 +1,4 @@
+import { OpenMoAuthorizationHost } from '@/components/login/OpenMoAuthorizationHost';
 import { HostConnectionNotice } from '@/components/HostConnectionNotice';
 import { AppPreferenceControl } from './components/AppPreferenceControl';
 import { AppWindowSync } from './components/layout/AppWindowSync';
@@ -535,6 +536,7 @@ export function App() {
                           <LoginHandoffHost>
                             {!isSecondaryWindow() && !isSidebarWindow() && <LoginBrandStage />}
                             {!isSecondaryWindow() && !isSidebarWindow() && <SplashScreen />}
+                            {!isSecondaryWindow() && !isSidebarWindow() && <OpenMoAuthorizationHost />}
                             <EnvCheckGuard>
                               <MakerBootstrap />
                               {!import.meta.env.DEV && !isSecondaryWindow() && !isSidebarWindow() && <CompanionPortraitMigration />}

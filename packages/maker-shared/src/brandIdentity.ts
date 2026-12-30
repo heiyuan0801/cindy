@@ -33,7 +33,36 @@ export interface BrandIdentity {
   readonly legacyDbFilePrefixes: readonly string[];
 }
 
-export const BRAND_IDENTITY: BrandIdentity = Object.freeze({
+declare const __OPENMO_DESKTOP__: boolean;
+
+export const IS_OPENMO_DESKTOP = typeof __OPENMO_DESKTOP__ !== 'undefined' && __OPENMO_DESKTOP__;
+
+const emptyNames = Object.freeze([]);
+const emptyRegionalNames = Object.freeze({ cn: emptyNames, global: emptyNames, dev: emptyNames });
+
+export const OPENMO_DESKTOP_IDENTITY: BrandIdentity = Object.freeze({
+  displayName: 'OpenMo',
+  executableName: 'OpenMo',
+  executableNameByRegion: Object.freeze({ cn: 'OpenMo', global: 'OpenMo', dev: 'OpenMoDev' }),
+  appIdByRegion: Object.freeze({
+    cn: 'dev.openmo.desktop.cn',
+    global: 'dev.openmo.desktop',
+    dev: 'dev.openmo.desktop.dev',
+  }),
+  primaryScheme: 'openmo',
+  legacySchemes: emptyNames,
+  userDataDirName: 'OpenMo',
+  userDataDirNameByRegion: Object.freeze({ cn: 'OpenMoCN', global: 'OpenMo', dev: 'OpenMoDev' }),
+  legacyUserDataDirNames: emptyNames,
+  legacyUserDataDirNamesByRegion: emptyRegionalNames,
+  legacyDialogueUserDataDirNamesByRegion: emptyRegionalNames,
+  cdnPrefix: 'cindy',
+  updaterName: 'cindy-updater',
+  dbFilePrefix: 'cindy',
+  legacyDbFilePrefixes: emptyNames,
+});
+
+export const BRAND_IDENTITY: BrandIdentity = IS_OPENMO_DESKTOP ? OPENMO_DESKTOP_IDENTITY : Object.freeze({
   displayName: BRAND_NAME,
   executableName: 'Cindy',
   executableNameByRegion: Object.freeze({

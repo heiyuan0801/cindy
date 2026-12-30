@@ -745,12 +745,14 @@ export function LoginConsentRow({
   statement,
   onOpenTerms,
   onOpenPrivacy,
+  top = CONSENT_ROW.y,
 }: {
   checked: boolean;
   onToggle: () => void;
   statement: string;
   onOpenTerms: () => void;
   onOpenPrivacy: () => void;
+  top?: number;
 }) {
   const { hitSize, ringSize, ringRadius, ringStroke } = CONSENT_ROW.radio;
   return (
@@ -759,7 +761,7 @@ export function LoginConsentRow({
       className="absolute left-0 flex select-none items-center justify-center"
       onClick={onToggle}
       style={{
-        top: CONSENT_ROW.y,
+        top,
         width: CONSENT_ROW.width,
         height: CONSENT_ROW.height,
         gap: CONSENT_ROW.gap,

@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { CURRENT_CINDY_REGION } from './brandRegion';
 
 export interface LegalLinks {
@@ -18,6 +19,11 @@ const GLOBAL_LEGAL_LINKS: LegalLinks = {
   giftCardTerms: 'https://cindy.app/gift-card-terms',
 };
 
-export const LEGAL_LINKS: LegalLinks =
-  CURRENT_CINDY_REGION === 'global' ? GLOBAL_LEGAL_LINKS : CN_LEGAL_LINKS;
+const upstream = CURRENT_CINDY_REGION === 'global' ? GLOBAL_LEGAL_LINKS : CN_LEGAL_LINKS;
+
+export const LEGAL_LINKS: LegalLinks = IS_OPENMO_DESKTOP ? {
+  ...upstream,
+  termsOfService: 'https://openmo.dev/terms',
+  privacyPolicy: 'https://openmo.dev/privacy',
+} : upstream;
 

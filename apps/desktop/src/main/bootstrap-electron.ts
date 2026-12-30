@@ -477,7 +477,7 @@ import {
   stageLocalFileToCache,
 } from './file-browser/remote-file-cache';
 import { sweepLegacyDialogueWorkingDirs } from './localDb/dialogueWorkdirSelfHeal';
-import { BRAND_IDENTITY, legacyDialogueUserDataDirNames } from '@cindy/maker-shared/brand-identity';
+import { BRAND_IDENTITY, IS_OPENMO_DESKTOP, legacyDialogueUserDataDirNames } from '@cindy/maker-shared/brand-identity';
 import * as videoCacheStore from './videoCacheStore';
 import { registerImageProtocolHandler } from './imageProtocol';
 import { registerVideoProtocolHandler } from './videoProtocol';
@@ -1770,6 +1770,9 @@ import { registerImChatSettingsIpc } from './im/shared/chatSettingsIpc.js';
 import { registerImExistingTasksIpc } from './im/shared/existingTasksIpc.js';
 import { wireFeishuGroupProjectPorts } from './im/feishu/groupProjectPortsWiring.js';
 import { isGhostInstanceId } from '../shared/pluginIdentity.js';
+import { openMoAccountWindow } from './openmoAccount.desktop.js';
+import { desktopAuthorization } from './openmoSession.desktop.js';
+import { isOpenMoAccountAction, isOpenMoBrowserAction } from '../shared/openmoAccount.js';
 import { requireObject, requireString, throwIpcError } from './utils/ipcValidate.js';
 import { pickNativeAtResource } from './nativeAtResourcePicker.js';
 import {
@@ -5831,7 +5834,7 @@ const linuxTray = createLinuxTrayController<Menu>({
   createTray: () => {
     const iconPath = app.isPackaged
       ? path.join(process.resourcesPath, 'icon.png')
-      : path.join(__dirname, '../../resources/icon.png');
+      : path.join(__dirname, '../../assets/openmo/icon.png');
     const icon = nativeImage.createFromPath(iconPath);
     if (icon.isEmpty()) throw new Error(`tray icon is empty: ${iconPath}`);
     return new Tray(icon);
@@ -5859,7 +5862,7 @@ function ensureWindowsTray(): boolean {
   try {
     const iconPath = app.isPackaged
       ? path.join(process.resourcesPath, 'icon.png')
-      : path.join(__dirname, '../../resources/icon.png');
+      : path.join(__dirname, '../../assets/openmo/icon.png');
     const icon = nativeImage.createFromPath(iconPath);
     if (icon.isEmpty()) throw new Error(`tray icon is empty: ${iconPath}`);
     tray = new Tray(icon.resize({ width: 16, height: 16 }));
@@ -6402,7 +6405,7 @@ const startupGate = runSingleInstanceStartupGate({
     if (startupUrlForLock) redactConsumedDeepLinkInArgv(process.argv, startupUrlForLock);
     markDesktopDevStartupFailed(
       'SINGLE_INSTANCE_OWNED',
-      'Another Cindy instance already owns this single-instance lock scope.',
+      'Another OpenMo instance already owns this single-instance lock scope.',
       { userDataDir: realUserDataDirForLock, lockScopeDir: lockScopeDirForLock },
     );
     app.quit();
@@ -6556,7 +6559,7 @@ const createWindow = (initialRoute?: '/cc-agent') => {
     title: BRAND_NAME,
     icon: app.isPackaged
       ? path.join(process.resourcesPath, 'icon.png')
-      : path.join(__dirname, '../../resources/icon.png'),
+      : path.join(__dirname, '../../assets/openmo/icon.png'),
     autoHideMenuBar: true,
     show: false,
     backgroundColor: bgColor,
@@ -7497,6 +7500,18 @@ const registerIpcHandlers = () => {
 
   ipcMain.on('get-os-release', (event) => {
     event.returnValue = os.release();
+  });
+
+  const authorizeOpenMo = desktopAuthorization(focusMainWindow);
+  ipcMain.handle('openmo-account:window', async (event, input: unknown) => {
+    const mainWindow = mainWindowRef;
+    if (!IS_OPENMO_DESKTOP || !isTrustedTopLevelCindyRendererEvent(event) ||
+        !mainWindow || mainWindow.isDestroyed() || mainWindow.webContents !== event.sender) {
+      throwIpcError('PERMISSION_DENIED', 'OpenMo account window requires the main window');
+    }
+    if (isOpenMoBrowserAction(input)) return authorizeOpenMo(input);
+    if (!isOpenMoAccountAction(input)) throwIpcError('INVALID_PARAMS', 'Unknown account action');
+    return openMoAccountWindow(mainWindow, input);
   });
 
   ipcMain.handle('app:get-arm64-translation', (event) =>
@@ -10760,7 +10775,7 @@ const registerIpcHandlers = () => {
       assertFocusedSender: (senderEvent) => {
         const win = BrowserWindow.fromWebContents(senderEvent.sender);
         if (!isFocusedAppContentWindow(win)) {
-          throwIpcError('PERMISSION_DENIED', '此操作只能在 Cindy 主窗口聚焦时发起');
+          throwIpcError('PERMISSION_DENIED', '此操作只能在 OpenMo 主窗口聚焦时发起');
         }
       },
       write: (text) =>
@@ -11854,7 +11869,7 @@ async function initializeReadyDesktop(): Promise<void> {
     });
   }
 
-  if (app.isPackaged && process.platform === 'darwin' && !app.isInApplicationsFolder()) {
+  if (!IS_OPENMO_DESKTOP && app.isPackaged && process.platform === 'darwin' && !app.isInApplicationsFolder()) {
     const chosen = dialog.showMessageBoxSync({
       type: 'info',
       title: t('update.moveToApplications.title'),

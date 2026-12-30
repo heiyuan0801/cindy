@@ -1,3 +1,4 @@
+import { BRAND_IDENTITY } from '@cindy/maker-shared/brand-identity';
 import { realpathSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 
@@ -59,7 +60,37 @@ function defaultCanonicalizePath(p: string): string {
 
 const ISOLATION_NAME_RE = /^[A-Za-z0-9_-]{1,32}$/;
 
-export const OFFICIAL_USER_DATA_DIR_NAMES = ['Cindy', 'CindyGlobal', 'CindyDev'] as const;
+const UPSTREAM_PROFILE_NAMES = ['Cindy', 'CindyGlobal', 'CindyDev', 'xdt-maker'] as const;
+export const OFFICIAL_USER_DATA_DIR_NAMES = [...new Set([
+  ...Object.values(BRAND_IDENTITY.userDataDirNameByRegion),
+  ...UPSTREAM_PROFILE_NAMES,
+])];
+
+function usesUpstreamProfile(dir: string, appDataDir: string): boolean {
+  const target = defaultCanonicalizePath(dir);
+  for (const name of UPSTREAM_PROFILE_NAMES) {
+    const profile = defaultCanonicalizePath(join(appDataDir, name));
+    if (target === profile || target.startsWith(profile + sep) || target.startsWith(profile + '-dev2')) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function assertIndependentDesktopProfile(dir: string, appDataDir: string): void {
+  if (usesUpstreamProfile(dir, appDataDir)) {
+    throw new Error('OpenMo cannot use a Cindy data directory. Choose a separate profile.');
+  }
+}
+
+export function isolateDesktopEnvironment(env: NodeJS.ProcessEnv, appDataDir: string): void {
+  delete env.XDT_CODEX_API_KEY;
+  delete env.CINDY_INPUT_HANDOFF_ROUTE;
+  for (const key of ['CODEX_HOME', 'CLAUDE_CONFIG_DIR', 'XDT_BROWSER_RUNTIME_DIR', 'XDT_CC_DEBUG_FILE']) {
+    const dir = env[key];
+    if (dir && usesUpstreamProfile(dir, appDataDir)) delete env[key];
+  }
+}
 
 export interface DevCliFlagsInput {
   argv: readonly string[];

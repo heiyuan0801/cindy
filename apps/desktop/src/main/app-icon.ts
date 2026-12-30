@@ -8,7 +8,7 @@ import { resolveAppThemeIsDark } from './resolved-app-theme.js';
 
 function dockIconPath(icon: AppearanceSettings['appIcon'], dark: boolean): string {
   const artwork = appIconArtwork(icon, dark);
-  return artwork ? `app-icons/${artwork}.png` : 'icon-dock.png';
+  return artwork ? `app-icons/${artwork}.png` : 'icon.png';
 }
 
 let appliedIconPath: string | null = null;
@@ -23,7 +23,7 @@ export function applyDockIcon(
   const relativePath = dockIconPath(settings.appIcon, dark);
   const iconPath = app.isPackaged
     ? path.join(process.resourcesPath, relativePath)
-    : path.join(__dirname, '../../resources', relativePath);
+    : path.join(__dirname, settings.appIcon === 'default' ? '../../assets/openmo' : '../../resources', relativePath);
   if (iconPath === appliedIconPath) return;
   try {
     app.dock.setIcon(iconPath);

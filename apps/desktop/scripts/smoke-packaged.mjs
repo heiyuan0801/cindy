@@ -11,7 +11,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DESKTOP_ROOT = path.resolve(__dirname, '..');
 
-const PACKAGED_APP_NAME = 'Cindy';
+const PACKAGED_APP_NAME = 'OpenMo';
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -108,7 +108,7 @@ const child = spawn(
     `--smoke-user=${SMOKE_USER}`,
     ...(pluginStorage ? ['--smoke-plugin-storage'] : []),
     ...(nativeAbiOut ? ['--smoke-native-abi'] : []),
-    ...(nativeAbiOut && platform === 'darwin' ? ['--use-mock-keychain'] : []),
+    ...(platform === 'darwin' ? ['--use-mock-keychain'] : []),
     `--user-data-dir=${tmpUserData}`,
   ],
   {

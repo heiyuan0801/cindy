@@ -1,3 +1,4 @@
+import { hasOpenMoAccountWindow } from '@/hooks/useOpenMoAccount';
 import { createHashRouter, Navigate } from 'react-router-dom';
 
 import { MainLayout } from '@/components/layout/MainLayout';
@@ -52,7 +53,9 @@ export const router = createHashRouter([
     children: [
       {
         path: 'add-account',
-        lazy: () => import('@/components/login/AddAccountLoginPage').then(({ AddAccountLoginPage }) => ({ Component: AddAccountLoginPage })),
+        lazy: () => hasOpenMoAccountWindow()
+          ? Promise.resolve({ Component: () => <Navigate to="/settings" replace /> })
+          : import('@/components/login/AddAccountLoginPage').then(({ AddAccountLoginPage }) => ({ Component: AddAccountLoginPage })),
         HydrateFallback: EmptyRouteFallback,
       },
       {

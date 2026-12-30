@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { configureCodexCatalogBinary } from '../../agent-binaries/codexCatalogVersion.js';
 import { describe, it, expect, vi } from 'vitest';
+import { withOpenMoPresets } from '../../../shared/openmo';
 import codexPackage from '../../../../../../tools/codex-package/latest.json';
 import { BUNDLED_CATALOG } from '@cindy/model-providers';
 import * as appSessionState from '../../appSessionState.js';
@@ -26,6 +27,32 @@ function spec(over: Partial<ProviderModelsFetchSpec> = {}): ProviderModelsFetchS
 function fakeResponse(status: number, body: string): Response {
   return new Response(body, { status, headers: { 'content-type': 'application/json' } });
 }
+
+describe('OpenMo discovery', () => {
+  for (const preset of withOpenMoPresets()) {
+    for (const agent of ['codex', 'claude-code', 'pi'] as const) {
+      const rt = preset.runtimes[agent];
+      if (!rt) continue;
+      it(`loads the key-scoped model list for ${preset.id} on ${agent}`, async () => {
+        const request = spec({
+          agent, baseUrl: rt.baseUrl, wireProtocol: rt.wireProtocol, modelsUrl: rt.modelsUrl,
+          authMethod: 'apiKey', apiKey: 'fixture-key', redirect: 'error',
+        });
+        const { url, init } = buildModelsFetchRequest(request);
+        expect(url).toBe('https://openmo.dev/v1/models');
+        expect(init.method).toBe('GET');
+        expect(new Headers(init.headers).get('authorization')).toBe('Bearer fixture-key');
+        expect(init.redirect).toBe('error');
+        const models = await fetchProviderModels(request, async () =>
+          fakeResponse(200, JSON.stringify({ object: 'list', data: [{ id: 'permitted', object: 'model' }] })));
+        expect(models.models?.map(m => m.id)).toEqual(['permitted']);
+        const error = await fetchProviderModels(request, async () => fakeResponse(401, '{"error":"api_key_invalid"}'));
+        expect(error.ok).toBe(false);
+        expect(JSON.stringify(error)).not.toContain('fixture-key');
+      });
+    }
+  }
+});
 
 describe('implicit Codex model manifests', () => {
   it.each([undefined, 'https://relay.example/team/v1/models?client_version=0.147.0'])(

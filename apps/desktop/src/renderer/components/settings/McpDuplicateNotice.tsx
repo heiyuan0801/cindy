@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -62,7 +63,7 @@ export function McpDuplicateNotice() {
               <h4 className="break-words font-medium">{title}</h4>
               <p className={`${SETTINGS_HINT} mt-1 break-all`}>{pair.origin} · {t(`settings.mcp.duplicates.${group.some(item => item.reason === 'similar') ? 'similar' : 'endpoint'}`)}</p>
             </div>
-            {([['cindy', 'Cindy', cindy], ['claude', 'Claude Code', claude]] as const).map(([source, label, connections]) => (
+            {([['cindy', BRAND_NAME, cindy], ['claude', 'Claude Code', claude]] as const).map(([source, label, connections]) => (
               <SettingsBlock key={source} className={ROW_CLASS}>
                 <div className="min-w-0 flex-1 basis-40">
                   <p className={SETTINGS_HINT}>{label}</p>

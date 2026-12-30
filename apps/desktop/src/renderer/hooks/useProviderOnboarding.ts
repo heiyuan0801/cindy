@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useProviders } from '@/hooks/useProviders';
 import { subscribeProvidersSnapshot } from '@/lib/providersSnapshotStore';
 import { CURRENT_CINDY_REGION } from '../../shared/brandRegion';
+import { OPENMO_PRESET_ID, withOpenMoPresets } from '../../shared/openmo';
 import type { LocalCliDetection } from '../../shared/localCliDetect';
 import {
   dismissProviderOnboarding,
@@ -14,6 +15,9 @@ import {
   resetProviderOnboardingDismissal,
   subscribeProviderOnboardingDismissal,
 } from '@/state/providerOnboardingDismissal';
+
+const openMoPresets = withOpenMoPresets();
+const openMoIds = new Set(openMoPresets.map(preset => preset.id));
 
 const unsubscribeAutoReset = subscribeProvidersSnapshot((snapshot) => {
   if (snapshot?.providers.some((p) => p.connected)) resetProviderOnboardingDismissal();
@@ -23,7 +27,7 @@ if (import.meta.hot) {
 }
 
 export type ProviderOnboardingRow =
-  { kind: 'builtin'; provider: ProviderView } | { kind: 'preset'; preset: ProviderPreset };
+  { kind: 'builtin'; provider: ProviderView } | { kind: 'preset'; preset: ProviderPreset; recommended?: boolean };
 
 export interface DetectedProviderRow {
   provider: ProviderView;
@@ -35,6 +39,7 @@ export interface UseProviderOnboardingReturn {
   loading: boolean;
   authMode: 'signed-out' | 'local' | 'cloud';
   xdProvider: ProviderView | undefined;
+  recommendedRow: ProviderOnboardingRow | undefined;
   detectedRows: DetectedProviderRow[];
   primaryRows: ProviderOnboardingRow[];
   moreRows: ProviderOnboardingRow[];
@@ -83,10 +88,10 @@ export function useProviderOnboarding(
     void window.electronAPI.maker
       .listProviderPresets()
       .then((r) => {
-        if (!cancelled) setRawPresets(r.presets);
+        if (!cancelled) setRawPresets(r.presets.length ? r.presets : openMoPresets);
       })
       .catch(() => {
-        if (!cancelled) setRawPresets([]);
+        if (!cancelled) setRawPresets(openMoPresets);
       });
     return () => {
       cancelled = true;
@@ -121,8 +126,21 @@ export function useProviderOnboarding(
       .filter((r): r is DetectedProviderRow => !!r.provider && !r.provider.connected);
   }, [detections, providers]);
 
+  const recommendedRow = useMemo<ProviderOnboardingRow | undefined>(() => {
+    if (!wantPresets) return undefined;
+    const preset = (rawPresets ?? openMoPresets).find((item) => item.id === OPENMO_PRESET_ID);
+    if (!preset || providers.some(provider => provider.connected && (
+      openMoIds.has(provider.id) ||
+      Object.values(provider.routing ?? {}).some(route => route?.catalogPresetId && openMoIds.has(route.catalogPresetId))
+    ))) return undefined;
+    return { kind: 'preset', preset, recommended: true };
+  }, [wantPresets, rawPresets, providers]);
+
   const presets = useMemo(
-    () => (rawPresets ? sortPresetsForRegion(rawPresets, CURRENT_CINDY_REGION) : []),
+    () => sortPresetsForRegion(
+      rawPresets?.filter(preset => preset.id !== OPENMO_PRESET_ID) ?? [],
+      CURRENT_CINDY_REGION,
+    ),
     [rawPresets],
   );
 
@@ -164,6 +182,7 @@ export function useProviderOnboarding(
     loading,
     authMode: mode,
     xdProvider,
+    recommendedRow,
     detectedRows,
     primaryRows,
     moreRows,

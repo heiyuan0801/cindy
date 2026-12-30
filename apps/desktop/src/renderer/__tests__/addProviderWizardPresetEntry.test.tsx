@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { withOpenMoPresets } from '../../shared/openmo';
 import { modelsAfterProviderEndpointEdit } from '../lib/customProviderEndpointEdit';
 import { isAgentSelectableModel, mergeDiscoveredRuntimeModels, buildUserProvider, BUNDLED_CATALOG, loadCatalogWithSource, parseCatalog, parseModelRegistry, parseModelsListResponse, modelProtocolComparison, unifiedModelEntries, type AgentKind, type CustomProviderConfig, type ProviderView } from '@cindy/model-providers';
 
@@ -2153,6 +2154,38 @@ it('keeps legacy curated recommendations selected and newly discovered models un
   await waitFor(() => expect(createCustomProvider).toHaveBeenCalledOnce());
   const models = vi.mocked(createCustomProvider).mock.calls[0][0].runtimes.pi!.models;
   expect(models.filter(model => model.defaultEnabled !== false).map(model => model.id)).toEqual(['recommended']);
+});
+
+it.each([
+  ['openmo', 'OpenMo', 'https://openmo.dev/v1', 'openai-responses', ['codex', 'claude-code', 'pi']],
+  ['openmo-anthropic', 'OpenMo · Claude', 'https://openmo.dev', 'anthropic-messages', ['claude-code', 'pi']],
+] as const)('connects %s using only a key and the group model list', async (id, name, baseUrl, wireProtocol, agents) => {
+  const presets = withOpenMoPresets([{ id, name: 'External', runtimes: {} }, ...BUNDLED_CATALOG.presets!]);
+  expect(presets.filter(p => p.id === id)).toHaveLength(1);
+  expect(presets.some(p => p.id === 'sub2api')).toBe(true);
+  window.electronAPI.maker.listProviderPresets = vi.fn(async () => ({ presets }));
+  const models = parseModelsListResponse({ object: 'list', data: [{ id: 'group-model', object: 'model' }] })!;
+  window.electronAPI.maker.fetchProviderModels = vi.fn(async () => ({ ok: true, models }));
+  vi.mocked(createCustomProvider).mockResolvedValue({ ok: true });
+  renderWizard(id);
+  await screen.findByDisplayValue(name);
+  expect(screen.getByRole('link', { name: 'settings.providers.wizard.setupLink.apiKey' }).getAttribute('href')).toBe('https://openmo.dev/keys');
+  expect(screen.getByRole('link', { name: 'openmo.usage' }).getAttribute('href')).toBe('https://openmo.dev/key-usage');
+  const input = screen.getByPlaceholderText('sk-…');
+  expect(input.getAttribute('type')).toBe('password');
+  fireEvent.change(input, { target: { value: 'fixture-key' } });
+  fireEvent.click(screen.getByText('settings.providers.wizard.next'));
+  fireEvent.click(await screen.findByText('group-model'));
+  fireEvent.click(screen.getByText('settings.providers.wizard.finish'));
+  await waitFor(() => expect(createCustomProvider).toHaveBeenCalledOnce());
+  const config = vi.mocked(createCustomProvider).mock.calls[0][0];
+  expect(window.electronAPI.maker.fetchProviderModels).toHaveBeenCalledTimes(agents.length);
+  for (const agent of agents) {
+    expect(window.electronAPI.maker.fetchProviderModels).toHaveBeenCalledWith(expect.objectContaining({
+      agent, baseUrl, wireProtocol, modelsUrl: 'https://openmo.dev/v1/models', redirect: 'error', apiKey: 'fixture-key',
+    }));
+    expect(config.runtimes[agent]).toMatchObject({ baseUrl, wireProtocol, models: [{ id: 'group-model' }] });
+  }
 });
 
 it('sets up Sub2API from one site address and retains discovered capabilities in all engines', async () => {

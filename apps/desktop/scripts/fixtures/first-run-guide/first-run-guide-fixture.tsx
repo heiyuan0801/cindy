@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
 import { ctx, forbid, mountPage } from '../../ui-page/harness';
+import { withOpenMoPresets } from '../../../src/shared/openmo';
 import { FirstRunGuideSection } from '../../../src/renderer/components/settings/FirstRunGuideSection';
 import { Button } from '../../../src/renderer/components/ui/button';
 import { FirstRunGuide } from '../../../src/renderer/features/first-run-guide/FirstRunGuide';
@@ -12,6 +13,7 @@ import {
 
 const data = ctx.data as {
   surface?: 'settings';
+  local?: boolean;
   context?: FirstRunGuideContext;
   parked?: boolean;
   connected?: boolean;
@@ -44,6 +46,7 @@ const candidates = (data.tasks ?? []).flatMap((group, groupIndex) =>
   })),
 );
 
+(window as unknown as { __guideLocal: boolean }).__guideLocal = data.local === true;
 (window as unknown as { __guideProviders: unknown[] }).__guideProviders = [
   { id: 'xd', name: 'Cindy AI', connected: data.connected === true, source: 'builtin', auth: { method: 'gateway' } },
   { id: 'anthropic', name: 'Anthropic', connected: false, source: 'builtin', auth: { method: 'oauth' } },
@@ -135,7 +138,7 @@ mountPage({
       },
     },
     maker: {
-      listProviderPresets: async () => ({ presets: [] }),
+      listProviderPresets: async () => ({ presets: withOpenMoPresets() }),
       scanLocalCli: async () => ({
         detections: [{ cli: 'claude-cli', providerId: 'anthropic', installed: true, loggedIn: true, sharedWithCindy: false }],
       }),

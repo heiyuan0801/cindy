@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { z } from 'zod';
 import { registerRuntimeSettingsSection } from '../app-settings/runtime.js';
 import type { AppSettingsSection } from '../app-settings/service.js';
@@ -17,7 +18,7 @@ const SECTIONS: Partial<Record<HostSettingsDomain, Entry>> = {
   terminal: { title: '默认终端 shell', description: '以后的终端连接使用的默认 shell。' },
   lsp: { title: '代码智能（LSP）', description: '代码智能（LSP）开关。' },
   linuxWindow: { title: '应用行为', description: '关闭主窗口时的行为。' },
-  shortcuts: { title: '键盘快捷键', description: '这台 Cindy 桌面上的键盘快捷键绑定。' },
+  shortcuts: { title: '键盘快捷键', description: `这台 ${BRAND_NAME} 桌面上的键盘快捷键绑定。` },
   builtinTools: { title: '内置工具', description: '内置工具开关：飞书机器人、微信、Slack、SSH、文档工坊、协同模式等。' },
   browserTools: { title: '自动操作浏览器', description: '是否允许 Agent 自动操作浏览器。' },
   browserBackend: { title: '浏览器自动化目标', description: '浏览器自动化使用的目标。' },

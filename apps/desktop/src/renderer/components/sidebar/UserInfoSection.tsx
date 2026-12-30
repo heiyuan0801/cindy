@@ -1,3 +1,4 @@
+import { hasOpenMoAccountWindow, openMoBalance, runOpenMoAccount, useOpenMoAccount } from '@/hooks/useOpenMoAccount';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -117,7 +118,9 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
   const showBetaLabel = !betaChannelState.loading && betaChannelState.enableBeta;
 
   const isLocal = mode === 'local';
-  const displayName = user?.name ?? (isLocal ? t('settings.userProfile.local.name') : '');
+  const website = useOpenMoAccount();
+  const profile = isLocal ? website.profile : null;
+  const displayName = user?.name ?? profile?.name ?? (isLocal ? t('settings.userProfile.local.name') : '');
   const moreLabel = t('sidebar.user.moreLabel', { name: displayName });
   const avatarUrl = user?.avatar ?? null;
   useEffect(() => {
@@ -136,7 +139,7 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
   if (!user && !isLocal) return null;
 
   const initial = displayName.charAt(0).toUpperCase();
-  const showNotSignedInGlyph = !user && isLocal;
+  const showNotSignedInGlyph = !profile && !user && isLocal;
   const appDisplayVersion = window.electronAPI.appDisplayVersion;
   const appDisplayVersionDetail = window.electronAPI.appDisplayVersionDetail;
   const appRegionLabel = !shouldLabelRegion(CURRENT_CINDY_REGION)
@@ -150,7 +153,9 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
   const appVersionLabelDetail = appRegionLabel
     ? `${appRegionLabel} · ${appDisplayVersionDetail}`
     : appDisplayVersionDetail;
-  const visibleVersionLabel = appVersionLabel;
+  const visibleVersionLabel = profile
+    ? ['OpenMo', openMoBalance(profile, document.documentElement.lang || 'en')].filter(Boolean).join(' · ')
+    : appVersionLabel;
   const visibleVersionLabelDetail = appVersionLabelDetail;
   const remoteAvailable = mode === 'cloud';
 
@@ -159,6 +164,11 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
   };
 
   const openAddAccount = async () => {
+    if (hasOpenMoAccountWindow() && isLocal) {
+      const result = await runOpenMoAccount(profile ? 'dashboard' : 'login');
+      if (result === 'unavailable') toast.error(t('login.errors.AUTH_REQUEST_FAILED'));
+      return;
+    }
     if (addingAccount) return;
     setAddingAccount(true);
     try {
@@ -315,7 +325,7 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
         ) : null}
         {mode === 'local' ? (
           <DropdownMenuItem
-            disabled={addingAccount}
+            disabled={addingAccount || website.busy}
             onSelect={() => void openAddAccount()}
             className="gap-2.5"
           >
@@ -324,7 +334,7 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
             ) : (
               <UserPlus className="h-4 w-4" aria-hidden="true" />
             )}
-            {addingAccount ? t('sidebar.accountSwitcher.adding') : t('login.signIn')}
+            {profile ? t('openmo.usage') : addingAccount ? t('sidebar.accountSwitcher.adding') : t(hasOpenMoAccountWindow() ? 'login.openmo.cloud' : 'login.signIn')}
           </DropdownMenuItem>
         ) : null}
         {mode === 'cloud' ? (
@@ -353,6 +363,16 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
             </span>
           </DropdownMenuItem>
         ) : null}
+        {profile && (
+          <>
+            <DropdownMenuItem disabled={website.busy} onSelect={() => void runOpenMoAccount('keys')}>
+              {t('settings.providers.wizard.setupLink.apiKey')}
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={website.busy} onSelect={() => void runOpenMoAccount('logout')}>
+              {t('settings.logout.button')}
+            </DropdownMenuItem>
+          </>
+        )}
         <DropdownMenuItem onSelect={openSettings} className="gap-2.5">
           <Settings className="h-4 w-4" aria-hidden="true" />
           {t('sidebar.user.menuSettings')}
@@ -371,7 +391,7 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
     navigate('/settings?tab=remote-control&section=devices');
   };
 
-  const mobileDownloadEntry = (
+  const mobileDownloadEntry = hasOpenMoAccountWindow() ? null : (
     <Tip text={t('sidebar.user.downloadMobile')} side="right">
       <button
         ref={mobileDownloadButtonRef}

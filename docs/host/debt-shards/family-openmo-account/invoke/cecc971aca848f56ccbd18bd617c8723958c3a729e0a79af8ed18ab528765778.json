@@ -1,0 +1,6 @@
+{
+  "kind": "invoke",
+  "channel": "openmo-account:window",
+  "row": "| `openmo-account:window` | invoke | B（OpenMo 官网账号窗口和独立浏览器会话，仅桌面主窗口可操作） | 两次快照都未注册（按需注册或未走到） | 0 | `bootstrap-electron.ts` |",
+  "retiredDebt": false
+}

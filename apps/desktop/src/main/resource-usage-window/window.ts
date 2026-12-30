@@ -38,7 +38,7 @@ export function createResourceUsageWindow(parent?: BrowserWindow, surface?: {
     title: surface?.title ?? t('titleBar.menuItems.resourceUsage'),
     icon: app.isPackaged
       ? path.join(process.resourcesPath, 'icon.png')
-      : path.join(__dirname, '../../resources/icon.png'),
+      : path.join(__dirname, '../../assets/openmo/icon.png'),
     autoHideMenuBar: true,
     show: false,
     backgroundColor: surface?.transparent ? '#00000000' : bgColor,

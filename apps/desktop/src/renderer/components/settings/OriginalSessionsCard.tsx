@@ -149,7 +149,7 @@ function EngineSessions({ engine, cwd, onOpenTask }: {
               {session.taskId ? (
                 <Button
                   variant="secondary" size="sm" type="button"
-                  data-settings-search-action="Go to the Cindy task already linked to this session"
+                  data-settings-search-action="Go to the task already linked to this session"
                   onClick={() => onOpenTask(session.taskId!)}
                 >
                   {t('settings.sessionImport.original.openTask')}
@@ -157,7 +157,7 @@ function EngineSessions({ engine, cwd, onOpenTask }: {
               ) : list.canContinue && (
                 <Button
                   variant="secondary" size="sm" type="button"
-                  data-settings-search-action="Open this plugin engine session in Cindy after confirming that replies are written back to it"
+                  data-settings-search-action="Open this plugin engine session in this app after confirming that replies are written back to it"
                   disabled={opening}
                   onClick={() => setConfirming(session)}
                 >

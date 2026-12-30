@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { createHash } from 'node:crypto';
 import { getHostWorkspaceProviderSourceStore, commitHostWorkspaceProviderSources, type WorkspaceProviderSourceEntry } from '../hook-control/workspaceProviderSourceStore.js';
 import { SHARED_PREFS_CHANNEL } from '../hook-control/workspacePrefsStore.js';
@@ -27,7 +28,7 @@ export const nativeWorkspaceProviderSettings = {
     const historical = raw.value.entries.filter(shared).filter(row => !targets.some(target => idFor(target) === idFor(row)));
     const catalog = await readSettingsModelCatalog(); catalog.assertCurrent();
     return { ...state, choices: {
-      entries: [...targets.map(row => ({ value: { workspaceId: idFor(row) }, label: row.label })), ...historical.map(row => ({ value: { workspaceId: idFor(row) }, label: row.workspace === HOOK_CHAT_WORKSPACE_ALIAS ? 'Cindy' : row.workspace }))],
+      entries: [...targets.map(row => ({ value: { workspaceId: idFor(row) }, label: row.label })), ...historical.map(row => ({ value: { workspaceId: idFor(row) }, label: row.workspace === HOOK_CHAT_WORKSPACE_ALIAS ? BRAND_NAME : row.workspace }))],
       providers: catalog.providers.filter(provider => provider.connected && !provider.suspended && !provider.modelDiscoveryFailure && provider.id.length <= 128).map(provider => ({ value: provider.id, label: provider.name })),
     } };
   },

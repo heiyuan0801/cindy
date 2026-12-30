@@ -57,6 +57,7 @@ const connectionBrandCatalog = {
   'open-design': ['mark-open-design', 'Open Design'],
   'command-code': ['mark-command-code', 'Command Code'],
   tokenrhythm: ['mark-tokenrhythm', 'TokenRhythm'],
+  openmo: ['mark-openmo', 'OpenMo'],
   sub2api: ['mark-sub2api', 'Sub2API'],
   openhubs: ['mark-openhubs', 'OpenHubs'],
   agnes: ['mark-agnes', 'Agnes AI'],
@@ -97,6 +98,7 @@ export function isProviderConnectionIcon(value: unknown): value is ProviderConne
 }
 
 export const PROVIDER_LOGO_PATHS = {
+  openmo: 'M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24Zm0 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20ZM5.3 6.2 12 10l6.7-3.8V17h-2V9.7L12 12.4 7.3 9.7V17h-2ZM12 13.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Z',
   personal: 'M12 2a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM3 22v-2a9 7 0 0 1 18 0v2z',
   work: 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2h4a2 2 0 0 1 2 2v4H2V8a2 2 0 0 1 2-2zm2 0h4V4h-4zM2 14h9v2h2v-2h9v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z',
   'command-code': 'M16.4675 4.6027C14.8882 4.6027 13.6036 5.8874 13.6036 7.4666V8.694H10.3305V7.4666C10.3305 5.8874 9.0459 4.6027 7.4666 4.6027C5.8874 4.6027 4.6027 5.8874 4.6027 7.4666C4.6027 9.0459 5.8874 10.3305 7.4666 10.3305H8.694V13.6036H7.4666C5.8874 13.6036 4.6027 14.8882 4.6027 16.4675C4.6027 18.0467 5.8874 19.3313 7.4666 19.3313C9.0459 19.3313 10.3305 18.0467 10.3305 16.4675V15.2401H13.6036V16.4675C13.6036 18.0467 14.8882 19.3313 16.4675 19.3313C18.0467 19.3313 19.3313 18.0467 19.3313 16.4675C19.3313 14.8882 18.0467 13.6036 16.4675 13.6036H15.2401V10.3305H16.4675C18.0467 10.3305 19.3313 9.0459 19.3313 7.4666C19.3313 5.8874 18.0467 4.6027 16.4675 4.6027ZM15.2401 8.694V7.4666C15.2401 6.7875 15.7883 6.2392 16.4675 6.2392C17.1467 6.2392 17.6948 6.7875 17.6948 7.4666C17.6948 8.1458 17.1467 8.694 16.4675 8.694H15.2401ZM7.4666 8.694C6.7875 8.694 6.2392 8.1458 6.2392 7.4666C6.2392 6.7875 6.7875 6.2392 7.4666 6.2392C8.1458 6.2392 8.694 6.7875 8.694 7.4666V8.694H7.4666ZM10.3305 13.6036V10.3305H13.6036V13.6036H10.3305ZM16.4675 17.6948C15.7883 17.6948 15.2401 17.1467 15.2401 16.4675V15.2401H16.4675C17.1467 15.2401 17.6948 15.7883 17.6948 16.4675C17.6948 17.1467 17.1467 17.6948 16.4675 17.6948ZM7.4666 17.6948C6.7875 17.6948 6.2392 17.1467 6.2392 16.4675C6.2392 15.7883 6.7875 15.2401 7.4666 15.2401H8.694V16.4675C8.694 17.1467 8.1458 17.6948 7.4666 17.6948Z',
@@ -201,6 +203,8 @@ const PROVIDER_LOGO_KIND_BY_ID: Readonly<Record<string, ProviderLogoKind>> = {
   voight: 'voight',
   martllm: 'martllm',
   openhubs: 'openhubs',
+  openmo: 'openmo',
+  'openmo-anthropic': 'openmo',
   sub2api: 'sub2api',
   "antgroup": "antgroup",
   "baseten": "baseten",
@@ -286,6 +290,7 @@ const PROVIDER_LOGO_KIND_BY_ID: Readonly<Record<string, ProviderLogoKind>> = {
 };
 
 const PROVIDER_LOGO_KIND_BY_HOST: readonly (readonly [string, ProviderLogoKind])[] = [
+  ['openmo.dev', 'openmo'],
   ['api.commandcode.ai', 'command-code'],
   ['tokenrhythm.studio', 'tokenrhythm'],
   ['maas-api.cn-huabei-1.xf-yun.com', 'iflytek-maas'],
@@ -356,7 +361,7 @@ function hostMatches(hostname: string, brandHost: string): boolean {
       || hostname.endsWith('.openai.azure.com')
       || hostname.endsWith('.cognitiveservices.azure.com');
   }
-  if (brandHost === 'ai-gateway.vercel.sh' || brandHost === 'api.ainestracloud.com' || brandHost === 'api.trustedrouter.com'
+  if (brandHost === 'openmo.dev' || brandHost === 'ai-gateway.vercel.sh' || brandHost === 'api.ainestracloud.com' || brandHost === 'api.trustedrouter.com'
     || brandHost === 'api.martllm.com' || brandHost === 'gateway.voight.xyz')
     return hostname === brandHost;
   return hostname === brandHost || hostname.endsWith(`.${brandHost}`);

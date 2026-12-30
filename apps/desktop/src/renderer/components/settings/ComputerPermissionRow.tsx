@@ -114,7 +114,7 @@ export function PermissionAppIdentity({
       </span>
       <button
         type="button"
-        data-settings-search-action="Reveals the running Cindy application in Finder"
+        data-settings-search-action="Reveals the running application in Finder"
         title={path}
         className="inline-flex h-6 items-center rounded-full px-1.5 text-12 text-[var(--text-secondary)] underline-offset-2 transition-colors duration-[var(--motion-fast)] hover:text-[var(--text-primary)] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
         onClick={onReveal}

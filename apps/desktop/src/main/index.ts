@@ -13,7 +13,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { exit, stderr } from 'node:process';
-import { BRAND_IDENTITY } from '@cindy/maker-shared/brand-identity';
+import { BRAND_IDENTITY, IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { refreshBrowserRuntimeConfigDir } from '@cindy/browser-control-runtime/config-dir';
 import { CURRENT_CINDY_REGION } from '../shared/brandRegion.js';
 import { resolveRegionUserDataDirName } from './regionUserData.js';
@@ -61,6 +61,8 @@ import { stripAnthropicEnvPreservingImportDirectory } from './provider-import/lo
 import { installInvokeCapture } from './device-link/invoke-registry.js';
 import { machineIdSync } from 'node-machine-id';
 import {
+  assertIndependentDesktopProfile,
+  isolateDesktopEnvironment,
   resolveDevCliFlags,
   shouldEnforcePassiveMigrationCompatibility,
 } from './devCliFlags.js';
@@ -85,6 +87,7 @@ async function startDesktop(): Promise<void> {
   const baselineCodeFlushing = enableBaselineCodeFlushing(app.commandLine);
   bufferCindyVersionOpenEvents();
   clearInheritedServiceAttachment(process.env);
+  if (IS_OPENMO_DESKTOP) isolateDesktopEnvironment(process.env, app.getPath('appData'));
   const instanceConfig = initializeInstanceConfig();
   if (instanceConfig) {
     app.commandLine.appendSwitch('disable-dev-shm-usage');
@@ -117,6 +120,9 @@ async function startDesktop(): Promise<void> {
   if (regionUserDataDirName && !instanceConfig) {
     app.setPath('userData', path.join(app.getPath('appData'), regionUserDataDirName));
   }
+  if (IS_OPENMO_DESKTOP) {
+    assertIndependentDesktopProfile(app.getPath('userData'), app.getPath('appData'));
+  }
   const unusedProfileDirAtLaunch = !instanceConfig && isUnusedProfileDir(app.getPath('userData'), [
     ...Object.values(BRAND_IDENTITY.userDataDirNameByRegion),
     ...BRAND_IDENTITY.legacyUserDataDirNames,
@@ -140,7 +146,7 @@ async function startDesktop(): Promise<void> {
   let linuxPaths: LinuxPaths | undefined;
   let earlyGpuPolicy: ReturnType<typeof configureGpu> | undefined;
   let attachedClientData: AttachedClientDataLayout | null = null;
-  const defaultDesktop = usesDefaultDesktop({
+  const defaultDesktop = !IS_OPENMO_DESKTOP && usesDefaultDesktop({
     packaged: app.isPackaged, customInstance: !!instanceConfig, platform: process.platform,
     region: CURRENT_CINDY_REGION, env: process.env, argv: process.argv,
   });
@@ -153,7 +159,7 @@ async function startDesktop(): Promise<void> {
     const resetId = process.argv.find(value => value.startsWith('--reset-host-handover='))?.slice('--reset-host-handover='.length);
     let managedAttach = false;
     const result = process.argv.find(arg => arg.startsWith('--profile-handover-result='))?.slice('--profile-handover-result='.length);
-    if (app.isPackaged && !instanceConfig && process.platform === 'linux') {
+    if (!IS_OPENMO_DESKTOP && app.isPackaged && !instanceConfig && process.platform === 'linux') {
       linuxPaths = linuxDesktopLaunchPaths(app.getPath('appData'), CURRENT_CINDY_REGION, {
         resetId, result, handover: process.argv.includes('--handover-to-host'),
       });
@@ -240,6 +246,7 @@ async function startDesktop(): Promise<void> {
   }
   const occupied = new Set<string>();
   function acquireStartupProfile(directory: string): void {
+    if (IS_OPENMO_DESKTOP) assertIndependentDesktopProfile(directory, app.getPath('appData'));
     const admission = profileDiagnostics('profile-admission', 'profile-selection', 'client-singleton');
     try {
       const clientRegistry = authenticatedClientSingleton(directory, process.env);
@@ -259,7 +266,7 @@ async function startDesktop(): Promise<void> {
       const { t } = createMainI18n(() => [Intl.DateTimeFormat().resolvedOptions().locale]);
       const message = recoveryMessage(error, t);
       stderr.write(`[cindy] ${message}\n`);
-      dialog.showErrorBox('Cindy', message);
+      dialog.showErrorBox(BRAND_IDENTITY.displayName, message);
       exit(1);
     }
   }
@@ -307,9 +314,9 @@ async function startDesktop(): Promise<void> {
         `[cindy] FATAL: 沙箱钥匙串身份不确定(${keychainDecision.reason});` +
           `为避免用错误主密钥覆盖沙箱既有密文,拒绝启动。\n` +
           `  标记文件: ${keychainMarkerPath}\n` +
-          `  处置: 若确认该沙箱从未用过 CindyDev 身份,删除该标记文件后重启` +
-          `(或将内容修复为 "Cindy",须以换行结尾);若沙箱曾以 CindyDev 运行,` +
-          `修复其内容为 "CindyDev"(同样以换行结尾)。修复须在退出所有 Cindy dev` +
+          `  处置: 若确认该沙箱从未用过 OpenMoDev 身份,删除该标记文件后重启` +
+          `(或将内容修复为 "OpenMo",须以换行结尾);若沙箱曾以 OpenMoDev 运行,` +
+          `修复其内容为 "OpenMoDev"(同样以换行结尾)。修复须在退出所有 OpenMo dev` +
           `实例后进行,并用原子替换(先写临时文件再 mv 覆盖),不要原地截断重写。\n` +
           `  警告: 不要把旧版本 checkout 显式指向 -dev2 沙箱目录` +
           `(XDT_USER_DATA_DIR)——旧代码不认身份标记,会以默认身份写入并` +

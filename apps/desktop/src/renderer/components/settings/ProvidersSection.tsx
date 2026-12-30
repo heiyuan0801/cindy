@@ -1,3 +1,4 @@
+import { hasOpenMoAccountWindow } from '@/hooks/useOpenMoAccount';
 import { PI_GOOGLE_AI_ULTRA_PROVIDER, supportsRemoteProviderInvocation } from '../../../shared/piGoogleAiUltra';
 import type { ProviderErrorCode } from '../../../shared/providerErrors';
 import { Select } from '@/components/ui/select';
@@ -3250,7 +3251,7 @@ export function ProvidersSection({ routing = false, onRoutingChange, routingFall
     replaceSearchParams(next);
   }, [loading, searchParams, replaceSearchParams, byId, listProviders, selectProvider]);
 
-  const showCindySignin = !byId.has('xd');
+  const showCindySignin = !hasOpenMoAccountWindow() && !byId.has('xd');
   const cindySigninActive =
     showCindySignin &&
     (selectedId === CINDY_SIGNIN_ID || (selectedId == null && listProviders.length === 0));

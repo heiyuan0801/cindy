@@ -1,3 +1,4 @@
+import { useOpenMoAccount, hasOpenMoAccountWindow } from '@/hooks/useOpenMoAccount';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -31,12 +32,13 @@ export function ConnectProviderCard({ className, dismissible = true }: {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const signInToCindy = useSignInToCindy();
+  const website = useOpenMoAccount();
   const onboarding = useProviderOnboarding({ loadPresets: true, dismissible });
   const [othersOpen, setOthersOpen] = useState(false);
 
   if (!onboarding.visible) return null;
 
-  const { authMode, xdProvider, detectedRows, primaryRows, moreRows } = onboarding;
+  const { authMode, xdProvider, recommendedRow, detectedRows, primaryRows, moreRows } = onboarding;
   const cloudMode = authMode === 'cloud';
   const goConnect = (id: string) =>
     navigate(`/settings?tab=providers&connect=${encodeURIComponent(id)}`);
@@ -55,6 +57,7 @@ export function ConnectProviderCard({ className, dismissible = true }: {
         key={row.preset.id}
         icon={rowIcon(row.preset.id, presetDisplayName(row.preset, i18n.language))}
         label={presetDisplayName(row.preset, i18n.language)}
+        badge={row.recommended ? t('onboarding.connectProvider.recommendedLabel') : undefined}
         sub={t('onboarding.connectProvider.presetSub')}
         onClick={() => goConnect(row.preset.id)}
       />
@@ -78,6 +81,7 @@ export function ConnectProviderCard({ className, dismissible = true }: {
       </div>
 
       <div className="mt-4 flex flex-col">
+        {recommendedRow && renderRow(recommendedRow)}
         {detectedRows.map(({ provider, detection }) => {
           const cliName = localCliDisplayName(detection.cli);
           return (
@@ -91,8 +95,8 @@ export function ConnectProviderCard({ className, dismissible = true }: {
             />
           );
         })}
-        <ProviderRow
-          icon={rowIcon('xd', xdProvider?.name ?? 'Cindy AI')}
+        {!website.profile && <ProviderRow
+          icon={!cloudMode && hasOpenMoAccountWindow() ? rowIcon('openmo', 'OpenMo') : rowIcon('xd', xdProvider?.name ?? 'Cindy AI')}
           label={
             cloudMode
               ? (xdProvider?.name ?? t('onboarding.connectProvider.cindy.title'))
@@ -103,9 +107,8 @@ export function ConnectProviderCard({ className, dismissible = true }: {
               ? t('onboarding.connectProvider.cindy.desc')
               : t('onboarding.connectProvider.cindy.loginDesc')
           }
-          badge={t('onboarding.connectProvider.recommendedLabel')}
           onClick={() => (cloudMode ? goConnect('xd') : void signInToCindy())}
-        />
+        />}
         {primaryRows.map(renderRow)}
 
         {moreRows.length > 0 && (

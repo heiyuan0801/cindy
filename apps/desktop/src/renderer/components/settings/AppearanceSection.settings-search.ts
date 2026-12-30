@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { TAB_LABEL_KEY } from '@/lib/tabLabels';
 import { APP_ICONS, SELECTABLE_WALLPAPER_IDS } from '../../../shared/appearanceSettings';
 import { defineSettings, type SettingsSearchModule } from './settingsSearchTypes';
@@ -84,7 +85,7 @@ export const appearanceSettings = defineSettings({
     titleKey: 'settings.appearance.liveView.label',
     descriptionKey: 'settings.appearance.liveView.hint',
     sectionKey: 'settings.appearance.sidebarAndPanels',
-    aliases: ['Cindy Live', 'OBS'],
+    aliases: [`${BRAND_NAME} Live`, 'OBS'],
   },
   chatLayout: {
     id: 'appearance.chatLayout',

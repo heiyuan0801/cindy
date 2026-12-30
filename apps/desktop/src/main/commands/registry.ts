@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import type { DesktopCommandMeta } from '@cindy/maker-core';
 import type { MakeDoctorCommandContext } from '../../shared/cindyMakeDoctor.js';
 
@@ -34,7 +35,7 @@ export class DesktopCommandRegistry {
         kind: 'desktop' as const,
         name: c.name,
         description: c.description,
-        meta: 'Cindy',
+        meta: BRAND_NAME,
       }));
   }
 

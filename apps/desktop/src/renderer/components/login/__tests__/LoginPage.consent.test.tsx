@@ -75,6 +75,11 @@ function mount(state: AuthFlowState | null, extra?: Partial<typeof loginHook.val
   return render(<LoginPage />);
 }
 
+async function mountCloudSignIn() {
+  mount(await identifierState('providers:cn-social'));
+  fireEvent.click(screen.getByTestId('login-open-cloud'));
+}
+
 beforeEach(() => {
   openExternal.mockClear();
   enterLocalMode.mockClear();
@@ -167,7 +172,7 @@ describe('协议同意行', () => {
 
 describe('consent guard(未勾选拦截个人登录链路)', () => {
   it('未勾选点 Apple → 弹同意弹窗且不派发;点同意 → 自动勾选 + 续接 start-browser(apple)', async () => {
-    mount(await identifierState('providers:cn-social'));
+    await mountCloudSignIn();
     fireEvent.click(screen.getByTestId('login-social-apple'));
     expect(screen.getByTestId('login-consent-dialog')).toBeTruthy();
     expect(loginHook.value.dispatch).not.toHaveBeenCalled();
@@ -185,7 +190,7 @@ describe('consent guard(未勾选拦截个人登录链路)', () => {
   });
 
   it('未勾选点 Apple → 点不同意 → 关弹窗、不派发、radio 保持未勾选;pending 不残留', async () => {
-    mount(await identifierState('providers:cn-social'));
+    await mountCloudSignIn();
     fireEvent.click(screen.getByTestId('login-social-apple'));
     fireEvent.click(screen.getByTestId('login-consent-disagree'));
     expect(screen.queryByTestId('login-consent-dialog')).toBeNull();
@@ -196,7 +201,7 @@ describe('consent guard(未勾选拦截个人登录链路)', () => {
   });
 
   it('已勾选后点 Apple → 直接派发,无弹窗', async () => {
-    mount(await identifierState('providers:cn-social'));
+    await mountCloudSignIn();
     fireEvent.click(screen.getByTestId('login-consent-radio'));
     fireEvent.click(screen.getByTestId('login-social-apple'));
     expect(screen.queryByTestId('login-consent-dialog')).toBeNull();
@@ -206,7 +211,7 @@ describe('consent guard(未勾选拦截个人登录链路)', () => {
   });
 
   it('国内手机号提交未勾选 → 弹窗;同意 → 续接 request-code', async () => {
-    mount(await identifierState('providers:cn-social'));
+    await mountCloudSignIn();
     fireEvent.change(screen.getByTestId('login-input'), { target: { value: '13800138000' } });
     fireEvent.click(screen.getByTestId('login-continue-button'));
     expect(screen.getByTestId('login-consent-dialog')).toBeTruthy();
@@ -310,7 +315,7 @@ describe('consent guard(未勾选拦截个人登录链路)', () => {
           releaseEnterLocal = () => resolve();
         }),
     );
-    mount(await identifierState('providers:cn-social'));
+    await mountCloudSignIn();
     fireEvent.click(screen.getByTestId('login-consent-radio'));
     fireEvent.click(screen.getByTestId('login-skip-entry'));
     expect(enterLocalMode).toHaveBeenCalledTimes(1);
@@ -332,7 +337,7 @@ describe('consent guard(未勾选拦截个人登录链路)', () => {
   });
 
   it('其它个人链路不受影响:社交圆钮仍在派发前先落同意记录', async () => {
-    mount(await identifierState('providers:cn-social'));
+    await mountCloudSignIn();
     await act(async () => {
       fireEvent.click(screen.getByTestId('login-social-apple'));
     });
@@ -435,12 +440,12 @@ describe('consent guard(未勾选拦截个人登录链路)', () => {
   });
 
   it('旧游客圆钮入口已删除(圆钮行不再渲染 login-social-guest)', async () => {
-    mount(await identifierState('providers:cn-social'));
+    await mountCloudSignIn();
     expect(screen.queryByTestId('login-social-guest')).toBeNull();
   });
 
   it('企业 SSO 入口豁免:未勾选点 SSO 圆钮 → 直接进组织标识子视图,无弹窗', async () => {
-    mount(await identifierState('providers:cn-social'));
+    await mountCloudSignIn();
     fireEvent.click(screen.getByTestId('login-social-sso'));
     expect(screen.queryByTestId('login-consent-dialog')).toBeNull();
     expect(screen.getByTestId('login-panel-sso-org')).toBeTruthy();
@@ -450,7 +455,7 @@ describe('consent guard(未勾选拦截个人登录链路)', () => {
 
 describe('同意弹窗', () => {
   it('弹窗内「服务条款」「隐私协议」链接 → openExternal 区域 URL,弹窗保持打开', async () => {
-    mount(await identifierState('providers:cn-social'));
+    await mountCloudSignIn();
     fireEvent.click(screen.getByTestId('login-social-apple'));
     fireEvent.click(screen.getByTestId('login-consent-dialog-terms-link'));
     expect(openExternal).toHaveBeenCalledWith(CN_TERMS_URL);
@@ -460,7 +465,7 @@ describe('同意弹窗', () => {
   });
 
   it('Esc = 不同意(关弹窗、不派发)', async () => {
-    mount(await identifierState('providers:cn-social'));
+    await mountCloudSignIn();
     fireEvent.click(screen.getByTestId('login-social-apple'));
     fireEvent.keyDown(screen.getByTestId('login-consent-dialog'), { key: 'Escape' });
     expect(screen.queryByTestId('login-consent-dialog')).toBeNull();
@@ -468,7 +473,7 @@ describe('同意弹窗', () => {
   });
 
   it('弹窗双钮走 token:同意 = primary 族,不同意 = secondary 族(wave5 双色小按钮)', async () => {
-    mount(await identifierState('providers:cn-social'));
+    await mountCloudSignIn();
     fireEvent.click(screen.getByTestId('login-social-apple'));
     const agree = screen.getByTestId('login-consent-agree');
     const disagree = screen.getByTestId('login-consent-disagree');

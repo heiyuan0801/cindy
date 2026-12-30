@@ -1,10 +1,11 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { displayName, displayRows } from './recapStory';
 import { drawPrint } from '@/assets/recapPrint';
 import { buildStoryChart, drawStory, storyScarf } from '@/assets/recapStoryArt';
 import { createEdition, drawPiano, editions } from '@/assets/recapEditions';
 import type { RecapTheme } from './recapThemes';
-import lightLogo from '@/assets/cindy-logo-light.png';
-import darkLogo from '@/assets/cindy-logo-dark.png';
+import lightLogo from '@/assets/openmo/wordmark.svg';
+import darkLogo from '@/assets/openmo/wordmark-dark.svg';
 import { RECAP_PAGE_MS, type YearRecap, type RecapScene } from './yearRecap';
 import { chartSpace, ease, ink, nightAt, palette } from '@/assets/recapPalette';
 import { createStage } from '@/assets/recapStage';
@@ -116,7 +117,7 @@ export async function createRecapMovie(
     const logo = logos[dark ? 1 : 0];
     const logoWidth = narrow ? 68 : 86;
     if (logo.naturalWidth) c.drawImage(logo, left, narrow ? 24 : 34, logoWidth, logoWidth * 0.342);
-    else label('Cindy', left, 48, 24, 750, colors('type'), 95);
+    else label(BRAND_NAME, left, 48, 24, 750, colors('type'), 95);
     const enter = page === 0 ? 1 : ease(p / 0.14);
     const exit = scene.stats ? 0 : ease((p - 0.88) / 0.12);
     c.save();

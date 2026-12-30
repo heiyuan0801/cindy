@@ -8,24 +8,21 @@ import {
 } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { WINDOW_DRAG_STYLE } from '@/components/layout/windowDrag';
+import { logoDark, logoLight } from '@/hooks/useBrandLogo';
 
+import welcomeLight from './cindy-3d/assets/poster-1.png';
+import welcomeDark from './cindy-3d/assets/poster-1-dark.png';
+import teamLight from './cindy-3d/assets/poster-2.png';
+import teamDark from './cindy-3d/assets/poster-2-dark.png';
+import remoteLight from './cindy-3d/assets/poster-3.png';
+import remoteDark from './cindy-3d/assets/poster-3-dark.png';
+import gameLight from './cindy-3d/assets/poster-4.png';
+import gameDark from './cindy-3d/assets/poster-4-dark.png';
 import type { Cindy3DStage } from './cindy-3d/stage.js';
 import './cindy-3d/Cindy3DOnboarding.css';
 
-const wordmarkLight = new URL('./cindy-3d/assets/cindy-standard-white.png', import.meta.url).href;
-const wordmarkDark = new URL('./cindy-3d/assets/cindy-standard-black.png', import.meta.url).href;
-const lightPosters = [
-  new URL('./cindy-3d/assets/poster-1.png', import.meta.url).href,
-  new URL('./cindy-3d/assets/poster-2.png', import.meta.url).href,
-  new URL('./cindy-3d/assets/poster-3.png', import.meta.url).href,
-  new URL('./cindy-3d/assets/poster-4.png', import.meta.url).href,
-];
-const darkPosters = [
-  new URL('./cindy-3d/assets/poster-1-dark.png', import.meta.url).href,
-  new URL('./cindy-3d/assets/poster-2-dark.png', import.meta.url).href,
-  new URL('./cindy-3d/assets/poster-3-dark.png', import.meta.url).href,
-  new URL('./cindy-3d/assets/poster-4-dark.png', import.meta.url).href,
-];
+const lightPosters = [welcomeLight, teamLight, remoteLight, gameLight];
+const darkPosters = [welcomeDark, teamDark, remoteDark, gameDark];
 
 export interface Cindy3DOnboardingPage {
   title: string;
@@ -425,8 +422,8 @@ export function Cindy3DOnboarding({ copy, onSkip, onComplete }: Cindy3DOnboardin
       <header>
         <img
           id="wordmark"
-          src={dark ? wordmarkLight : wordmarkDark}
-          alt="CINDY."
+          src={dark ? logoDark : logoLight}
+          alt="OpenMo"
           draggable={false}
         />
         <button

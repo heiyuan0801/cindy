@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -64,7 +65,7 @@ function displayName(cmd: UnifiedCommand, buddy?: SlashCommandBuddy): string {
 
 function descriptionKey(cmd: UnifiedCommand | undefined) {
   if (cmd?.kind === 'agent-skill') return builtInSkillDescriptionKey(cmd);
-  if (cmd?.kind === 'desktop' && cmd.meta === 'Cindy' && cmd.name === 'issue') {
+  if (cmd?.kind === 'desktop' && (cmd.meta === BRAND_NAME || cmd.meta === 'Cindy') && cmd.name === 'issue') {
     return 'commandPalette.issueDescription';
   }
   return undefined;

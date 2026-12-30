@@ -12,6 +12,9 @@ export default {
     'signup-social': { about: 'Google account not registered yet', data: { step: 'signup-confirmation', channel: 'google' } },
     'saved-login-retry': { about: 'CN sign-in while the saved session is reconnecting', data: { step: 'saved-login-retry' } },
     'recovering-session': { about: 'Restoring saved sign-in after cold-start timeout without dropping to blank login form', data: { step: 'recovering-session' } },
+    'openmo-manual': { about: 'OpenMo manual browser handoff', data: { step: 'identifier' } },
+    'openmo-unavailable': { about: 'OpenMo authorization unavailable and password fallback', data: { step: 'identifier' } },
+    openmo: { about: 'OpenMo website sign-in and local mode', data: { step: 'identifier' } },
     identifier: { about: 'Sign-in entry: no QR login on the computer login page', data: { step: 'identifier' } },
   },
   async check(page, ui) {
@@ -27,6 +30,28 @@ export default {
       await page.getByTestId('login-social-wechat').waitFor();
       await page.getByTestId('login-retry-saved-login').waitFor();
       await page.getByTestId('login-skip-entry').waitFor();
+      return;
+    }
+    if (ui.case.startsWith('openmo')) {
+      await page.getByTestId('login-skip-entry').waitFor();
+      await page.getByText(await ui.t('login.openmo.start'), { exact: true }).waitFor();
+      assert.equal(await page.getByTestId('login-continue-button').count(), 0);
+      await ui.capture('openmo');
+      await page.getByTestId(ui.case === 'openmo-manual' ? 'openmo-copy-link' : 'login-open-cloud').click();
+      await page.getByTestId('login-consent-dialog').waitFor();
+      assert.equal(await page.getByTestId('login-continue-button').count(), 0);
+      await ui.capture('consent');
+      await page.getByTestId('login-consent-agree').click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByText(await ui.t('openmoAuthorize.title'), { exact: true }).waitFor();
+      if (ui.case === 'openmo-unavailable') {
+        await dialog.getByText(await ui.t('openmoAuthorize.unavailable')).waitFor();
+      } else {
+        await dialog.getByText('7GME-5VZK').waitFor();
+      }
+      await ui.capture('browser-authorization');
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
       return;
     }
     if (ui.case === 'identifier') {

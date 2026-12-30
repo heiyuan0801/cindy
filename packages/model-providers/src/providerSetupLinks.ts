@@ -12,6 +12,8 @@ const links: Record<string, ProviderSetupLink> = {
   anthropic: key('https://console.anthropic.com/settings/keys'),
   openai: key('https://platform.openai.com/api-keys'),
   xai: key('https://console.x.ai/team/default/api-keys'),
+  openmo: key('https://openmo.dev/keys'),
+  'openmo-anthropic': key('https://openmo.dev/keys'),
   openrouter: key('https://openrouter.ai/settings/keys'),
   tokenrhythm: key('https://tokenrhythm.studio/account/keys'),
   'command-code': key('https://commandcode.ai/settings/keys'),

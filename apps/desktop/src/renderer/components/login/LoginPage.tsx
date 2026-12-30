@@ -1,3 +1,4 @@
+import { hasOpenMoAccountWindow, hasOpenMoBrowserLogin, runOpenMoAccount, useOpenMoAccount } from '@/hooks/useOpenMoAccount';
 import {
   useEffect,
   useLayoutEffect,
@@ -67,6 +68,7 @@ import { resolveIdentifierMethod } from '../../../shared/loginIdentifierMethod';
 import { hostStartFailureMessageKeys } from '../../../shared/hostStartFailure';
 import {
   ACCOUNT_LIST,
+  CONTROL,
   DRAG_BAR_HEIGHT,
   ERROR_TEXT,
   LOADING_RING,
@@ -75,6 +77,7 @@ import {
   LOGIN_LOCAL_MODE,
   METHOD_ROW,
   PANEL,
+  SKIP_ENTRY,
   SSO_ORG_HINT,
 } from './loginDesignTokens';
 import { PANEL_FIXED_SCALE } from './loginScale';
@@ -117,7 +120,7 @@ export function LoginPage({
   intent?: 'sign-in' | 'add-account';
   onClose?: () => void;
 }) {
-  const login = useLogin({ autoLoad: intent !== 'add-account' });
+  const login = useLogin({ autoLoad: intent !== 'add-account' && !hasOpenMoAccountWindow() });
   return <LoginPageView intent={intent} onClose={onClose} login={login} />;
 }
 
@@ -171,6 +174,9 @@ export function LoginPageView({ intent = 'sign-in', onClose, login, targetLabel,
       (loginState?.step === 'error' && loginState.code === 'SUBAGENT_BOUNDARY_BLOCKED'));
   const handoff = useLoginHandoff();
   const isAddAccount = intent !== 'sign-in';
+  const account = useOpenMoAccount();
+  const websiteEntry = hasOpenMoAccountWindow() && !isAddAccount && !!enterLocalMode && !hostNotStarted &&
+    !credentialStoreFailed && !subagentBoundaryBlocked && !recoveringSession && loginState?.step !== 'completed';
   const showRecoveringPanel =
     recoveringSession &&
     !isAddAccount &&
@@ -259,6 +265,7 @@ export function LoginPageView({ intent = 'sign-in', onClose, login, targetLabel,
     }
   };
 
+  const [cloudSignInOpen, setCloudSignInOpen] = useState(false);
   const [ssoOrgMode, setSsoOrgMode] = useState(false);
   const realmConfirmation = loginState?.step === 'realm-confirmation' ? loginState : null;
 
@@ -348,7 +355,7 @@ export function LoginPageView({ intent = 'sign-in', onClose, login, targetLabel,
     return () => reportLoginPanelUnmounted();
   }, [reportLoginPanelMounted, reportLoginPanelUnmounted]);
   const showLocalModeFooter =
-    !isAddAccount && enterLocalMode !== null && canLeaveProviderLoad && !credentialStoreFailed && !hostNotStarted;
+    !websiteEntry && !isAddAccount && enterLocalMode !== null && canLeaveProviderLoad && !credentialStoreFailed && !hostNotStarted;
   const panelBottomReserve =
     loginState?.step === 'browser-redirect' || loginState?.step === 'completed'
       ? 0
@@ -656,11 +663,60 @@ export function LoginPageView({ intent = 'sign-in', onClose, login, targetLabel,
     }
   };
 
+  const renderConsentRow = (top?: number) => (
+    <LoginConsentRow
+      top={top}
+      checked={consentAccepted}
+      onToggle={() => setConsentAccepted((prev) => !prev)}
+      statement={t('login.consentStatement')}
+      onOpenTerms={() => openLegalLink('terms')}
+      onOpenPrivacy={() => openLegalLink('privacy')}
+    />
+  );
+  const requestLocalMode = () =>
+    requireConsent(() => void openLocalMode(), { deferConsentPersist: true });
+
+  const requestWebsiteLogin = (action: 'login' | 'link' | 'password') => requireConsent(() => {
+    void runOpenMoAccount(action).then(status => {
+      if (status === 'connected') void openLocalMode();
+    });
+  }, { deferConsentPersist: true });
+
   const renderIdentifier = () => {
     if (!loginState || loginState.step !== 'identifier') return null;
     const providers = loginState.providers;
     if (ssoOrgMode) return renderSsoOrg();
     const skipRefusedOnIdentifier = skipRefused && renderedPanel === 'identifier';
+    const canChooseLocal = !isAddAccount && !hostNotStarted && !!enterLocalMode && !loginState.canRetrySavedLogin;
+    if (canChooseLocal && !cloudSignInOpen) {
+      return (
+        <LoginPanel testId="login-panel-identifier">
+          <LoginTitleBlock title={t('login.openmo.title')} subtitle={t('login.openmo.subtitle')} />
+          <LoginPrimaryButton
+            testId="login-skip-entry"
+            top={CONTROL.inputY}
+            disabled={isLoading && !localModePending}
+            loading={localModePending}
+            onClick={requestLocalMode}
+          >
+            {t(localModePending ? 'login.localModeOpening' : 'login.openmo.start')}
+          </LoginPrimaryButton>
+          <LoginTextLink
+            testId="login-open-cloud"
+            top={CONTROL.buttonY}
+            disabled={localModePending || isLoading}
+            onClick={() => {
+              setSkipRefusedTarget(null);
+              setCloudSignInOpen(true);
+            }}
+          >
+            {t('settings.providers.xd.title')}
+          </LoginTextLink>
+          {skipRefusedOnIdentifier && <LoginErrorText>{t('ipcError.PRECONDITION_FAILED')}</LoginErrorText>}
+          {renderConsentRow(SKIP_ENTRY.y)}
+        </LoginPanel>
+      );
+    }
     return (
       <>
         <LoginPanel testId="login-panel-identifier">
@@ -671,10 +727,21 @@ export function LoginPageView({ intent = 'sign-in', onClose, login, targetLabel,
               label={t('login.back')}
               onClick={() => setHostRecoveryLoginOpen(false)}
             />
+          ) : canChooseLocal ? (
+            <LoginBackButton
+              label={t('login.back')}
+              disabled={isLoading || localModePending}
+              onClick={() => {
+                clearError();
+                setIdentifierFormatError(null);
+                setSkipRefusedTarget(null);
+                setCloudSignInOpen(false);
+              }}
+            />
           ) : null}
           <form onSubmit={submitIdentifier} noValidate>
             <LoginTitleBlock
-              title={targetLabel ? t('cloudSettings.onboarding.initialize') : t('login.title')}
+              title={targetLabel ? t('cloudSettings.onboarding.initialize') : t('settings.providers.xd.title')}
               subtitle={targetLabel ?? t('login.subtitle')}
               regionPill={regionPillKey ? t(regionPillKey) : undefined}
             />
@@ -728,9 +795,7 @@ export function LoginPageView({ intent = 'sign-in', onClose, login, targetLabel,
             <LoginSkipEntry
               testId="login-skip-entry"
               disabled={isLoading || localModePending}
-              onClick={() =>
-                requireConsent(() => void openLocalMode(), { deferConsentPersist: true })
-              }
+              onClick={requestLocalMode}
             >
               {t('login.localModeEntry')}
             </LoginSkipEntry>
@@ -779,13 +844,7 @@ export function LoginPageView({ intent = 'sign-in', onClose, login, targetLabel,
             <SsoGlyph />
           </LoginSocialButton>
         </LoginSocialRow>
-        <LoginConsentRow
-          checked={consentAccepted}
-          onToggle={() => setConsentAccepted((prev) => !prev)}
-          statement={t('login.consentStatement')}
-          onOpenTerms={() => openLegalLink('terms')}
-          onOpenPrivacy={() => openLegalLink('privacy')}
-        />
+        {renderConsentRow()}
       </>
     );
   };
@@ -1227,6 +1286,50 @@ export function LoginPageView({ intent = 'sign-in', onClose, login, targetLabel,
       if (isAddAccount && onClose) onClose();
       else void dispatch({ type: 'back' });
     };
+    if (websiteEntry) {
+      return {
+        ssoOrgGroupY: false,
+        node: (
+          <LoginPanel testId="login-panel-identifier">
+            <LoginTitleBlock title={t('login.openmo.title')} subtitle={t('login.openmo.subtitle')} />
+            <LoginPrimaryButton
+              testId="login-open-cloud"
+              top={CONTROL.inputY}
+              disabled={localModePending || account.busy}
+              loading={account.busy}
+              onClick={() => requestWebsiteLogin('login')}
+            >
+              {t(hasOpenMoBrowserLogin() ? 'openmoAuthorize.browser' : 'login.openmo.cloud')}
+            </LoginPrimaryButton>
+            {hasOpenMoBrowserLogin() && (
+              <div className="absolute flex items-center justify-center gap-5 text-[var(--text-primary)]"
+                style={{ left: CONTROL.x, width: CONTROL.width, top: CONTROL.inputY + CONTROL.height + 10, height: 56, fontSize: 22 }}>
+                <button type="button" data-testid="openmo-copy-link" disabled={localModePending || account.busy}
+                  className="h-full underline-offset-4 hover:underline" onClick={() => requestWebsiteLogin('link')}>
+                  {t('openmoAuthorize.link')}
+                </button>
+                <span aria-hidden="true" className="h-5 w-px bg-[var(--border-default)]" />
+                <button type="button" data-testid="openmo-password" disabled={localModePending || account.busy}
+                  className="h-full underline-offset-4 hover:underline" onClick={() => requestWebsiteLogin('password')}>
+                  {t('openmoAuthorize.password')}
+                </button>
+              </div>
+            )}
+            <LoginTextLink
+              testId="login-skip-entry"
+              top={CONTROL.buttonY + 16}
+              disabled={localModePending || account.busy}
+              onClick={requestLocalMode}
+            >
+              {t(localModePending ? 'login.localModeOpening' : 'login.openmo.start')}
+            </LoginTextLink>
+            {account.failed && <LoginErrorText>{t('login.errors.AUTH_REQUEST_FAILED')}</LoginErrorText>}
+            {skipRefused && <LoginErrorText>{t('ipcError.PRECONDITION_FAILED')}</LoginErrorText>}
+            {renderConsentRow(SKIP_ENTRY.y)}
+          </LoginPanel>
+        ),
+      };
+    }
     if (hostUnavailableReason !== null && !(canStartHostRecoveryLogin && hostRecoveryLoginOpen)) {
       const keys = hostStartFailureMessageKeys(hostUnavailableReason);
       return {
@@ -1270,6 +1373,7 @@ export function LoginPageView({ intent = 'sign-in', onClose, login, targetLabel,
     if (showRecoveringPanel) {
       const switchToManualLogin = () => {
         if (localModePendingRef.current) return;
+        setCloudSignInOpen(true);
         clearError();
         setSkipRefusedTarget(null);
         if (openManualLogin) {
@@ -1514,11 +1618,7 @@ export function LoginPageView({ intent = 'sign-in', onClose, login, targetLabel,
           data-testid="login-local-mode"
           type="button"
           disabled={localModePending}
-          onClick={() =>
-            requireConsent(() => void openLocalMode(), {
-              deferConsentPersist: true,
-            })
-          }
+          onClick={requestLocalMode}
           aria-describedby="login-local-mode-description"
           className="select-none rounded-full border border-[var(--border-default)] bg-[var(--surface-elevated)] px-6 py-2.5 text-13 font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-soft)] disabled:cursor-not-allowed disabled:opacity-60"
           style={{ minHeight: 40 }}

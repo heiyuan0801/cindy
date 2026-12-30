@@ -1,4 +1,6 @@
-export const MANAGED_WORKTREE_DIR_NAME = '.cindy-worktrees';
+import { IS_OPENMO_DESKTOP } from './brandIdentity.js';
+
+export const MANAGED_WORKTREE_DIR_NAME = IS_OPENMO_DESKTOP ? '.openmo-worktrees' : '.cindy-worktrees';
 
 export const WORKTREE_RESERVATION_CONFLICT_REASON = 'worktree-reservation-conflict';
 export const WORKTREE_RESERVATION_CONFLICT_MESSAGE =
@@ -14,7 +16,7 @@ export const LEGACY_MANAGED_WORKTREE_DIR_NAME = '.xdt-worktrees';
 
 export const MANAGED_WORKTREE_DIR_NAMES = [
   MANAGED_WORKTREE_DIR_NAME,
-  LEGACY_MANAGED_WORKTREE_DIR_NAME,
+  ...(IS_OPENMO_DESKTOP ? [] : [LEGACY_MANAGED_WORKTREE_DIR_NAME]),
 ] as const;
 
 export function isManagedWorktreeDirectoryName(name: string): boolean {

@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { atomOneLight } from './builtin/atom-one-light';
 import { defaultDark } from './builtin/default-dark';
 import { defaultLight } from './builtin/default-light';
@@ -25,7 +26,7 @@ export const DEFAULT_FAMILY_ID = 'cindy';
 const BUILTIN_FAMILIES: ThemeFamily[] = [
   {
     id: 'cindy',
-    name: 'Cindy',
+    name: BRAND_NAME,
     light: cindyLight,
     dark: cindyDark,
   },

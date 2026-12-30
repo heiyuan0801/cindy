@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { app, Notification, type BrowserWindow } from 'electron';
 
 import { getActiveAppSession, isAppSessionBoundaryPending, ownerScopedUserDataPath } from '../appSessionState.js';
@@ -32,7 +33,7 @@ export function createDesktopRoutineHandover(getMainWindow: () => BrowserWindow 
     },
     notify(names) {
       if (!getDesktopNotificationsEnabled() || !Notification.isSupported()) return false;
-      new Notification({ title: 'Cindy', body: [t('profileHandover.ROUTINES_WAITING'), ...names].join('\n') }).show();
+      new Notification({ title: BRAND_NAME, body: [t('profileHandover.ROUTINES_WAITING'), ...names].join('\n') }).show();
       return true;
     },
     onShowable: onMainConfirmationHostReady,

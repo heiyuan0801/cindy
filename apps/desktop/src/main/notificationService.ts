@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { app, ipcMain, nativeImage, Notification, type BrowserWindow } from 'electron';
 import type { FeishuIM } from '@cindy/im';
 import * as path from 'node:path';
@@ -82,13 +83,13 @@ export async function showDesktopChatMessage(payload: ChatMessageNotification, c
 
 const devNotificationIcon = !app.isPackaged
   ? (() => {
-      const p = path.join(__dirname, '../../resources/icon.png');
+      const p = path.join(__dirname, '../../assets/openmo/icon.png');
       const img = nativeImage.createFromPath(p);
       return img.isEmpty() ? undefined : img;
     })()
   : undefined;
 
-const CLIENT_NOTIFICATION_NAME = 'Cindy';
+const CLIENT_NOTIFICATION_NAME = BRAND_NAME;
 
 interface ShowSessionEventPayload {
   sessionId: string;

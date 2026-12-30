@@ -294,7 +294,7 @@ guard let eventTap = CGEvent.tapCreate(
 ) else {
   ListenerState.emit([
     "type": "error",
-    "message": "Could not listen for modifier shortcuts. Enable Input Monitoring for Cindy.",
+    "message": "Could not listen for modifier shortcuts. Enable Input Monitoring for OpenMo.",
   ])
   exit(3)
 }

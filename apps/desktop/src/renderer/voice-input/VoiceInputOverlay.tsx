@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { Button } from '@/components/ui/button';
 import { usesMacProtectionOverride } from '../../shared/macControlPermission';
 import {
@@ -1937,12 +1938,12 @@ export function VoiceInputOverlay() {
   }, [hasBlockingError, hasPasteError, hasPermissionPrompt, pasteErrorCode, state, showProcessing, t]);
   const controlHint = (pasteErrorCode === 'permission' || permissionPrompt === 'accessibility')
     && usesMacProtectionOverride(window.electronAPI.platform, window.electronAPI.osRelease)
-    ? t('macControlPermission.selectApp', { app: window.electronAPI.macPermissionAppName ?? 'Cindy' })
+    ? t('macControlPermission.selectApp', { app: window.electronAPI.macPermissionAppName ?? BRAND_NAME })
     : '';
   const pasteFailureHint = pasteErrorCode === 'retained'
     ? error ?? t('voiceInputOverlay.status.transcriptKept')
     : pasteErrorCode === 'appNotAllowed'
-      ? t('voiceInputOverlay.pasteErrors.appNotAllowed', { app: window.electronAPI.macPermissionAppName ?? 'Cindy' })
+      ? t('voiceInputOverlay.pasteErrors.appNotAllowed', { app: window.electronAPI.macPermissionAppName ?? BRAND_NAME })
       : (pasteErrorCode === 'permission' && controlHint) || t(getPasteErrorHintKey(pasteErrorCode));
   const permissionPromptHint = permissionPrompt &&
     ((permissionPrompt === 'accessibility' && controlHint) || t(`voiceInputOverlay.permissionPrompts.${permissionPrompt}.hint`));

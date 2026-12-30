@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib/utils';
-import { useSignInToCindy } from '@/hooks/useSignInToCindy';
+import { OPENMO_PRESET_ID } from '../../../shared/openmo';
 
 export function HomeZeroModelAction({
   authMode,
@@ -15,7 +15,6 @@ export function HomeZeroModelAction({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const signInToCindy = useSignInToCindy();
   const cloud = authMode === 'cloud';
 
   return (
@@ -40,13 +39,7 @@ export function HomeZeroModelAction({
           compact
           type="button"
           data-testid="home-zero-model-cta"
-          onClick={() => {
-            if (cloud) {
-              navigate('/settings?tab=providers&connect=xd');
-              return;
-            }
-            void signInToCindy();
-          }}
+          onClick={() => navigate(`/settings?tab=providers&connect=${OPENMO_PRESET_ID}`)}
           className={cn(narrow && 'self-end')}
         >
           {t(cloud ? 'onboarding.homeZeroModel.cloudCta' : 'onboarding.homeZeroModel.cta')}

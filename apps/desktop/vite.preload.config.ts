@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { zodLocaleSideEffectsPlugin } from './zod-locale-side-effects';
 
 export default defineConfig({
+  define: { __OPENMO_DESKTOP__: true },
   plugins: [zodLocaleSideEffectsPlugin()],
   build: {
     rollupOptions: {

@@ -219,7 +219,7 @@ function createSecondaryBrowserWindow(
     title: BRAND_NAME,
     icon: app.isPackaged
       ? path.join(process.resourcesPath, 'icon.png')
-      : path.join(__dirname, '../../resources/icon.png'),
+      : path.join(__dirname, '../../assets/openmo/icon.png'),
     autoHideMenuBar: true,
     show: false,
     backgroundColor: ctx.bgColor,

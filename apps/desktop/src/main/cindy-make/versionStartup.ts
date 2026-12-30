@@ -1,4 +1,5 @@
 import { app, dialog } from 'electron';
+import { BRAND_IDENTITY } from '@cindy/maker-shared/brand-identity';
 import path from 'node:path';
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -181,17 +182,17 @@ function assertProfile(profile: VersionProfile): void {
   if (
     !profile ||
     !path.isAbsolute(profile.userData) ||
-    !['Cindy', 'CindyDev'].includes(profile.appName) ||
+    !Object.values(BRAND_IDENTITY.executableNameByRegion).includes(profile.appName) ||
     !['cn', 'global', 'dev'].includes(profile.region) ||
     (profile.deviceId !== undefined && !/^[A-Za-z0-9_-]{1,128}$/.test(profile.deviceId))
   )
     throw versionError('unavailable');
   const marker = path.join(profile.userData, 'keychain-identity');
-  let name = 'Cindy';
+  let name = BRAND_IDENTITY.executableName;
   try {
     if (fs.lstatSync(marker).isSymbolicLink()) throw versionError('unavailable');
     const value = fs.readFileSync(marker, 'utf8');
-    if (!['Cindy\n', 'Cindy\r\n', 'CindyDev\n', 'CindyDev\r\n'].includes(value))
+    if (!Object.values(BRAND_IDENTITY.executableNameByRegion).some(appName => value === appName + '\n' || value === appName + '\r\n'))
       throw versionError('unavailable');
     name = value.trim();
   } catch (error) {

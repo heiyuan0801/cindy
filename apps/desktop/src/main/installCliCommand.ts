@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { app, BrowserWindow, dialog } from 'electron';
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
@@ -91,7 +92,7 @@ function labelsFor(locale: ApplicationMenuLocale): ApplicationMenuLabels {
 }
 
 function fmt(template: string, linkPath: string): string {
-  return template.split('{{path}}').join(linkPath).split('{{cmd}}').join(CLI_COMMAND_NAME);
+  return template.replaceAll('{{appName}}', BRAND_NAME).split('{{path}}').join(linkPath).split('{{cmd}}').join(CLI_COMMAND_NAME);
 }
 
 async function showMessage(
@@ -123,7 +124,7 @@ export async function installCindyCliCommand(
     await showMessage(window, {
       type: 'info',
       message: labels.installCliDevOnlyTitle,
-      detail: labels.installCliDevOnlyDetail,
+      detail: labels.installCliDevOnlyDetail.replaceAll('{{appName}}', BRAND_NAME),
     });
     return;
   }
@@ -134,8 +135,8 @@ export async function installCindyCliCommand(
       buttons: [labels.installCliMoveToApplications, labels.installCliCancel],
       defaultId: 0,
       cancelId: 1,
-      message: labels.installCliNotInApplicationsTitle,
-      detail: labels.installCliNotInApplicationsDetail,
+      message: labels.installCliNotInApplicationsTitle.replaceAll('{{appName}}', BRAND_NAME),
+      detail: labels.installCliNotInApplicationsDetail.replaceAll('{{appName}}', BRAND_NAME),
     });
     if (choice.response === 0) {
       try {

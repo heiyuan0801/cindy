@@ -1,3 +1,4 @@
+import { useOpenMoAccount, hasOpenMoAccountWindow } from '@/hooks/useOpenMoAccount';
 import { Children, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -159,6 +160,7 @@ function FirstRunGuideBody({
   const location = useLocation();
   const { mode, user } = useAuth();
   const signInToCindy = useSignInToCindy();
+  const website = useOpenMoAccount();
   const onboarding = useProviderOnboarding({ loadPresets: true, dismissible: false, always: true });
   const { confirm } = useConfirmDialog();
   const formatSize = useFormatSize();
@@ -309,6 +311,7 @@ function FirstRunGuideBody({
         setOtherDesktops(result.otherDesktops ?? []);
       }
     } catch {
+      return;
     } finally {
       setRechecking(false);
     }
@@ -388,6 +391,7 @@ function FirstRunGuideBody({
 
   if (parked) {
     if (migrationDialogOpen || !step) return null;
+    const resumeLabel = t('firstRunGuide.resume.label', { step: t(`firstRunGuide.steps.${step}`) });
     return (
       <div className="pointer-events-none fixed inset-x-0 bottom-4 z-float-top flex justify-center px-4">
         <div
@@ -395,9 +399,7 @@ function FirstRunGuideBody({
           className="pointer-events-auto flex w-full max-w-[520px] items-center gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] px-4 py-2.5 text-[var(--text-primary)] shadow-[shadow:var(--shadow-menu)]"
         >
           <Compass size={16} strokeWidth={1.8} aria-hidden="true" className="shrink-0 text-[var(--text-secondary)]" />
-          <span className="min-w-0 flex-1 truncate text-13">
-            {t('firstRunGuide.resume.label', { step: t(`firstRunGuide.steps.${step}`) })}
-          </span>
+          <span title={resumeLabel} className="min-w-0 flex-1 truncate text-13">{resumeLabel}</span>
           <Button variant="secondary" size="sm" compact onClick={resumeFirstRunGuide}>
             {t('firstRunGuide.resume.back')}
           </Button>
@@ -434,6 +436,7 @@ function FirstRunGuideBody({
         key={id}
         icon={providerIcon(id, name, row.kind === 'builtin' ? row.provider.routing : undefined)}
         label={name}
+        badge={row.kind === 'preset' && row.recommended ? t('onboarding.connectProvider.recommendedLabel') : undefined}
         sub={t(row.kind === 'builtin' ? 'onboarding.connectProvider.oauthSub' : 'onboarding.connectProvider.presetSub')}
         onClick={() => goConnect(id)}
       />
@@ -595,52 +598,9 @@ function FirstRunGuideBody({
     body = (
       <Stagger className="flex flex-col gap-3">
         <StepHero icon={Sparkles} title={t('firstRunGuide.models.title')} body={t('firstRunGuide.models.body')} />
-        {mode !== 'cloud' || onboarding.xdProvider ? (
-          <OptionCard
-            icon={providerIcon('xd', 'Cindy AI')}
-            title={onboarding.xdProvider?.name ?? t('onboarding.connectProvider.cindy.title')}
-            badge={t('firstRunGuide.models.cindy.badge')}
-            body={t('firstRunGuide.models.cindy.body')}
-          >
-            {mode === 'cloud' ? (
-              <div className="flex flex-wrap items-end justify-between gap-2">
-                {balance ? (
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-20 font-medium leading-[1.4] tabular-nums text-[var(--confirm-title)]">
-                      {formatOutstandingDebt(balance, billingLocale) ?? money(balance.available)}
-                    </span>
-                    <span className="text-12 leading-relaxed text-[var(--confirm-desc)]">
-                      {!paidBalance && giftedBalance
-                        ? t('firstRunGuide.models.cindy.freeBalance')
-                        : giftedBalance
-                          ? `${t('billing.balance.title')} · ${t('billing.balance.promotional')} ${money(balance.promotionalCredits)}`
-                          : t('billing.balance.title')}
-                    </span>
-                  </div>
-                ) : canOpenBilling && balance === undefined ? (
-                  <Spinner size={14} className="text-[var(--confirm-desc)]" />
-                ) : (
-                  <DoneLine>{t('firstRunGuide.models.cindy.active')}</DoneLine>
-                )}
-                {canOpenBilling ? (
-                  <Button variant="secondary" size="sm" tone="quiet" compact type="button" onClick={() => navigate('/settings?tab=billing')}>
-                    {t('billing.sidebar')}
-                  </Button>
-                ) : null}
-              </div>
-            ) : (
-              <div>
-                <Button variant="secondary" size="md" type="button" onClick={() => void signInToCindy()}>
-                  {t('onboarding.connectProvider.cindy.loginTitle')}
-                </Button>
-              </div>
-            )}
-          </OptionCard>
-        ) : null}
         <OptionCard
           icon={<KeyRound size={16} strokeWidth={1.8} aria-hidden="true" />}
           title={t('firstRunGuide.models.own.title')}
-          badge={t('firstRunGuide.models.own.badge')}
           body={t('firstRunGuide.models.own.body')}
           action={(
             <Button
@@ -657,6 +617,7 @@ function FirstRunGuideBody({
           )}
         >
           <div className="flex flex-col">
+            {onboarding.recommendedRow && providerRow(onboarding.recommendedRow)}
             {connectedRows.map((provider) => (
               <ConnectedProviderRow key={`connected-${provider.id}`} provider={provider} onClick={() => goConnect(provider.id)} />
             ))}
@@ -674,8 +635,49 @@ function FirstRunGuideBody({
               .filter((row) => row.kind !== 'builtin' || !row.provider.connected)
               .slice(0, Math.max(0, MODEL_ROWS - connectedRows.length - onboarding.detectedRows.length))
               .map(providerRow)}
+            {mode !== 'cloud' && !website.profile && (
+              <OptionRow
+                icon={hasOpenMoAccountWindow() ? providerIcon('openmo', 'OpenMo') : providerIcon('xd', 'Cindy AI')}
+                label={t('onboarding.connectProvider.cindy.loginTitle')}
+                onClick={() => void signInToCindy()}
+              />
+            )}
           </div>
         </OptionCard>
+        {mode === 'cloud' && onboarding.xdProvider ? (
+          <OptionCard
+            icon={providerIcon('xd', 'Cindy AI')}
+            title={onboarding.xdProvider?.name ?? t('onboarding.connectProvider.cindy.title')}
+            badge={t('firstRunGuide.models.cindy.badge')}
+            body={t('firstRunGuide.models.cindy.body')}
+          >
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              {balance ? (
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-20 font-medium leading-[1.4] tabular-nums text-[var(--confirm-title)]">
+                    {formatOutstandingDebt(balance, billingLocale) ?? money(balance.available)}
+                  </span>
+                  <span className="text-12 leading-relaxed text-[var(--confirm-desc)]">
+                    {!paidBalance && giftedBalance
+                      ? t('firstRunGuide.models.cindy.freeBalance')
+                      : giftedBalance
+                        ? `${t('billing.balance.title')} · ${t('billing.balance.promotional')} ${money(balance.promotionalCredits)}`
+                        : t('billing.balance.title')}
+                  </span>
+                </div>
+              ) : canOpenBilling && balance === undefined ? (
+                <Spinner size={14} className="text-[var(--confirm-desc)]" />
+              ) : (
+                <DoneLine>{t('firstRunGuide.models.cindy.active')}</DoneLine>
+              )}
+              {canOpenBilling ? (
+                <Button variant="secondary" size="sm" tone="quiet" compact type="button" onClick={() => navigate('/settings?tab=billing')}>
+                  {t('billing.sidebar')}
+                </Button>
+              ) : null}
+            </div>
+          </OptionCard>
+        ) : null}
       </Stagger>
     );
   } else if (step === 'import') {
@@ -1007,7 +1009,7 @@ function FirstRunGuideBody({
               <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-4">
                 <div className="flex min-w-0 items-center gap-4">
                   <Dialog.Title asChild>
-                    <h2 className="shrink-0 text-14 font-medium text-[var(--confirm-title)]">{title}</h2>
+                    <h2 className="shrink-0 text-14 font-medium text-[var(--confirm-title)] max-[480px]:sr-only">{title}</h2>
                   </Dialog.Title>
                   {steps && steps.length > 1 ? (
                     <ol className="flex flex-wrap items-center gap-x-3 gap-y-1.5" aria-label={t('firstRunGuide.stepsLabel')}>
@@ -1147,7 +1149,7 @@ function ComputerMark({ label, muted = false }: { label: string; muted?: boolean
 function OptionCard({ icon, title, badge, body, action, children }: {
   icon: ReactNode;
   title: string;
-  badge: string;
+  badge?: string;
   body: string;
   action?: ReactNode;
   children?: ReactNode;
@@ -1155,16 +1157,14 @@ function OptionCard({ icon, title, badge, body, action, children }: {
   return (
     <section className="flex flex-col gap-2.5 rounded-xl border border-[var(--border-default)] px-4 py-3">
       <div className="flex items-start gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-chip)] text-[var(--text-primary)]" aria-hidden="true">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-chip)] text-[var(--text-primary)] max-[480px]:hidden" aria-hidden="true">
           {icon}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-15 font-medium text-[var(--confirm-title)]">{title}</span>
-            <Badge tone="outline">
-              {badge}
-            </Badge>
-            {action ? <span className="ml-auto shrink-0">{action}</span> : null}
+            {badge ? <Badge tone="outline">{badge}</Badge> : null}
+            {action ? <span className="ml-auto shrink-0 max-[480px]:ml-0">{action}</span> : null}
           </div>
           <p className="text-13 leading-relaxed text-[var(--confirm-desc)]">{body}</p>
         </div>
@@ -1216,7 +1216,7 @@ function OptionRow({ icon, label, sub, badge, onClick }: {
             </Badge>
           ) : null}
         </span>
-        {sub ? <span className="truncate text-12 text-[var(--text-tertiary)]">{sub}</span> : null}
+        {sub ? <span title={sub} className="truncate text-12 text-[var(--text-tertiary)]">{sub}</span> : null}
       </span>
       <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-[var(--text-tertiary)] transition-transform group-hover:translate-x-0.5" />
     </button>

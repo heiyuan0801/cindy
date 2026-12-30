@@ -1,3 +1,4 @@
+import { withOpenMoPresets } from '../../shared/openmo.js';
 import type { ModelImageInputCatalogModel } from '../../shared/modelImageInputOverride.js';
 import { effectiveGatewayModelCost } from '../../shared/modelPriceQuote.js';
 import { projectCurrentModelSources } from './model-source-snapshots.js';
@@ -1769,7 +1770,11 @@ export function getActiveLocalModelCatalog() {
 export function getActiveCatalog(): Catalog {
   if (!merged) {
     const catalog = computeMerged();
-    merged = { ...catalog, providers: catalog.providers.map(projectCurrentModelSources) };
+    merged = {
+      ...catalog,
+      presets: withOpenMoPresets(catalog.presets),
+      providers: catalog.providers.map(projectCurrentModelSources),
+    };
   }
   return merged;
 }

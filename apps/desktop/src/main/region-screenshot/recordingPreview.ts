@@ -30,7 +30,7 @@ export class RecordingPreview {
           width: 900, height: 660, minWidth: 480, minHeight: 320,
           frame: false, roundedCorners: true, resizable: true,
           minimizable: true, maximizable: true, fullscreenable: true, skipTaskbar: false,
-          icon: app.isPackaged ? path.join(process.resourcesPath, 'icon.png') : path.join(__dirname, '../../resources/icon.png'),
+          icon: app.isPackaged ? path.join(process.resourcesPath, 'icon.png') : path.join(__dirname, '../../assets/openmo/icon.png'),
           backgroundColor: nativeTheme.shouldUseDarkColors ? '#1f1f1e' : '#f8f8f6',
           preload: 'recordingPreviewPreload.js', query: 'recordingPreview',
         });

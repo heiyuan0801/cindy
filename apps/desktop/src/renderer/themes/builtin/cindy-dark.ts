@@ -1,5 +1,6 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import type { Theme } from '../types';
-import cindyLogoDark from '../../assets/cindy-logo-dark.png';
+import openMoLogo from '../../assets/openmo/wordmark-dark.svg';
 import { CINDY_ACRYLIC_WINDOW_BACKING } from '../../../shared/windowBackdrop';
 import { filledButtonHover, filledButtonPressed } from '../filledButtonStates';
 
@@ -185,7 +186,7 @@ const GENERATED_OVERRIDES = {
 
 export const cindyDark: Theme = {
   id: 'cindy-dark',
-  name: 'CINDY Dark',
+  name: `${BRAND_NAME} Dark`,
   type: 'dark',
   colors: {
     ...GENERATED_OVERRIDES,
@@ -193,5 +194,5 @@ export const cindyDark: Theme = {
     "update-btn-hover": filledButtonHover('var(--update-btn-bg)'),
     "update-btn-pressed": filledButtonPressed('var(--update-btn-bg)'),
   },
-  brand: { logo: { src: cindyLogoDark } },
+  brand: { logo: { src: openMoLogo } },
 };

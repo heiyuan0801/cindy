@@ -48,7 +48,7 @@ const desktopDevCacheRelativeDirs = Object.freeze([
   path.join('apps', 'desktop', '.vite'),
 ]);
 
-export const BRAND_USER_DATA_DIR_NAME = 'Cindy';
+export const BRAND_USER_DATA_DIR_NAME = 'OpenMo';
 
 function desktopEnvSpec() {
   return [{ key: 'VITE_CINDY_AUTH_REGION', value: 'global', force: false }];
@@ -1043,7 +1043,7 @@ export function sanitizeIsolationName(raw) {
 
 export function looksLikeCindyManagedUserDataDir(dir) {
   const base = path.basename(path.resolve(dir));
-  return /^(Cindy|CindyGlobal|CindyDev)(?:-dev2(?:-[A-Za-z0-9_-]+)?)?$/i.test(base);
+  return /^(OpenMo|OpenMoCN|OpenMoDev|Cindy|CindyGlobal|CindyDev)(?:-dev2(?:-[A-Za-z0-9_-]+)?)?$/i.test(base);
 }
 
 export function inheritedUserDataBlocksNamedIsolation(isolatedArg, envUserDataDir, derivedDir) {

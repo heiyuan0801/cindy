@@ -34,7 +34,7 @@ export function stageMacPermissionLocales(resourcesPath: string): void {
       const utf16be = bytes[0] === 0xfe && bytes[1] === 0xff;
       const existing = utf16be ? Buffer.from(bytes).swap16().toString('utf16le')
         : bytes.toString(utf16le ? 'utf16le' : 'utf8');
-      const strings = Object.entries(copy).map(([key, value]) => `${JSON.stringify(key)} = ${JSON.stringify(value)};`).join('\n');
+      const strings = Object.entries(copy).map(([key, value]) => `${JSON.stringify(key)} = ${JSON.stringify(value.replaceAll('Cindy', 'OpenMo'))};`).join('\n');
       const block = `\n// Cindy permission translations\n${strings}\n// End Cindy permission translations\n`;
       if (existing.startsWith('bplist') || /^\s*(?:<\?xml|<plist)/.test(existing.replace(/^\ufeff/, ''))) {
         const original = JSON.parse(execFileSync('/usr/bin/plutil', ['-convert', 'json', '-o', '-', file], { encoding: 'utf8' }));

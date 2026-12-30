@@ -34,7 +34,7 @@ export class ScreenshotEditor {
           width: 1000, height: 800, minWidth: 760, minHeight: 420,
           frame: false, roundedCorners: true, resizable: true,
           minimizable: true, maximizable: true, fullscreenable: true, skipTaskbar: false,
-          icon: app.isPackaged ? path.join(process.resourcesPath, 'icon.png') : path.join(__dirname, '../../resources/icon.png'),
+          icon: app.isPackaged ? path.join(process.resourcesPath, 'icon.png') : path.join(__dirname, '../../assets/openmo/icon.png'),
           backgroundColor: nativeTheme.shouldUseDarkColors ? '#1f1f1e' : '#f8f8f6',
           preload: 'regionScreenshotEditorPreload.js', query: 'regionScreenshotEditor',
         });

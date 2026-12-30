@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { canReuseSyntax } from './remarkMessageSnapshot';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/lib/toast';
@@ -8363,7 +8364,7 @@ export const MessageItem = memo(function MessageItem({
         data={message.systemCardData}
         sessionId={sessionId}
         workingDir={workingDir}
-        voiceCallAssistantLabel={simplifiedBotConversation ? undefined : 'Cindy'}
+        voiceCallAssistantLabel={simplifiedBotConversation ? undefined : BRAND_NAME}
         onDiagnoseError={onDiagnoseError}
         autoResumeInFlight={isAutoResumeRowInFlight({
           isContinuationTurnOwner: isContinuationTurnOwner === true,
@@ -8445,7 +8446,7 @@ export const MessageItem = memo(function MessageItem({
             data={message.systemCardData}
             sessionId={sessionId}
             workingDir={workingDir}
-            voiceCallAssistantLabel={simplifiedBotConversation ? undefined : 'Cindy'}
+            voiceCallAssistantLabel={simplifiedBotConversation ? undefined : BRAND_NAME}
             onDiagnoseError={onDiagnoseError}
           />
         );

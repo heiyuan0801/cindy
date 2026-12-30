@@ -10,19 +10,12 @@ import {
   useActiveThemeSignature,
 } from '@/components/branding/ThemeSignature';
 
-import heroWebp from '@/assets/login/hero.webp';
-import heroWebp2x from '@/assets/login/hero@2x.webp';
-import heroMask from '@/assets/login/hero-mask.svg';
-import wordmarkPng from '@/assets/login/wordmark.png';
-import wordmarkPng2x from '@/assets/login/wordmark@2x.png';
-import wordmarkDarkPng from '@/assets/login/wordmark-dark.png';
-import wordmarkDarkPng2x from '@/assets/login/wordmark-dark@2x.png';
-import sloganPng from '@/assets/login/slogan.png';
-import sloganPng2x from '@/assets/login/slogan@2x.png';
-import sloganDarkPng from '@/assets/login/slogan-dark.png';
-import sloganDarkPng2x from '@/assets/login/slogan-dark@2x.png';
+import openMoIcon from '../../../../assets/openmo/mark.svg';
+import { logoLight, logoDark } from '@/hooks/useBrandLogo';
+import slogan from '@/assets/openmo/slogan.svg';
+import sloganDark from '@/assets/openmo/slogan-dark.svg';
 
-import { brandPlacement, sloganShiftX, splashBrandPlacement } from './loginScale';
+import { brandPlacement, splashBrandPlacement } from './loginScale';
 import { HERO, LOGIN_COLORS, LOGIN_LOCAL_MODE, SLOGAN, STAGE, WORDMARK } from './loginDesignTokens';
 import { useViewportSize } from './LoginStage';
 
@@ -36,7 +29,6 @@ export function LoginBrandStage() {
     handoff.brandLayout === 'splash'
       ? splashBrandPlacement(width, height)
       : brandPlacement(width, height, panelBottomReserve);
-  const sloganShift = sloganShiftX(width, scale);
   const isDark = useIsDarkMode();
   const showStartupArtwork = !handoff.startSignals?.splashExitCompleted || handoff.brandExiting;
   const orgSplash = showStartupArtwork ? readInitialDesktopOrgSplash() : null;
@@ -53,14 +45,8 @@ export function LoginBrandStage() {
         ?? (!themedSplashSrc ? (isDark ? orgSplash.bgLight : orgSplash.bgDark) : null)
         ?? LOGIN_COLORS.bgBase)
       : LOGIN_COLORS.bgBase;
-  const wordmarkSrc = isDark ? wordmarkDarkPng : wordmarkPng;
-  const wordmarkSrcSet = isDark
-    ? `${wordmarkDarkPng} 1x, ${wordmarkDarkPng2x} 2x`
-    : `${wordmarkPng} 1x, ${wordmarkPng2x} 2x`;
-  const sloganSrc = isDark ? sloganDarkPng : sloganPng;
-  const sloganSrcSet = isDark
-    ? `${sloganDarkPng} 1x, ${sloganDarkPng2x} 2x`
-    : `${sloganPng} 1x, ${sloganPng2x} 2x`;
+  const wordmarkSrc = isDark ? logoDark : logoLight;
+  const sloganSrc = isDark ? sloganDark : slogan;
   const signature = useActiveThemeSignature();
   const [writeSignature] = useState(() => handoff.brandLayout === 'splash' && claimStartupSignatureWrite());
 
@@ -107,12 +93,11 @@ export function LoginBrandStage() {
     : {};
 
   const sloganStyle: CSSProperties = {
-    left: SLOGAN.x,
-    top: SLOGAN.y,
+    left: (STAGE.width - SLOGAN.width) / 2,
+    top: WORDMARK.inner.y + 40,
     width: SLOGAN.width,
     height: SLOGAN.height,
     opacity: handoff.sloganRevealed ? 1 : 0,
-    transform: sloganShift !== 0 ? `translateX(${sloganShift}px)` : undefined,
     transition: handoff.isPlaying
       ? `opacity ${LOGIN_HANDOFF_TIMINGS.sloganMs}ms ${LOGIN_HANDOFF_TIMINGS.sloganEasing}`
       : undefined,
@@ -182,22 +167,14 @@ export function LoginBrandStage() {
             onLoad={() => handleAssetSettled('hero')}
             onError={() => handleAssetSettled('hero')}
             className="pointer-events-none absolute select-none object-cover"
-            src={heroWebp}
-            srcSet={`${heroWebp} 1x, ${heroWebp2x} 2x`}
+            src={openMoIcon}
             style={{
               left: HERO.x,
               top: HERO.y,
               width: HERO.size,
               height: HERO.size,
-              maskImage: `url("${heroMask}")`,
-              WebkitMaskImage: `url("${heroMask}")`,
-              maskMode: 'alpha',
-              maskSize: `${HERO.size}px ${HERO.size}px`,
-              maskRepeat: 'no-repeat',
-              maskPosition: 'center',
-              WebkitMaskSize: `${HERO.size}px ${HERO.size}px`,
-              WebkitMaskRepeat: 'no-repeat',
-              WebkitMaskPosition: 'center',
+              padding: HERO.size * 0.315,
+              borderRadius: '50%',
             }}
           />
           {signature ? (
@@ -208,7 +185,7 @@ export function LoginBrandStage() {
               className="pointer-events-none absolute select-none"
               style={{
                 left: WORDMARK.inner.x,
-                top: WORDMARK.inner.y,
+                top: WORDMARK.inner.y - 95,
                 width: WORDMARK.inner.width,
                 height: WORDMARK.inner.height,
               }}
@@ -223,10 +200,9 @@ export function LoginBrandStage() {
               onError={() => handleAssetSettled('wordmark')}
               className="pointer-events-none absolute select-none object-contain"
               src={wordmarkSrc}
-              srcSet={wordmarkSrcSet}
               style={{
                 left: WORDMARK.inner.x,
-                top: WORDMARK.inner.y,
+                top: WORDMARK.inner.y - 95,
                 width: WORDMARK.inner.width,
                 height: WORDMARK.inner.height,
               }}
@@ -242,7 +218,6 @@ export function LoginBrandStage() {
             onError={() => handleAssetSettled('slogan')}
             className="pointer-events-none absolute select-none object-contain"
             src={sloganSrc}
-            srcSet={sloganSrcSet}
             style={sloganStyle}
           />
         </div>

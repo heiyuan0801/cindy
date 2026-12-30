@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { deviceName } from '../device-link/deviceName.js';
 import { uiText } from '../uiText.js';
 import { randomUUID } from 'node:crypto';
@@ -31,7 +32,7 @@ export async function listMemoryManagement(caller: ManagementCaller): Promise<Ma
     const manager = maker.makerMemory;
     entries.push({
       id: 'memory:cindy',
-      label: 'Cindy Memory',
+      label: `${BRAND_NAME} Memory`,
       status: 'available',
       actions: [
         {

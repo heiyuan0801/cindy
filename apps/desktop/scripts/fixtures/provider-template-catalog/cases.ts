@@ -1,6 +1,7 @@
 import retainedDeepSeek from '../../../src/renderer/__tests__/fixtures/deepseek-retained-catalog.json';
 import { BUNDLED_CATALOG, parseCatalog } from '@cindy/model-providers';
-export const presets = BUNDLED_CATALOG.presets ?? [];
+import { withOpenMoPresets } from '../../../src/shared/openmo';
+export const presets = withOpenMoPresets(BUNDLED_CATALOG.presets);
 export const deployments = ['sub2api', 'litellm', 'lmstudio', 'llamacpp', 'vllm'];
 export const bindInput = (url: string) => url.replace(/\{([^}]+)\}/g, (_, key) => key === 'location' ? 'us-central1' : key === 'endpoint' ? 'relay.example/team' : 'ReviewAccount');
 const sharedInterfaceInputs: Record<string, string[]> = {

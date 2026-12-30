@@ -71,6 +71,9 @@ export type DeepLinkPayload =
 
 export function parseDeepLink(url: string): DeepLinkPayload | null {
   if (typeof url !== 'string') return null;
+  if (url.startsWith(URL_PREFIX) && /^(?:group-thread|settings-link|plugin-share|plugin)(?:[/?#]|$)/.test(url.slice(URL_PREFIX.length))) {
+    url = 'cindy://' + url.slice(URL_PREFIX.length);
+  }
   if (url.startsWith('cindy://group-thread/')) return parseGroupThreadLink(url);
   if (/^cindy:\/\/settings-link(?:[/?#]|$)/.test(url)) {
     const target = parseSettingsNavigationUrl(url);

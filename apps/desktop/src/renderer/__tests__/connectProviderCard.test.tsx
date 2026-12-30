@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -53,6 +53,7 @@ vi.mock('@/components/icons/ProviderLogoMark', () => ({
 }));
 
 import { ConnectProviderCard } from '@/components/onboarding/ConnectProviderCard';
+import { useProviderOnboarding } from '@/hooks/useProviderOnboarding';
 import { resetProviderOnboardingDismissal } from '@/state/providerOnboardingDismissal';
 
 function makeProvider(id: string, over?: Partial<ProviderView>): ProviderView {
@@ -133,6 +134,11 @@ beforeEach(() => {
             regionHint: 'cn',
             runtimes: { 'claude-code': { baseUrl: 'https://z' } },
           },
+          {
+            id: 'openmo',
+            name: 'OpenMo',
+            runtimes: { codex: { baseUrl: 'https://openmo.dev/v1' } },
+          },
         ],
       })),
     },
@@ -146,12 +152,13 @@ afterEach(() => {
 });
 
 describe('ConnectProviderCard', () => {
-  it('global 区零连接 → 推荐行(Cindy AI)+ 三条 OAuth 主列;点 Anthropic 落 connect=anthropic', async () => {
+  it('global 区推荐 OpenMo，保留 Cindy AI 和三条 OAuth 主列', async () => {
     await renderCardSettled();
 
     expect(screen.getByTestId('connect-provider-card')).not.toBeNull();
     expect(screen.getByText('Cindy AI')).not.toBeNull();
-    expect(screen.getByText('onboarding.connectProvider.recommendedLabel')).not.toBeNull();
+    expect(screen.getByText('onboarding.connectProvider.recommendedLabel').closest('button'))
+      .toBe(screen.getByText('OpenMo').closest('button'));
     expect(screen.getByText('Anthropic')).not.toBeNull();
     expect(screen.getByText('OpenAI')).not.toBeNull();
     expect(screen.getByText('xAI')).not.toBeNull();
@@ -162,7 +169,7 @@ describe('ConnectProviderCard', () => {
     );
   });
 
-  it('检测到本机 CLI 已登录 → 该渠道置顶带徽标;只安装未登录不置顶,回落普通行', async () => {
+  it('检测到本机 CLI 已登录时排在 OpenMo 后，保留已检测徽标', async () => {
     detectState.detections = [
       { cli: 'claude-cli', providerId: 'anthropic', installed: true, loggedIn: true },
       { cli: 'codex-cli', providerId: 'openai', installed: true, loggedIn: false },
@@ -179,6 +186,7 @@ describe('ConnectProviderCard', () => {
 
     const card = screen.getByTestId('connect-provider-card');
     const labels = Array.from(card.querySelectorAll('button')).map((b) => b.textContent ?? '');
+    expect(labels[0]).toContain('OpenMo');
     expect(labels.findIndex((x) => x.includes('Anthropic'))).toBeLessThan(
       labels.findIndex((x) => x.includes('Cindy AI')),
     );
@@ -206,13 +214,15 @@ describe('ConnectProviderCard', () => {
     resetProviderOnboardingDismissal();
     await renderCardSettled();
     fireEvent.click(screen.getByText('onboarding.connectProvider.othersToggle').closest('button')!);
+    expect(screen.getAllByText('OpenMo')).toHaveLength(1);
+    expect(screen.getAllByRole('button')[0]!.textContent).toContain('OpenMo');
     expect(screen.getByText('Anthropic')).not.toBeNull();
     expect(screen.getByText('OpenAI')).not.toBeNull();
     expect(screen.getByText('xAI')).not.toBeNull();
     expect(screen.getByText('DeepSeek')).not.toBeNull();
   });
 
-  it('cloud 模式点推荐行 → connect=xd;「我有 API key」→ wizard=1', async () => {
+  it('cloud 模式保留 Cindy AI 连接和通用 API Key 向导', async () => {
     await renderCardSettled();
 
     fireEvent.click(screen.getByText('Cindy AI').closest('button')!);
@@ -224,7 +234,15 @@ describe('ConnectProviderCard', () => {
     expect(screen.getByTestId('location').textContent).toBe('/settings?tab=providers&wizard=1');
   });
 
-  it('local(跳过登录)模式 → 推荐行为「登录 Cindy」,点击落 /login', async () => {
+  it.each(['local', 'cloud'])('%s 模式点推荐行直接进入 OpenMo 预设', async (mode) => {
+    authState.mode = mode;
+    await renderCardSettled();
+    fireEvent.click(screen.getByText('onboarding.connectProvider.recommendedLabel'));
+    expect(screen.getByTestId('location').textContent).toBe('/settings?tab=providers&connect=openmo');
+    expect(exitLocalModeMock).not.toHaveBeenCalled();
+  });
+
+  it('本地模式下仍可主动登录 Cindy', async () => {
     authState.mode = 'local';
     await renderCardSettled();
 
@@ -232,6 +250,36 @@ describe('ConnectProviderCard', () => {
     fireEvent.click(loginRow.closest('button')!);
     await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/login'));
     expect(exitLocalModeMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('目录读取失败时仍可从本地预设进入 OpenMo', async () => {
+    vi.mocked(window.electronAPI.maker.listProviderPresets).mockRejectedValueOnce(new Error('offline'));
+    renderCard();
+    expect(screen.getByText('OpenMo')).toBeTruthy();
+    fireEvent.click(await screen.findByText('onboarding.connectProvider.othersToggle'));
+    expect(screen.getByText('OpenMo · Claude')).toBeTruthy();
+    fireEvent.click(screen.getByText('OpenMo'));
+    expect(screen.getByTestId('location').textContent).toBe('/settings?tab=providers&connect=openmo');
+  });
+
+  it.each(['openmo', 'openmo-anthropic'])('首次引导在重命名的 %s 渠道连上后移除推荐，保留其他渠道', async (catalogPresetId) => {
+    const { result, rerender } = renderHook(() => useProviderOnboarding({ loadPresets: true, always: true }));
+    await waitFor(() => expect(result.current.moreRows.length).toBeGreaterThan(0));
+    expect(result.current.recommendedRow).toMatchObject({
+      kind: 'preset', preset: { id: 'openmo' }, recommended: true,
+    });
+    providersState.providers = [...baseProviders, {
+      id: 'my-provider', connected: true, source: 'user',
+      routing: { pi: { catalogPresetId } },
+    }];
+    rerender();
+    expect(result.current.recommendedRow).toBeUndefined();
+    expect(result.current.moreRows).not.toContainEqual(expect.objectContaining({
+      preset: expect.objectContaining({ id: 'openmo' }),
+    }));
+    expect(result.current.moreRows).toContainEqual(expect.objectContaining({
+      preset: expect.objectContaining({ id: 'deepseek' }),
+    }));
   });
 
   it('「其他供应商」懒加载预设,展开后点预设行落 connect=<presetId>', async () => {

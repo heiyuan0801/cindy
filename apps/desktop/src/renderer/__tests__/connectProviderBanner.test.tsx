@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -110,21 +110,14 @@ describe('ConnectProviderBanner', () => {
     expect(screen.queryByTestId('connect-provider-banner')).toBeNull();
   });
 
-  it('零连接 + cloud → 渲染,CTA 落 /settings?tab=providers', () => {
+  it.each(['local', 'cloud'])('%s 模式无连接时，主按钮直接配置 OpenMo', (mode) => {
+    authState.mode = mode;
     renderBanner();
 
     expect(screen.getByTestId('connect-provider-banner')).not.toBeNull();
     fireEvent.click(screen.getByText('onboarding.connectProvider.banner.connectCta'));
-    expect(screen.getByTestId('location').textContent).toBe('/settings?tab=providers');
-  });
-
-  it('local 模式 CTA 变登录,落 /login', async () => {
-    authState.mode = 'local';
-    renderBanner();
-
-    fireEvent.click(screen.getByText('onboarding.connectProvider.banner.loginCta'));
-    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/login'));
-    expect(exitLocalModeMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('location').textContent).toBe('/settings?tab=providers&connect=openmo');
+    expect(exitLocalModeMock).not.toHaveBeenCalled();
   });
 
   it('有已连接来源 → 渲染 null', () => {

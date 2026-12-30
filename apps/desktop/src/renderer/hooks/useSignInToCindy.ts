@@ -1,3 +1,4 @@
+import { hasOpenMoAccountWindow, runOpenMoAccount } from './useOpenMoAccount';
 import { useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -18,6 +19,12 @@ export function useSignInToCindy(returnTo?: string): () => Promise<SignInToCindy
   const leavingRef = useRef(false);
 
   return useCallback(() => {
+    if (hasOpenMoAccountWindow() && mode !== 'cloud') {
+      return runOpenMoAccount('login').then((status): SignInToCindyResult => {
+        if (status === 'unavailable') toast.error(t('login.errors.AUTH_REQUEST_FAILED'));
+        return status === 'connected' ? 'proceeded' : 'cancelled';
+      });
+    }
     if (leavingRef.current) return Promise.resolve<SignInToCindyResult>('cancelled');
     leavingRef.current = true;
     const navigateAfterExit = async (): Promise<SignInToCindyResult> => {

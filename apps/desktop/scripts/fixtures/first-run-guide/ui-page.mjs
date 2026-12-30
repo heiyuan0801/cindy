@@ -15,22 +15,35 @@ async function next(page, ui, key = 'firstRunGuide.next') {
   await page.getByRole('button', { name: await ui.t(key), exact: true }).click();
 }
 
+async function finishIntro(page, ui) {
+  for (const step of ['welcome', 'team', 'remote', 'game']) {
+    const title = await ui.t(`firstRunGuide.cindy3d.pages.${step}.title`);
+    await page.getByRole('heading', { name: title, exact: true }).waitFor();
+    await next(page, ui, step === 'game' ? 'firstRunGuide.cindy3d.start' : 'firstRunGuide.cindy3d.next');
+  }
+}
+
 export default {
   name: 'first-run-guide',
   entry: './first-run-guide-fixture.tsx',
   viewport: { width: 1040, height: 760 },
-  real: 'FirstRunGuide (step selection, the cover and every step page, the parked bar), useProviderOnboarding rows inside the model step, FirstRunGuideSection, translations and themes',
-  notCovered: 'Main-side once-only decision and reading other computers (unit-tested in src/main/setup-migration), the sign-in trigger and its wait for earlier-version data (SetupMigrationHost test), the Migration Assistant, provider wizard, task import page and teammate import form that the steps hand off to, real provider/session data and a real first sign-in',
+  real: 'FirstRunGuide (step selection, the static cover posters and every step page, the parked bar), useProviderOnboarding rows inside the model step, FirstRunGuideSection, translations and themes',
+  notCovered: 'The WebGL stage requires a GLB fetch blocked by the UI harness. The fixture exercises the built-in static poster fallback. Main-side once-only decision and reading other computers (unit-tested in src/main/setup-migration), the sign-in trigger and its wait for earlier-version data (SetupMigrationHost test), the Migration Assistant, provider wizard, task import page and teammate import form that the steps hand off to, real provider/session data and a real first sign-in',
   stubs: {
-    'src/renderer/contexts/AuthContext': "export const useAuth = () => ({ mode: 'cloud', dataOwnerId: 'fixture', isAuthenticated: true, isInitializing: false, user: { membershipKind: 'personal' }, exitLocalMode: async () => {} });",
+    'src/renderer/features/first-run-guide/cindy-3d/stage': "export const createStage = async () => { throw new Error('WebGL unavailable in the offline fixture'); };",
+    'src/renderer/contexts/AuthContext': "export const useAuth = () => ({ mode: window.__guideLocal ? 'local' : 'cloud', dataOwnerId: 'fixture', isAuthenticated: !window.__guideLocal, isInitializing: false, user: { membershipKind: 'personal' }, exitLocalMode: async () => {} });",
     'src/renderer/components/settings/useProviderSubscriptionCard': "export const useProviderSubscriptionCard = (provider) => (provider?.connected ? { identity: 'alex@example.com', planLabel: 'Pro', windows: [] } : null);",
     'src/renderer/hooks/useProviders': 'export const useProviders = () => ({ providers: window.__guideProviders, providerOrder: [], ownerGeneration: 0, loading: false, error: null, loadFailed: false, refetch: async () => true });',
   },
   cases: {
-    default: { about: 'A new user on a new computer starts with what Cindy is', data: { context: fresh, tasks, companions } },
-    models: { about: 'Give Cindy a model: what the official service offers, and using your own plan alongside it', data: { context: fresh, tasks, companions } },
+    default: { about: 'Welcome to OpenMo on a new computer', data: { context: fresh, tasks, companions } },
+    models: { about: 'OpenMo API key, other providers and the signed-in Cindy balance', data: { context: fresh, tasks, companions } },
+    'models-local': {
+      about: 'Use an OpenMo API key without signing into Cindy or hiding other connections',
+      data: { context: fresh, local: true },
+    },
     'models-connected': {
-      about: 'A provider that is already connected leads the list as a row with its account and plan',
+      about: 'An existing subscription shows its account and plan',
       data: { context: { ...fresh, manual: true }, connected: true, ownConnected: true },
     },
     'models-paid': {
@@ -83,7 +96,7 @@ export default {
       },
     },
     legacy: { about: 'Right after earlier-version data was brought over, the guide lists it first', data: { context: { ...fresh, legacyMigrated: true }, connected: true, lastRun: null } },
-    walkthrough: { about: 'The whole new-user path in order: meet Cindy, leave to connect a model and come back, import tasks, finish', data: { context: fresh, tasks, companions } },
+    walkthrough: { about: 'The whole new-user path in order: meet OpenMo, leave to connect a model and come back, import tasks, finish', data: { context: fresh, tasks, companions } },
     parked: { about: 'While a step is finished on another page, a small bar offers the way back', data: { context: fresh, parked: true } },
     settings: { about: 'Settings → General entry that reopens the guide with every step', data: { surface: 'settings', tasks }, viewport: { width: 900, height: 760 } },
   },
@@ -91,7 +104,7 @@ export default {
     if (ui.case === 'settings') {
       assert.equal(await page.getByRole('dialog').count(), 0);
       await page.getByRole('button', { name: await ui.t('firstRunGuide.settings.open'), exact: true }).click();
-      await page.getByText(await ui.t('firstRunGuide.intro.lead'), { exact: true }).waitFor();
+      await page.getByText(await ui.t('firstRunGuide.cindy3d.pages.welcome.title'), { exact: true }).waitFor();
       return;
     }
     if (ui.case === 'parked') {
@@ -101,13 +114,13 @@ export default {
       return;
     }
     if (ui.case === 'models-connected') {
-      await next(page, ui, 'firstRunGuide.intro.start');
+      await finishIntro(page, ui);
       await next(page, ui, 'firstRunGuide.skip');
       await page.getByText('alex@example.com · Pro', { exact: true }).waitFor();
       return;
     }
     if (ui.case === 'models-paid') {
-      await next(page, ui, 'firstRunGuide.intro.start');
+      await finishIntro(page, ui);
       await next(page, ui, 'firstRunGuide.skip');
       await page.getByText(await ui.t('billing.balance.title'), { exact: false }).first().waitFor();
       assert.equal(await page.getByText(await ui.t('firstRunGuide.models.cindy.freeBalance'), { exact: true }).count(), 0);
@@ -116,26 +129,32 @@ export default {
     if (ui.case === 'migration') {
       await page.getByText(await ui.t('firstRunGuide.migration.title'), { exact: true }).waitFor();
       await page.getByRole('button', { name: await ui.t('firstRunGuide.migration.startFrom', { name: 'MacBook Pro' }), exact: true }).waitFor();
-      assert.equal(await page.getByText(await ui.t('firstRunGuide.intro.lead'), { exact: true }).count(), 0);
+      assert.equal(await page.getByText(await ui.t('firstRunGuide.cindy3d.pages.welcome.title'), { exact: true }).count(), 0);
       return;
     }
     if (ui.case === 'migration-offline') {
       await page.getByText(await ui.t('firstRunGuide.migration.title'), { exact: true }).waitFor();
       await page.getByRole('button', { name: await ui.t('firstRunGuide.migration.recheck'), exact: true }).waitFor();
-      assert.equal(await page.getByText(await ui.t('firstRunGuide.intro.lead'), { exact: true }).count(), 0);
+      assert.equal(await page.getByText(await ui.t('firstRunGuide.cindy3d.pages.welcome.title'), { exact: true }).count(), 0);
       return;
     }
     if (ui.case === 'legacy') {
       await page.getByText(await ui.t('firstRunGuide.legacy.title'), { exact: true }).waitFor();
       return;
     }
-    await page.getByText(await ui.t('firstRunGuide.intro.lead'), { exact: true }).waitFor();
-    if (ui.case === 'default') return;
-    const start = () => next(page, ui, 'firstRunGuide.intro.start');
-    const modelsTitle = page.getByText(await ui.t('firstRunGuide.models.title'), { exact: true });
+    await page.getByText(await ui.t('firstRunGuide.cindy3d.pages.welcome.title'), { exact: true }).waitFor();
+    if (ui.case === 'default') {
+      const mark = page.getByRole('img', { name: 'OpenMo', exact: true });
+      await mark.waitFor();
+      if (ui.theme === 'light') await next(page, ui, 'firstRunGuide.cindy3d.themeToLight');
+      await mark.evaluate(image => image.decode());
+      assert.ok(await mark.evaluate(image => image.naturalWidth > 0));
+      return;
+    }
+    const modelsTitle = page.getByText(await ui.t('firstRunGuide.models.title'), { exact: true }).and(page.locator('p'));
     if (ui.case === 'walkthrough') {
       await ui.capture('1-intro');
-      await start();
+      await finishIntro(page, ui);
       await modelsTitle.waitFor();
       await ui.capture('2-models');
       await page.getByText('OpenAI', { exact: true }).click();
@@ -156,8 +175,23 @@ export default {
       await page.getByText(await ui.t('firstRunGuide.finish.importStarted'), { exact: true }).waitFor();
       return;
     }
-    await start();
+    await finishIntro(page, ui);
     await modelsTitle.waitFor();
+    if (ui.case === 'models-local' || ui.case === 'models') {
+      const openMo = page.getByRole('button').filter({ has: page.getByText('OpenMo', { exact: true }) });
+      await openMo.waitFor();
+      assert.equal(await page.getByText(await ui.t('onboarding.connectProvider.recommendedLabel'), { exact: true }).count(), 1);
+      assert.ok(await openMo.getByText(await ui.t('onboarding.connectProvider.recommendedLabel'), { exact: true }).isVisible());
+      await page.getByText('OpenAI', { exact: true }).waitFor();
+      if (ui.case === 'models-local') {
+        assert.equal(await page.getByText(await ui.t('billing.balance.title'), { exact: false }).count(), 0);
+        await ui.capture('openmo-local');
+        await openMo.click();
+        await page.getByRole('button', { name: await ui.t('firstRunGuide.resume.back'), exact: true }).waitFor();
+        assert.equal(await page.getByRole('dialog').count(), 0);
+        return;
+      }
+    }
     if (ui.case === 'finish') {
       await page.getByText(await ui.t('firstRunGuide.models.cindy.freeBalance'), { exact: true }).waitFor();
       await ui.capture('models-ready');

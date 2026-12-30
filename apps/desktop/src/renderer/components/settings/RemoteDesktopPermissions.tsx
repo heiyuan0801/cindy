@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { Check, ChevronRight, FolderOpen, MousePointer2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { DesktopPermission } from '@cindy/device-link';
@@ -35,7 +36,7 @@ export function RemoteDesktopPermissionsPanel({
   );
   const bundle = status?.appBundlePath;
   const service = status?.permissionAppName;
-  const app = service ?? window.electronAPI.macPermissionAppName ?? 'Cindy';
+  const app = service ?? window.electronAPI.macPermissionAppName ?? BRAND_NAME;
   const icon =
     status?.permissionAppIcon ??
     (service && service !== 'CindyRemoteDaemon' ? remoteDesktopIcon : undefined);

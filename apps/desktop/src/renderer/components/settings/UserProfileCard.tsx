@@ -1,3 +1,4 @@
+import { openMoBalance, runOpenMoAccount, useOpenMoAccount } from '@/hooks/useOpenMoAccount';
 import { Button } from '@/components/ui/button';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -40,6 +41,7 @@ function abbreviateUserId(id: string): string {
 
 export function UserProfileCard() {
   const { user, mode } = useAuth();
+  const account = useOpenMoAccount();
   const confirmDialog = useOptionalConfirmDialog();
   const { handleLogout } = useLogout();
   const signInToCindy = useSignInToCindy();
@@ -65,6 +67,30 @@ export function UserProfileCard() {
     setOrgLogoError(false);
   }, [orgLogoUrl]);
 
+  if (!user && mode === 'local' && account.profile) {
+    const profile = account.profile;
+    const balance = openMoBalance(profile, document.documentElement.lang || 'en');
+    return (
+      <div className="flex w-full flex-wrap items-center gap-3 rounded-xl border border-[var(--settings-profile-card-border)] bg-[var(--settings-profile-card-bg)] p-5">
+        <div className="min-w-0 flex-1 basis-44">
+          <p className="truncate text-18 font-medium text-[var(--settings-profile-name)]">{profile.name}</p>
+          <p className="mt-1 truncate text-12 text-[var(--text-secondary)]">
+            {['OpenMo', profile.name !== profile.email && profile.email, balance].filter(Boolean).join(' · ')}
+          </p>
+          {account.failed && <p role="alert" className="text-12">{t('login.errors.AUTH_REQUEST_FAILED')}</p>}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" compact type="button" disabled={account.busy}
+            onClick={() => void runOpenMoAccount('dashboard')}>{t('openmo.usage')}</Button>
+          <Button variant="secondary" size="sm" compact type="button" disabled={account.busy}
+            onClick={() => void runOpenMoAccount('keys')}>{t('settings.providers.wizard.setupLink.apiKey')}</Button>
+          <Button variant="secondary" size="sm" compact type="button" disabled={account.busy}
+            onClick={() => void runOpenMoAccount('logout')}>{t('settings.logout.button')}</Button>
+        </div>
+      </div>
+    );
+  }
+
   if (!user && mode === 'local') {
     return (
       <div
@@ -87,11 +113,12 @@ export function UserProfileCard() {
         </div>
         <div className="flex shrink-0 items-center">
           <Button
-            data-settings-search-action="Leave local mode and open the sign-in page"
+            data-settings-search-action="Open the OpenMo account sign-in window"
             variant="secondary"
             size="sm"
             compact
             type="button"
+            disabled={account.busy}
             onClick={() => void signInToCindy()}
           >
             {t('settings.userProfile.local.signIn')}

@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import type { KeyboardEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
@@ -113,7 +114,7 @@ export function AwayFromComputerSection() {
     }
   };
 
-  const appName = appPath?.split('/').pop()?.replace(/\.app$/, '') || 'Cindy';
+  const appName = appPath?.split('/').pop()?.replace(/\.app$/, '') || BRAND_NAME;
   const revealApp = async (filePath: string) => {
     try {
       const result = await window.electronAPI.showItemInFolder({ filePath });
@@ -144,7 +145,7 @@ export function AwayFromComputerSection() {
         )}
         <p className="whitespace-pre-line text-12 leading-[1.5] text-[var(--text-secondary)]">
           {modernPermissions
-            ? t('macControlPermission.review', { app: appPath?.split('/').pop() ?? 'Cindy' })
+            ? t('macControlPermission.review', { app: appPath?.split('/').pop() ?? BRAND_NAME })
             : t('settings.windowBehavior.awayGuard.permission')}
         </p>
       </div>

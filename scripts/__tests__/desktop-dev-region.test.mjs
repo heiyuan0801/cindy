@@ -17,10 +17,10 @@ import {
 } from "../shared/desktop-dev-region.mjs";
 
 test("desktop shared userData follows the region identity", () => {
-  assert.equal(desktopUserDataDirNameForRegion(), "CindyGlobal");
-  assert.equal(desktopUserDataDirNameForRegion("global"), "CindyGlobal");
-  assert.equal(desktopUserDataDirNameForRegion("cn"), "Cindy");
-  assert.equal(desktopUserDataDirNameForRegion("dev"), "CindyDev");
+  assert.equal(desktopUserDataDirNameForRegion(), "OpenMo");
+  assert.equal(desktopUserDataDirNameForRegion("global"), "OpenMo");
+  assert.equal(desktopUserDataDirNameForRegion("cn"), "OpenMoCN");
+  assert.equal(desktopUserDataDirNameForRegion("dev"), "OpenMoDev");
   assert.throws(
     () => desktopUserDataDirNameForRegion("us"),
     /expected cn, global or dev/,
@@ -30,7 +30,7 @@ test("desktop shared userData follows the region identity", () => {
 test("desktop userData path follows platform appData rules and selected region", () => {
   assert.equal(
     desktopUserDataDirForRegion("global", "darwin", {}, "/Users/tester"),
-    "/Users/tester/Library/Application Support/CindyGlobal",
+    "/Users/tester/Library/Application Support/OpenMo",
   );
   assert.equal(
     desktopUserDataDirForRegion(
@@ -39,7 +39,7 @@ test("desktop userData path follows platform appData rules and selected region",
       { XDG_CONFIG_HOME: "/tmp/config" },
       "/home/tester",
     ),
-    "/tmp/config/Cindy",
+    "/tmp/config/OpenMoCN",
   );
   assert.equal(
     desktopUserDataDirForRegion(
@@ -48,7 +48,7 @@ test("desktop userData path follows platform appData rules and selected region",
       { APPDATA: "C:\\Users\\tester\\AppData\\Roaming" },
       "C:\\Users\\tester",
     ),
-    "C:\\Users\\tester\\AppData\\Roaming\\CindyDev",
+    "C:\\Users\\tester\\AppData\\Roaming\\OpenMoDev",
   );
 });
 

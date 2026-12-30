@@ -1,3 +1,4 @@
+import { BRAND_IDENTITY } from '@cindy/maker-shared/brand-identity';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -73,7 +74,7 @@ export function nativeBindingRoot(
       : platform === 'win32'
         ? env.LOCALAPPDATA || path.join(home, 'AppData/Local')
         : path.join(home, '.local/share');
-  return path.join(base, 'Cindy', 'browser-native');
+  return path.join(base, BRAND_IDENTITY.userDataDirName, 'browser-native');
 }
 
 export function createNativeBinding(options: NativeBindingOptions): NativeBinding {

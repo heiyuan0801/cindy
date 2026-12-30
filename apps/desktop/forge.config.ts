@@ -19,7 +19,7 @@ import {
 import type { ForgeArch, ForgeConfig, ForgePlatform } from '@electron-forge/shared-types';
 import { CindyMakerDeb, linuxDebRecommends, linuxDesktopMimeTypes, stageLinuxBuildInfo } from './forge-linux';
 import {
-  BRAND_IDENTITY,
+  OPENMO_DESKTOP_IDENTITY as BRAND_IDENTITY,
   allDeepLinkSchemes,
   brandAppId,
   brandBundleIdPrefix,
@@ -54,6 +54,9 @@ const _require = createRequire(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const DESKTOP_PACKAGE_VERSION = (_require('./package.json') as { version: string }).version;
 const DESKTOP_TARGET_VERSION = desktopTargetVersion(DESKTOP_PACKAGE_VERSION, process.env.APP_VERSION);
+if (DESKTOP_TARGET_VERSION.version !== '0.0.0' || DESKTOP_PACKAGE_VERSION !== '0.0.0') {
+  throw new Error('OpenMo requires a versionless community build to keep upstream application updates disabled.');
+}
 const CINDY_SOURCE_METADATA_PATH = path.join(__dirname, 'resources', 'cindy-source.json');
 const REMOTE_DAEMON_RELEASE_DIR = process.env.CINDY_REMOTE_DAEMON_RELEASE_DIR?.trim();
 const REMOTE_DAEMON_STAGE = REMOTE_DAEMON_RELEASE_DIR
@@ -107,9 +110,9 @@ const CINDY_REGION = resolveCindyRegion(
   process.env.CINDY_AUTH_REGION?.trim() || process.env.VITE_CINDY_AUTH_REGION,
 );
 process.env.VITE_CINDY_AUTH_REGION = CINDY_REGION;
-const CINDY_APP_ID = brandAppId(CINDY_REGION);
-const CINDY_UTI_PREFIX = brandBundleIdPrefix(CINDY_REGION);
-const CINDY_EXE = brandExecutableName(CINDY_REGION);
+const CINDY_APP_ID = brandAppId(CINDY_REGION, BRAND_IDENTITY);
+const CINDY_UTI_PREFIX = brandBundleIdPrefix(CINDY_REGION, BRAND_IDENTITY);
+const CINDY_EXE = brandExecutableName(CINDY_REGION, BRAND_IDENTITY);
 const UPDATER_EXE = `${BRAND_IDENTITY.updaterName}.exe`;
 
 const DISCORD_RUNTIME_DEPS = ['discord.js'];
@@ -220,9 +223,8 @@ function copySqliteVecBinary(buildPath: string, targetPlatform: string, targetAr
     targetPlatform === 'win32' ? 'vec0.dll' : targetPlatform === 'linux' ? 'vec0.so' : 'vec0.dylib';
   const platformDir = `${targetPlatform}-${targetArch}`;
   const src = path.join(__dirname, 'native', 'sqlite-vec', platformDir, ext);
-  if (!fs.existsSync(src)) {
-    console.warn(`[forge:afterCopy] sqlite-vec binary not found at ${src}, skipping`);
-    return;
+  if (!fs.existsSync(src) || fs.statSync(src).size < 1024) {
+    throw new Error(`SQLite extension missing. Run git lfs pull --include="apps/desktop/native/sqlite-vec/${platformDir}/${ext}" before packaging.`);
   }
   const dst = path.join(buildPath, 'native', 'sqlite-vec', platformDir);
   fs.mkdirSync(dst, { recursive: true });
@@ -300,9 +302,34 @@ async function rebuildNativeDepsInPackage(
 const isDev =
   process.env.NODE_ENV !== 'production' &&
   !process.argv.includes('make') &&
-  !process.argv.includes('package');
-const serialCiVite = !isDev && process.platform === 'darwin' && process.env.GITHUB_ACTIONS === 'true' &&
-  process.env.CINDY_FORGE_CI_ARTIFACT === '1';
+  !process.argv.includes('package') &&
+  !/^electron-forge-(package|make)\.js$/.test(path.basename(process.argv[1] ?? ''));
+const isolatedRenderer = !isDev && process.platform === 'darwin' && os.totalmem() <= 24 * 1024 ** 3;
+const serialCiVite = !isDev && process.platform === 'darwin' && (
+  isolatedRenderer ||
+  (process.env.GITHUB_ACTIONS === 'true' && process.env.CINDY_FORGE_CI_ARTIFACT === '1')
+);
+
+function openMoVitePlugin(plugin: VitePlugin): VitePlugin {
+  if (isolatedRenderer) {
+    plugin.buildRenderer = async () => {
+      const run = spawnSync(process.execPath, [
+        '--max-old-space-size=4608',
+        path.join(__dirname, 'scripts/ci/openmo-renderer.mjs'),
+        JSON.stringify(plugin.config.renderer),
+      ], {
+        cwd: __dirname,
+        env: { ...process.env, RAYON_NUM_THREADS: '2', GOMAXPROCS: '2' },
+        stdio: 'inherit',
+      });
+      if (run.error) throw run.error;
+      if (run.status !== 0) throw new Error(`OpenMo renderer build failed (${run.signal ?? run.status})`);
+      return undefined;
+    };
+  }
+  return serializeCiVitePackaging(plugin, serialCiVite);
+}
+
 const usePrebuiltPersonalInterface = isDev && /^[a-f0-9]{64}$/.test(process.env.CINDY_PERSONAL_ASSET_DIGEST ?? '') &&
   !!process.env.CINDY_PERSONAL_GENERATION && !!process.env.CINDY_PERSONAL_MONITOR_DIR;
 const isWin = process.platform === 'win32';
@@ -596,7 +623,9 @@ function stageRipgrep(targetPlatform: string, targetArch: string): void {
 
 function extraResourcesForTarget(targetPlatform: string, targetArch: string): string[] {
   const base = [
-    'resources/icon.png',
+    'assets/openmo/icon.png',
+    path.join(REPO_ROOT, 'LICENSE'),
+    path.join(REPO_ROOT, 'NOTICE'),
     'resources/cindy-source.json',
     'resources/cindy-version-protocol.json',
     'resources/legacy-teammate-avatars',
@@ -632,7 +661,7 @@ function extraResourcesForTarget(targetPlatform: string, targetArch: string): st
 
   if (targetPlatform === 'darwin') {
     base.push('resources/cli');
-    base.push('resources/icon-dock.png', 'resources/app-icons');
+    base.push('resources/app-icons');
   }
   if (targetPlatform === 'linux') base.push('resources/linux');
 
@@ -1813,8 +1842,8 @@ const makers: ForgeConfig['makers'] = [
       sharedMimeInfoXml: path.join(__dirname, 'resources', 'linux', 'cindy-mime.xml'),
       options: {
         categories: ['Development'],
-        icon: path.join(__dirname, 'resources', 'icon.png'),
-        mimeType: linuxDesktopMimeTypes(allDeepLinkSchemes()),
+        icon: path.join(__dirname, 'assets', 'openmo', 'icon.png'),
+        mimeType: linuxDesktopMimeTypes(allDeepLinkSchemes(BRAND_IDENTITY)),
         maintainer: 'Lizi <feedback@cindy.app>',
         name: CINDY_EXE.toLowerCase(),
         bin: CINDY_EXE,
@@ -1854,8 +1883,8 @@ if (isWin) {
           oneClick: false,
           allowElevation: true,
           allowToChangeInstallationDirectory: false,
-          installerIcon: 'resources/icon.ico',
-          uninstallerIcon: 'resources/icon.ico',
+          installerIcon: 'assets/openmo/icon.ico',
+          uninstallerIcon: 'assets/openmo/icon.ico',
           createDesktopShortcut: 'always',
           createStartMenuShortcut: true,
           shortcutName: CINDY_EXE,
@@ -1869,6 +1898,7 @@ if (isWin) {
 
 const config: ForgeConfig = {
   packagerConfig: {
+    ...(process.env.OPENMO_ELECTRON_ZIP_DIR ? { electronZipDir: process.env.OPENMO_ELECTRON_ZIP_DIR } : {}),
     asar: {
       unpack:
         '**/{@img/{sharp-libvips-*,sharp-win32-*},@koromix/koffi-win32-*,native/sqlite-vec,node-pty,sherpa-onnx-{darwin,win,linux}-*}/**',
@@ -1877,31 +1907,31 @@ const config: ForgeConfig = {
     executableName: CINDY_EXE,
     appBundleId: CINDY_APP_ID,
     win32metadata: {
-      CompanyName: 'XD',
-      ProductName: 'Cindy',
+      CompanyName: BRAND_IDENTITY.displayName,
+      ProductName: BRAND_IDENTITY.displayName,
       FileDescription: BRAND_IDENTITY.displayName,
     },
-    icon: 'resources/icon',
+    icon: 'assets/openmo/icon',
     protocols: [
-      { name: 'Cindy Deep Link', schemes: [...allDeepLinkSchemes()] },
+      { name: 'OpenMo Deep Link', schemes: [...allDeepLinkSchemes(BRAND_IDENTITY)] },
     ],
     extendInfo: {
-      NSMicrophoneUsageDescription: 'Cindy uses the microphone for voice input and screen recordings.',
+      NSMicrophoneUsageDescription: 'OpenMo uses the microphone for voice input and screen recordings.',
       NSSpeechRecognitionUsageDescription:
-        'Cindy uses on-device speech recognition for fast voice input preview and offline fallback.',
-      NSAudioCaptureUsageDescription: 'Cindy captures computer audio for screen recordings and your connected remote desktop.',
+        'OpenMo uses on-device speech recognition for fast voice input preview and offline fallback.',
+      NSAudioCaptureUsageDescription: 'OpenMo captures computer audio for screen recordings and your connected remote desktop.',
       NSDesktopFolderUsageDescription:
-        "Cindy's AI agent needs access to read and write files on your Desktop.",
+        "OpenMo's AI agent needs access to read and write files on your Desktop.",
       NSDocumentsFolderUsageDescription:
-        "Cindy's AI agent needs access to read and write files in your Documents folder.",
+        "OpenMo's AI agent needs access to read and write files in your Documents folder.",
       NSDownloadsFolderUsageDescription:
-        "Cindy's AI agent needs access to read and write files in your Downloads folder.",
+        "OpenMo's AI agent needs access to read and write files in your Downloads folder.",
       NSAppleEventsUsageDescription:
-        'Cindy uses Apple Events to read Contacts you import and to add or update Contacts you explicitly export.',
+        'OpenMo uses Apple Events to read Contacts you import and to add or update Contacts you explicitly export.',
       NSContactsUsageDescription:
-        'Cindy accesses Contacts only when you import them or explicitly export additions or updates.',
+        'OpenMo accesses Contacts only when you import them or explicitly export additions or updates.',
       NSLocalNetworkUsageDescription:
-        'Cindy uses your local network to connect directly, with encryption, to your other devices signed in to the same account.',
+        'OpenMo uses your local network to connect directly, with encryption, to your other devices signed in to the same account.',
       CFBundleDocumentTypes: [
         {
           CFBundleTypeName: 'Folder',
@@ -1912,7 +1942,7 @@ const config: ForgeConfig = {
         {
           CFBundleTypeName: 'Cindy Cartridge',
           CFBundleTypeRole: 'Viewer',
-          LSHandlerRank: 'Owner',
+          LSHandlerRank: 'Alternate',
           LSItemContentTypes: [`${CINDY_UTI_PREFIX}.cindy`],
           CFBundleTypeExtensions: ['cindy'],
         },
@@ -1939,16 +1969,16 @@ const config: ForgeConfig = {
       ],
     },
     extendHelperInfo: {
-      NSMicrophoneUsageDescription: 'Cindy uses the microphone for voice input and screen recordings.',
+      NSMicrophoneUsageDescription: 'OpenMo uses the microphone for voice input and screen recordings.',
       NSSpeechRecognitionUsageDescription:
-        'Cindy uses on-device speech recognition for fast voice input preview and offline fallback.',
-      NSAudioCaptureUsageDescription: 'Cindy captures computer audio for screen recordings and your connected remote desktop.',
+        'OpenMo uses on-device speech recognition for fast voice input preview and offline fallback.',
+      NSAudioCaptureUsageDescription: 'OpenMo captures computer audio for screen recordings and your connected remote desktop.',
       NSDesktopFolderUsageDescription:
-        "Cindy's AI agent needs access to read and write files on your Desktop.",
+        "OpenMo's AI agent needs access to read and write files on your Desktop.",
       NSDocumentsFolderUsageDescription:
-        "Cindy's AI agent needs access to read and write files in your Documents folder.",
+        "OpenMo's AI agent needs access to read and write files in your Documents folder.",
       NSDownloadsFolderUsageDescription:
-        "Cindy's AI agent needs access to read and write files in your Downloads folder.",
+        "OpenMo's AI agent needs access to read and write files in your Downloads folder.",
     },
     extraResource: extraResourcesForTarget(requestedTargetPlatform(), requestedTargetArch()),
     ...DESKTOP_TARGET_VERSION.packager,
@@ -2129,7 +2159,7 @@ const config: ForgeConfig = {
   makers,
   plugins: [
     new PersonalNativeLaunchPlugin({}),
-    ...(usePrebuiltPersonalInterface ? [] : [serializeCiVitePackaging(new VitePlugin({
+    ...(usePrebuiltPersonalInterface ? [] : [openMoVitePlugin(new VitePlugin({
       concurrent: !isDev && !serialCiVite,
       build: [
         {
@@ -2370,7 +2400,7 @@ const config: ForgeConfig = {
           config: 'vite.renderer.config.ts',
         },
       ],
-    }), serialCiVite)]),
+    }))]),
     ...(isDev
       ? []
       : [

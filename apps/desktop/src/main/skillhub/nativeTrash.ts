@@ -1,3 +1,4 @@
+import { BRAND_IDENTITY } from '@cindy/maker-shared/brand-identity';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -21,7 +22,7 @@ export function assertNativeSkillTrashTarget(source: string, identity: string): 
 
 function nativeSkillTrashLockPath(token: string): string {
   if (!isSkillMutationToken(token)) throwIpcError('INVALID_PARAMS', 'Invalid Skill uninstall receipt');
-  return path.join(getAppDataDir(), 'Cindy', 'shared-skill-mutation-locks', 'native-trash', token + '.lock');
+  return path.join(getAppDataDir(), BRAND_IDENTITY.userDataDirName, 'shared-skill-mutation-locks', 'native-trash', token + '.lock');
 }
 
 export interface NativeTrashLock {

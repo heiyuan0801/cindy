@@ -1,3 +1,5 @@
+import { hasOpenMoAccountWindow } from '@/hooks/useOpenMoAccount';
+import { OPENMO_ORIGIN, OPENMO_USAGE_URL } from '../../../shared/openmo';
 import { aboutSettings } from './AboutSection.settings-search';
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -954,11 +956,14 @@ export function AboutSection() {
         <SettingsBlock id={aboutSettings.logUploadUploadLabel.targetId} className="p-0">
           <UploadLogsRow />
         </SettingsBlock>
+        <LegalLinkRow label="openmo.dev" url={OPENMO_ORIGIN} />
+        <LegalLinkRow label={t('settings.providers.wizard.setupLink.apiKey')} url={`${OPENMO_ORIGIN}/keys`} />
+        <LegalLinkRow label={t('openmo.usage')} url={OPENMO_USAGE_URL} />
         <LegalLinksRows />
         </>
       }
     >
-      <SocialLinksPanel />
+      {!hasOpenMoAccountWindow() && <SocialLinksPanel />}
     </AboutSectionView>
   );
 }

@@ -1,3 +1,4 @@
+import { OpenMoAuthorizationHost } from '../../../src/renderer/components/login/OpenMoAuthorizationHost';
 import { LoginPageView } from '../../../src/renderer/components/login/LoginPage';
 import type { useLogin } from '../../../src/renderer/hooks/useLogin';
 import type { DesktopLoginState } from '../../../src/shared/authIpc';
@@ -31,7 +32,14 @@ function stateFor(ctx: UiPageContext): DesktopLoginState | null {
 }
 
 void mountPage({
-  host: () => ({
+  host: ctx => ({
+    ...(ctx.case.startsWith('openmo') ? {
+      openMoAccount: async () => ({ status: 'cancelled' as const }),
+      openMoAuthorization: async () => ctx.case === 'openmo-unavailable' ? { status: 'unavailable' as const } : {
+        status: 'pending' as const, url: 'https://openmo.dev/desktop/authorize?request_id=fixture',
+        userCode: '7GME-5VZK', expiresAt: Date.now() + 300000,
+      },
+    } : {}),
     windowBehavior: {
       onWindowsCloseBehaviorRequested: () => () => {},
       onLinuxCloseBehaviorRequested: () => () => {},
@@ -54,10 +62,10 @@ void mountPage({
       dispatchWithResult: async () => ({ success: false, code: 'UI_PAGE_FIXTURE', state: null }),
       clearError: () => {},
       enterLocalMode:
-        ctx.case === 'saved-login-retry' || ctx.case === 'recovering-session'
+        ctx.case === 'saved-login-retry' || ctx.case === 'recovering-session' || ctx.case.startsWith('openmo')
           ? async () => {}
           : null,
     } as unknown as Login;
-    return <LoginPageView login={login} />;
+    return <><LoginPageView login={login} /><OpenMoAuthorizationHost /></>;
   },
 });

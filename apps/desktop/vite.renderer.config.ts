@@ -297,6 +297,7 @@ export default defineConfig(({ command, mode }) => {
 });
 
 const rendererConfig = {
+  define: { __OPENMO_DESKTOP__: true },
   root: path.resolve(__dirname, 'src/renderer'),
   envDir: __dirname,
   plugins: [react(), pdfjsAssetsPlugin(), zodLocaleSideEffectsPlugin()],

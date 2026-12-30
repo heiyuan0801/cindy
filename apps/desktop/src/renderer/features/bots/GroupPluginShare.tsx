@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ChevronRight, Puzzle, X } from 'lucide-react';
@@ -164,7 +165,7 @@ function PluginCard({ plugin, onOpen }: {
         </span>
       </span>
       <span className="flex w-full items-center gap-1 border-t border-[var(--border-default)] px-3 py-2 text-12 text-[var(--text-secondary)]">
-        Cindy · {t(onOpen ? 'bots.groupChat.composer.organizationPlugins' : 'settings.tabs.ghosts')}
+        {BRAND_NAME} · {t(onOpen ? 'bots.groupChat.composer.organizationPlugins' : 'settings.tabs.ghosts')}
         <span className="ml-auto text-[var(--text-primary)]">{t('bots.groupChat.composer.pluginDetails')}</span><ChevronRight size={14} aria-hidden />
       </span>
     </button>

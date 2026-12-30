@@ -33,9 +33,10 @@ enum StatusButtonTests {
       let initial = try view()
       StatusButtonPresentation.update(button, view: initial)
       check(button.image != nil && button.image === Logos.statusIcon(dark: dark), "initial icon")
+      check(button.image?.accessibilityDescription == "OpenMo", "initial icon accessibility description")
       check(button.attributedTitle.string == "\u{2009}42%", "initial title")
       check(button.imagePosition == .imageLeading, "initial layout")
-      check(button.accessibilityLabel() == "Cindy, 42%", "initial accessibility label")
+      check(button.accessibilityLabel() == "OpenMo, 42%", "initial accessibility label")
       check(button.toolTip == "Quota available", "initial tooltip")
 
       button.writes = ButtonWrites()
@@ -47,7 +48,7 @@ enum StatusButtonTests {
       StatusButtonPresentation.update(button, view: try view(title: "43%", attention: 2))
       check(button.writes == ButtonWrites(title: 1, label: 1), "title/count change must only write text and label")
       check(button.attributedTitle.string == "\u{2009}2 · 43%", "unread count and quota remain visible")
-      check(button.accessibilityLabel() == "Cindy, 2 · 43%", "accessibility follows title")
+      check(button.accessibilityLabel() == "OpenMo, 2 · 43%", "accessibility follows title")
       let font = button.attributedTitle.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
       check(font == NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .regular), "title keeps its font")
 
@@ -76,7 +77,7 @@ enum StatusButtonTests {
       StatusButtonPresentation.update(button, view: try view(title: "", headline: "Updated quota"))
       check(button.writes == ButtonWrites(title: 1, position: 1, label: 1), "icon-only mode clears title and layout")
       check(button.attributedTitle.string.isEmpty && button.imagePosition == .imageOnly, "icon-only result")
-      check(button.accessibilityLabel() == "Cindy", "icon-only accessibility label")
+      check(button.accessibilityLabel() == "OpenMo", "icon-only accessibility label")
       button.writes = ButtonWrites()
       StatusButtonPresentation.update(button, view: try view(title: "", headline: "Updated quota"))
       check(button.writes == ButtonWrites(), "repeated icon-only update is a no-op")
@@ -87,7 +88,7 @@ enum StatusButtonTests {
       button.writes = ButtonWrites()
       StatusButtonPresentation.update(button, view: nil)
       check(button.writes == ButtonWrites(title: 1, position: 1, label: 1, tooltip: 1), "empty view clears stale text")
-      check(button.toolTip == nil && button.accessibilityLabel() == "Cindy", "empty view clears tooltip and accessibility")
+      check(button.toolTip == nil && button.accessibilityLabel() == "OpenMo", "empty view clears tooltip and accessibility")
       button.writes = ButtonWrites()
       StatusButtonPresentation.update(button, view: nil)
       check(button.writes == ButtonWrites(), "repeated empty view is a no-op")

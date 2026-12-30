@@ -231,7 +231,7 @@ export function getHostHookPreferencesContext() {
   if (inspectOfficialHookSettings(ownerScopedUserDataPath('slack-hook.json'), fingerprint, ownerScopedUserDataPath('hook-connections.json')).status !== 'ready') return null;
   const targets = [HOOK_CHAT_WORKSPACE_ALIAS, ...Object.keys(store.get().workspaces)].map((workspace) => ({
     channel: SHARED_PREFS_CHANNEL as typeof SHARED_PREFS_CHANNEL, teamId: null, workspace,
-    label: workspace === HOOK_CHAT_WORKSPACE_ALIAS ? 'Cindy' : workspace,
+    label: workspace === HOOK_CHAT_WORKSPACE_ALIAS ? BRAND_NAME : workspace,
   }));
   return { store, fingerprint,
     targets,

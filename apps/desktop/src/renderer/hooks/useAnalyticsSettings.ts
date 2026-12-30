@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { useCallback, useEffect, useState } from 'react';
 
 export interface AnalyticsSettingsState {
@@ -11,7 +12,7 @@ export interface AnalyticsSettingsState {
 
 const INITIAL: AnalyticsSettingsState = {
   privacyConsentAccepted: false,
-  analyticsEnabled: true,
+  analyticsEnabled: !IS_OPENMO_DESKTOP,
   analyticsEnabledCustomized: false,
   allowed: false,
   legalTermsUpdateRequired: false,

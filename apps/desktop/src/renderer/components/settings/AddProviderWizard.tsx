@@ -1,3 +1,5 @@
+import { runOpenMoAccount, useOpenMoAccount } from '@/hooks/useOpenMoAccount';
+import { OPENMO_PRESET_ID, OPENMO_ANTHROPIC_PRESET_ID, OPENMO_USAGE_URL, withOpenMoPresets } from '../../../shared/openmo';
 import { PI_GOOGLE_AI_ULTRA_PROVIDER } from '../../../shared/piGoogleAiUltra';
 import { PluginEngineIcon } from '@/components/icons/PluginEngineIcon';
 import { ANTIGRAVITY_MARK_DATA_URL, isAntigravityPluginId, isAntigravityPluginName } from '@cindy/maker-shared/branding';
@@ -323,6 +325,7 @@ export function AddProviderWizard({
 }: AddProviderWizardProps) {
   const { t, i18n } = useTranslation();
   const setupSource = useProviderSetupSource();
+  const websiteAccount = useOpenMoAccount();
   const api = setupSource ?? localProviderSetup;
   const dialog = useDialogExit();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -479,7 +482,8 @@ export function AddProviderWizard({
       .catch(() => {
         if (!cancelled) {
           setModelRegistry(BUNDLED_CATALOG.modelRegistry);
-          setPresets(withSpeechApiPresets(BUNDLED_CATALOG.presets ?? []));
+          const fallback = BUNDLED_CATALOG.presets ?? [];
+          setPresets(withSpeechApiPresets(setupSource ? fallback : withOpenMoPresets(fallback)));
           setPresetsLoadState('failed');
         }
       });
@@ -539,7 +543,11 @@ export function AddProviderWizard({
     [providers, presets],
   );
   const sortedPresets = useMemo(
-    () => sortPresetsForRegion(presets, CURRENT_CINDY_REGION),
+    () => {
+      const sorted = sortPresetsForRegion(presets, CURRENT_CINDY_REGION);
+      const rank = (p: ProviderPreset) => p.id === OPENMO_PRESET_ID ? 0 : p.id === OPENMO_ANTHROPIC_PRESET_ID ? 1 : 2;
+      return sorted.sort((a, b) => rank(a) - rank(b));
+    },
     [presets],
   );
   const q = query.trim().toLowerCase();
@@ -1207,7 +1215,7 @@ export function AddProviderWizard({
             const r = reuseDetection ? detected!.catalog! : await api.fetchProviderModels({
               ...(glmProbe ? { catalogPresetId: preset.id, refreshBatch: glmRefreshBatch }
                 : preset.id === 'zhipu-coding-plan-cn' || preset.id === 'sub2api' ? { catalogPresetId: preset.id } : {}),
-              ...(detected ? { redirect: 'error' as const } : {}),
+              ...(detected || preset.id === OPENMO_PRESET_ID || preset.id === OPENMO_ANTHROPIC_PRESET_ID ? { redirect: 'error' as const } : {}),
               agent,
               baseUrl: source.baseUrl,
               authMethod: preset.authMethod ?? 'apiKey',
@@ -2277,6 +2285,11 @@ export function AddProviderWizard({
                 providerSetupLink(sel.preset) && (
                   <a
                     href={providerSetupLink(sel.preset)!.url}
+                    onClick={event => {
+                      if (!websiteAccount.profile || ![OPENMO_PRESET_ID, OPENMO_ANTHROPIC_PRESET_ID].includes(sel.preset.id)) return;
+                      event.preventDefault();
+                      void runOpenMoAccount('keys');
+                    }}
                     target="_blank"
                     rel="noreferrer"
                     className="text-12 underline-offset-2 hover:underline"
@@ -2306,6 +2319,14 @@ export function AddProviderWizard({
                     mono
                     secret
                   />
+                  {(sel.preset.id === OPENMO_PRESET_ID || sel.preset.id === OPENMO_ANTHROPIC_PRESET_ID) && (
+                    <div className="flex flex-col gap-1 text-12 text-[var(--text-secondary)]">
+                      <span>{t(sel.preset.id === OPENMO_PRESET_ID ? 'openmo.responses' : 'openmo.anthropic')}</span>
+                      <a href={OPENMO_USAGE_URL} target="_blank" rel="noreferrer" className="self-start underline-offset-2 hover:underline">
+                        {t('openmo.usage')}
+                      </a>
+                    </div>
+                  )}
                   {bindGeminiImages && <InfoLine text={t('settings.providers.wizard.geminiImageKeyNote')} />}
                   {isMimoTokenPlanPreset(sel.preset) && (
                     <InfoLine text={t('settings.providers.wizard.mimoTokenPlanNote')} />

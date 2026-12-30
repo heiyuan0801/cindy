@@ -27,44 +27,44 @@ extension WidgetStore {
 enum MacWidgetText {
   private static let table: [String: [String: String]] = [
     "zh-Hans": [
-      "emptyBody": "登录 Cindy 后，这里会显示每个订阅还剩多少、什么时候回满。",
-      "emptyUsageBody": "登录 Cindy 后，这里会显示每天的用量。",
+      "emptyBody": "打开 OpenMo 查看可用的订阅信息。",
+      "emptyUsageBody": "打开 OpenMo 查看用量。",
     ],
     "zh-Hant": [
-      "emptyBody": "登入 Cindy 後，這裡會顯示每個訂閱還剩多少、什麼時候回滿。",
-      "emptyUsageBody": "登入 Cindy 後，這裡會顯示每天的用量。",
+      "emptyBody": "開啟 OpenMo 查看可用的訂閱資訊。",
+      "emptyUsageBody": "開啟 OpenMo 查看用量。",
     ],
     "ja": [
-      "emptyBody": "Cindy にサインインすると、各サブスクリプションの残りとリセット時刻がここに表示されます。",
-      "emptyUsageBody": "Cindy にサインインすると、毎日の使用量がここに表示されます。",
+      "emptyBody": "OpenMo でサブスクリプションの情報を確認できます。",
+      "emptyUsageBody": "OpenMo で使用量を確認できます。",
     ],
     "ko": [
-      "emptyBody": "Cindy에 로그인하면 구독마다 얼마나 남았는지, 언제 다시 채워지는지 여기에 표시돼요.",
-      "emptyUsageBody": "Cindy에 로그인하면 일일 사용량이 여기에 표시돼요.",
+      "emptyBody": "OpenMo에서 구독 정보를 확인하세요.",
+      "emptyUsageBody": "OpenMo에서 사용량을 확인하세요.",
     ],
     "de": [
-      "emptyBody": "Melde dich bei Cindy an, dann siehst du hier, wie viel jedes Abo noch hat und wann es sich auffüllt.",
-      "emptyUsageBody": "Melde dich bei Cindy an, dann siehst du hier deine tägliche Nutzung.",
+      "emptyBody": "Öffne OpenMo, um deine Abos zu sehen.",
+      "emptyUsageBody": "Öffne OpenMo, um deine Nutzung zu sehen.",
     ],
     "es": [
-      "emptyBody": "Inicia sesión en Cindy para ver aquí cuánto le queda a cada suscripción y cuándo se recarga.",
-      "emptyUsageBody": "Inicia sesión en Cindy para ver aquí tu uso diario.",
+      "emptyBody": "Abre OpenMo para ver tus suscripciones.",
+      "emptyUsageBody": "Abre OpenMo para ver tu uso.",
     ],
     "fr": [
-      "emptyBody": "Connectez-vous à Cindy pour voir ici ce qu'il reste à chaque abonnement et quand il se recharge.",
-      "emptyUsageBody": "Connectez-vous à Cindy pour voir ici votre utilisation quotidienne.",
+      "emptyBody": "Ouvrez OpenMo pour consulter vos abonnements.",
+      "emptyUsageBody": "Ouvrez OpenMo pour consulter votre utilisation.",
     ],
     "pt-BR": [
-      "emptyBody": "Entre no Cindy para ver aqui quanto resta em cada assinatura e quando ela é renovada.",
-      "emptyUsageBody": "Entre no Cindy para ver aqui seu uso diário.",
+      "emptyBody": "Abra o OpenMo para ver suas assinaturas.",
+      "emptyUsageBody": "Abra o OpenMo para ver seu uso.",
     ],
     "pt-PT": [
-      "emptyBody": "Inicie sessão no Cindy para ver aqui quanto resta em cada subscrição e quando é renovada.",
-      "emptyUsageBody": "Inicie sessão no Cindy para ver aqui a sua utilização diária.",
+      "emptyBody": "Abra o OpenMo para ver as suas subscrições.",
+      "emptyUsageBody": "Abra o OpenMo para ver a sua utilização.",
     ],
     "en": [
-      "emptyBody": "Sign in to Cindy to see what each subscription has left and when it refills.",
-      "emptyUsageBody": "Sign in to Cindy to see your daily usage.",
+      "emptyBody": "Open OpenMo to view subscription details.",
+      "emptyUsageBody": "Open OpenMo to view usage.",
     ],
   ]
 

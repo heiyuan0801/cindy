@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { botDmThreadActiveIdsSql } from '../botDmThreadAuthorityCore.js';
 import { ensureDmThread, listDmThreads, type EnsureBotDmThreadResult } from '../botDmThreadOperationsCore.js';
 import { emitSessionCreated } from './sessionCreatedBroadcast.js';
@@ -608,7 +609,7 @@ async function provisionDefaultBotForList(
         owner.assertCurrent();
         return profiles.length > 0 || await hasPastBotSessions(client);
       },
-      create: () => createBotProfile({ id: 'cindy-default', name: 'Cindy', templateId: 'cindy',
+      create: () => createBotProfile({ id: 'cindy-default', name: BRAND_NAME, templateId: 'cindy',
         avatar: BOT_TEMPLATE_PRESET_AVATARS.cindy, identitySource: CINDY_DEFAULT_IDENTITY,
         prepareInvitation: true, welcomeContext, locale }),
     });

@@ -47,8 +47,8 @@ afterEach(() => {
 });
 
 describe('HomeZeroModelAction', () => {
-  it('signed-out: login copy and CTA calls sign-in', () => {
-    renderCard('signed-out');
+  it.each(['signed-out', 'local'] as const)('%s: CTA opens OpenMo without a Cindy login', (mode) => {
+    renderCard(mode);
     expect(screen.getByText('onboarding.homeZeroModel.title')).toBeTruthy();
     expect(screen.queryByText('onboarding.connectProvider.title')).toBeNull();
     expect(screen.getByTestId('home-zero-model-cta').className).toContain(
@@ -59,14 +59,15 @@ describe('HomeZeroModelAction', () => {
     );
     expect(screen.getByTestId('home-zero-model-cta').className).not.toContain('send-btn-fg');
     fireEvent.click(screen.getByTestId('home-zero-model-cta'));
-    expect(signInMock).toHaveBeenCalledTimes(1);
+    expect(signInMock).not.toHaveBeenCalled();
+    expect(screen.getByTestId('loc').textContent).toBe('/settings?tab=providers&connect=openmo');
   });
 
-  it('cloud: opens Cindy AI provider connect, not the provider list', () => {
+  it('cloud: opens the same OpenMo provider', () => {
     renderCard('cloud');
     fireEvent.click(screen.getByTestId('home-zero-model-cta'));
     expect(signInMock).not.toHaveBeenCalled();
-    expect(screen.getByTestId('loc').textContent).toBe('/settings?tab=providers&connect=xd');
+    expect(screen.getByTestId('loc').textContent).toBe('/settings?tab=providers&connect=openmo');
   });
 
   it('own API link opens the provider wizard', () => {

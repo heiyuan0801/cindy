@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { createSilentGroupRunLookup, scheduledPreviewRun } from './scheduledGroupPreview.js';
 import { imRouteColumns, isBoundInboxSession } from '../hook-control/inboxBinding.js';
 import path from 'node:path';
@@ -728,7 +729,7 @@ export async function projectTaskInboxView<V extends TaskInboxViewMode = TaskInb
       const project = dir && teammateFolderOfProjectPath(dir) === null ? path.basename(dir) : undefined;
       const title = (
         canonical
-          ? row.companionName || row.title || 'Cindy'
+          ? row.companionName || row.title || BRAND_NAME
           : row.title || row.companionName || 'Untitled task'
       )
         .trim()

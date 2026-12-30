@@ -237,6 +237,8 @@ describe('login initialization ownership', () => {
     render(<Harness addAccount />);
 
     await screen.findByTestId('login-panel-identifier');
+    expect(screen.queryByTestId('login-open-cloud')).toBeNull();
+    expect(screen.queryByTestId('login-skip-entry')).toBeNull();
     await waitFor(() => expect(auth.beginAddAccount).toHaveBeenCalledOnce());
     expect(screen.queryByTestId('login-error-text')).toBeNull();
     expect(auth.loadLoginState).not.toHaveBeenCalled();
@@ -311,6 +313,7 @@ describe('login initialization ownership', () => {
 
     rerender(<Harness recoveringSession={false} />);
     await screen.findByTestId('login-panel-identifier');
+    expect(screen.getByTestId('login-input')).toBeTruthy();
   });
 
   it('allows switching to another account while a recovery retry is pending and ignores its late failure', async () => {
@@ -359,13 +362,46 @@ describe('login initialization ownership', () => {
 });
 
 describe('login while the Host serving this window did not start', () => {
-  it('keeps the sign-in form and Skip Sign-In when the context has no Host reason', async () => {
+  it('offers local setup first and shows the Cindy form only on request', async () => {
     render(<Harness />);
 
     await screen.findByTestId('login-panel-identifier');
+    expect(screen.getByText('login.openmo.title')).toBeTruthy();
+    expect(screen.getByText('login.openmo.subtitle')).toBeTruthy();
+    expect(screen.getByTestId('login-skip-entry').textContent).toBe('login.openmo.start');
+    expect(screen.queryByTestId('login-input')).toBeNull();
+    expect(screen.queryByTestId('login-social-sso')).toBeNull();
+    const cloud = screen.getByTestId('login-open-cloud') as HTMLButtonElement;
+    await waitFor(() => expect(cloud.disabled).toBe(false));
+    expect(cloud.textContent).toBe('settings.providers.xd.title');
+    fireEvent.click(cloud);
+    expect(screen.getByText('settings.providers.xd.title')).toBeTruthy();
+    expect(screen.queryByText('login.openmo.cloudHint')).toBeNull();
     expect(screen.getByTestId('login-input')).toBeTruthy();
     expect(screen.getByTestId('login-skip-entry')).toBeTruthy();
     expect(screen.queryByTestId('login-panel-host-unavailable')).toBeNull();
+    fireEvent.click(screen.getByTestId('login-back-button'));
+    expect(screen.queryByTestId('login-input')).toBeNull();
+    expect(screen.getByText('login.openmo.start')).toBeTruthy();
+    expect(auth.enterLocalMode).not.toHaveBeenCalled();
+    expect(auth.dispatchLoginAction).not.toHaveBeenCalled();
+    expect(auth.acceptPrivacyConsent).not.toHaveBeenCalled();
+  });
+
+  it('allows retrying local mode after a refusal and persists consent only after success', async () => {
+    auth.enterLocalMode.mockRejectedValueOnce(new Error('[PRECONDITION_FAILED] synthetic detail'));
+    render(<Harness />);
+    const start = await screen.findByTestId('login-skip-entry') as HTMLButtonElement;
+    await waitFor(() => expect(start.disabled).toBe(false));
+    fireEvent.click(start);
+    fireEvent.click(screen.getByTestId('login-consent-agree'));
+    await screen.findByText('ipcError.PRECONDITION_FAILED');
+    expect(auth.acceptPrivacyConsent).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('login-input')).toBeNull();
+    fireEvent.click(start);
+    await waitFor(() => expect(auth.acceptPrivacyConsent).toHaveBeenCalledOnce());
+    expect(auth.enterLocalMode).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('shows why for HOST_PROFILE_IN_USE_BY_DESKTOP, with no sign-in action or Skip Sign-In', async () => {
@@ -409,4 +445,32 @@ describe('login while the Host serving this window did not start', () => {
       expect(auth.enterLocalMode).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('OpenMo website entry', () => {
+  it.each(['connected', 'cancelled', 'unavailable'] as const)('handles a %s website result without starting upstream authentication', async status => {
+    const openMoAccount = vi.fn(async () => ({ status, profile: { id: '9', name: 'Demo', email: 'user@example.test', balance: 0 } }));
+    Object.assign(window.electronAPI, { openMoAccount });
+    render(<Harness />);
+    expect(auth.loadLoginState).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('login-continue-button')).toBeNull();
+    fireEvent.click(screen.getByTestId('login-open-cloud'));
+    expect(openMoAccount).not.toHaveBeenCalled();
+    await act(async () => fireEvent.click(screen.getByTestId('login-consent-agree')));
+    expect(openMoAccount).toHaveBeenCalledWith('login');
+    expect(auth.enterLocalMode).toHaveBeenCalledTimes(status === 'connected' ? 1 : 0);
+    expect(auth.dispatchLoginAction).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('login-continue-button')).toBeNull();
+  });
+
+  it('can still enter locally without loading any login provider', async () => {
+    const openMoAccount = vi.fn();
+    Object.assign(window.electronAPI, { openMoAccount });
+    render(<Harness />);
+    fireEvent.click(screen.getByTestId('login-skip-entry'));
+    await act(async () => fireEvent.click(screen.getByTestId('login-consent-agree')));
+    expect(openMoAccount).not.toHaveBeenCalled();
+    expect(auth.loadLoginState).not.toHaveBeenCalled();
+    expect(auth.enterLocalMode).toHaveBeenCalledOnce();
+  });
 });

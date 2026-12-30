@@ -75,6 +75,11 @@ function mount(state: AuthFlowState | null, extra?: Partial<typeof loginHook.val
   return render(<LoginPage />);
 }
 
+async function mountCloudSignIn() {
+  mount(await globalIdentifierState());
+  fireEvent.click(screen.getByTestId('login-open-cloud'));
+}
+
 beforeEach(() => {
   vi.stubEnv('VITE_CINDY_AUTH_REGION', 'global');
   openExternal.mockClear();
@@ -94,7 +99,7 @@ afterEach(() => {
 
 describe('Global 构建变体:登录改版四件事同样生效', () => {
   it('确实处于 Global 变体(不挂区域徽标 + 邮箱 identifier + 协议链接走 cindy.app)', async () => {
-    mount(await globalIdentifierState());
+    await mountCloudSignIn();
     expect(screen.queryByTestId('login-region-pill')).toBeNull();
     expect((screen.getByTestId('login-input') as HTMLInputElement).placeholder).toBe(
       'login.emailPlaceholder',
@@ -106,7 +111,7 @@ describe('Global 构建变体:登录改版四件事同样生效', () => {
   });
 
   it('面板 680×500,「跳过登录」文字按钮在面板内 680×60 槽 @y430(24px 下划线 #6F6F6F)', async () => {
-    mount(await globalIdentifierState());
+    await mountCloudSignIn();
     const panel = screen.getByTestId('login-panel-identifier');
     expect(panel.style.width).toBe('680px');
     expect(panel.style.height).toBe('500px');
@@ -126,7 +131,7 @@ describe('Global 构建变体:登录改版四件事同样生效', () => {
   });
 
   it('圆钮行 = Apple + Google + SSO 三颗(游客圆钮已删,count 随 providers 动态)', async () => {
-    mount(await globalIdentifierState());
+    await mountCloudSignIn();
     const row = screen.getByTestId('login-social-row');
     expect(screen.queryByTestId('login-social-guest')).toBeNull();
     expect(row.children.length).toBe(3);
@@ -153,7 +158,7 @@ describe('Global 构建变体:登录改版四件事同样生效', () => {
   });
 
   it('其它个人登录链路的协议门未被误摘:未勾选点 Apple 圆钮仍先弹协议弹窗', async () => {
-    mount(await globalIdentifierState());
+    await mountCloudSignIn();
     fireEvent.click(screen.getByTestId('login-social-apple'));
     expect(screen.getByTestId('login-consent-dialog')).toBeTruthy();
     expect(loginHook.value.dispatch).not.toHaveBeenCalled();
@@ -225,7 +230,7 @@ describe('fresh personal login enterprise suggestion', () => {
   });
 
   it('submits the full email address from the email field', async () => {
-    mount(await globalIdentifierState());
+    await mountCloudSignIn();
     fireEvent.change(screen.getByTestId('login-input'), { target: { value: 'xxxx@xd.com' } });
     await act(async () => { fireEvent.click(screen.getByTestId('login-consent-radio')); });
     await act(async () => { fireEvent.click(screen.getByTestId('login-continue-button')); });

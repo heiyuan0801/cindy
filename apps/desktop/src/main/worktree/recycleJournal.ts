@@ -1,3 +1,4 @@
+import { BRAND_IDENTITY } from '@cindy/maker-shared/brand-identity';
 import { createHash, randomUUID } from 'node:crypto';
 import { lstatSync, mkdirSync, unlinkSync, watch, type BigIntStats } from 'node:fs';
 import { resolveApprovedUserDataRoot } from '../utils/approvedUserDataRoot.js';
@@ -71,7 +72,7 @@ export function recycleJournalRoot(): string {
 }
 
 function sharedJournalLocationsRoot(): string {
-  return path.join(getAppDataDir(), 'Cindy', 'shared-worktree-recycle-journals');
+  return path.join(getAppDataDir(), BRAND_IDENTITY.userDataDirName, 'shared-worktree-recycle-journals');
 }
 
 async function publishJournalLocation(root: string, assertCurrent?: () => void): Promise<void> {

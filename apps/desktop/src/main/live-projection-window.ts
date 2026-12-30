@@ -1,9 +1,10 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { screen, type BrowserWindow, type HandlerDetails, type WindowOpenHandlerResponse } from 'electron';
 
 import { createSecureWebPreferences } from './security/secureWebPreferences.js';
 
 const FRAME_NAME = 'CindyLiveProjection';
-const TITLE = 'Cindy Live';
+const TITLE = `${BRAND_NAME} Live`;
 
 export function restoreHiddenWindowVisibility(owner: BrowserWindow): void {
   if (owner.isVisible() && !owner.isMinimized()) return;

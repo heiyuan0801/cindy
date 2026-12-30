@@ -48,12 +48,12 @@ export const DESKTOP_ROOT = path.resolve(SCRIPTS_DIR, '..');
 export const PROJECT_ROOT = path.resolve(DESKTOP_ROOT, '../..');
 export const RELEASE_DIR = path.join(DESKTOP_ROOT, 'release');
 
-export const PACKAGED_APP_NAME = 'Cindy';
+export const PACKAGED_APP_NAME = 'OpenMo';
 
 export const PACKAGED_APP_NAME_BY_REGION = Object.freeze({
-  cn: 'Cindy',
-  global: 'Cindy',
-  dev: 'CindyDev',
+  cn: 'OpenMo',
+  global: 'OpenMo',
+  dev: 'OpenMoDev',
 });
 
 export function packagedAppName(region = 'global') {
@@ -76,7 +76,7 @@ export function releaseArtifactBasename(region = 'global') {
 
 export function assertNotPublishingCindyToLegacyChannel(ossPrefix) {
   if (process.env.XDT_ALLOW_LEGACY_CHANNEL_RELEASE === '1') return;
-  if (PACKAGED_APP_NAME === 'Cindy' && ossPrefix === 'xdt-maker') {
+  if (ossPrefix === 'xdt-maker') {
     throw new Error(
       '[channel-freeze] 拒绝把 Cindy 身份的产物发布到已冻结的 /xdt-maker 渠道:'
       + '存量用户更新器会因 exe 布局变化(Cindy.exe)当场断裂。'

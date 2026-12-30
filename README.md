@@ -1,3 +1,9 @@
+# OpenMo Desktop
+
+[OpenMo Desktop](OPENMO.md) is an independent desktop fork with OpenMo API key setup and support for other model providers. The upstream Cindy documentation follows.
+
+---
+
 <p align="center">
   <a href="https://cindy.app"><img src=".github/assets/hero-en.webp" width="100%" alt="CINDY — Consider it done. The open-source AI agent that works out of the box, doing real work on your own computer."></a>
 </p>

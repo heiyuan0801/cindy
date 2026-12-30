@@ -1,3 +1,9 @@
+# OpenMo Desktop
+
+这是 [OpenMo 桌面客户端](OPENMO.md) 的独立分支。首次使用可直接配置 OpenMo API Key，也可选其他模型渠道。下方保留上游 Cindy 说明。
+
+---
+
 <p align="center">
   <a href="https://cindy.cn"><img src=".github/assets/hero-zh.webp" width="100%" alt="CINDY —— 想到，就能做到。开源、开箱即用的 AI Agent，在你自己的电脑上替你把真实工作做完。"></a>
 </p>

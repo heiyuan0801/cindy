@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { validateAdditionalSettingsOverrides } from '../shared/settingsEditableCatalog.js';
 import { createOverrideSettingsFile } from './maker-host/override-settings-file.js';
 import { inspectSettingsFile } from './maker-host/settings-inspection.js';
@@ -48,7 +49,7 @@ export interface AnalyticsSettings {
 
 export const DEFAULTS: AnalyticsSettings = {
   privacyConsentAccepted: false,
-  analyticsEnabled: true,
+  analyticsEnabled: !IS_OPENMO_DESKTOP,
   legacyConsentMigrationClosed: false,
 };
 

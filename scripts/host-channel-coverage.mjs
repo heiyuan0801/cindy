@@ -214,6 +214,11 @@ export const OWNERSHIP_RULES = [
   },
   {
     owner: 'B',
+    reason: 'OpenMo 官网账号窗口和独立浏览器会话，仅桌面主窗口可操作',
+    channel: /^openmo-account:window$/,
+  },
+  {
+    owner: 'B',
     reason: '本机输入设备与语音',
     channel: /^(voice-input|voice-conversation|xbox-gamepad|worklouder-codex|codex-micro-guard|app-shortcuts:set-recording)/,
     module: /^(voice-input|voice-conversation|xbox-gamepad|worklouder-codex)\b/,

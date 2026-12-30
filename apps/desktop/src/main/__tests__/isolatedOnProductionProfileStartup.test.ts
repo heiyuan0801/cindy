@@ -16,7 +16,7 @@ describe('isolated-on-production-profile startup refuse', () => {
     expect(acquire.replace(/\s+/g, ' ')).toContain([
       'const message = recoveryMessage(error, t);',
       'stderr.write(`[cindy] ${message}\\n`);',
-      "dialog.showErrorBox('Cindy', message);",
+      'dialog.showErrorBox(BRAND_IDENTITY.displayName, message);',
       'exit(1);',
     ].join(' '));
     expect(acquire).not.toContain('error.message');

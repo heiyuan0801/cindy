@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import {
   AudioBufferSource,
   BufferTarget,
@@ -96,7 +97,7 @@ export async function encodeRecap(options: {
       if (!target.buffer?.byteLength) throw new Error('Empty video');
       return {
         blob: new Blob([target.buffer], { type: mp4 ? 'video/mp4' : 'video/webm' }),
-        name: 'Cindy-' + data.year + '-' + theme + (mp4 ? '.mp4' : '.webm'),
+        name: `${BRAND_NAME}-${data.year}-${theme}${mp4 ? '.mp4' : '.webm'}`,
       };
     } catch (error) {
       abort();

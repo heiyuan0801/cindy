@@ -1,3 +1,4 @@
+import { BRAND_IDENTITY } from '@cindy/maker-shared/brand-identity';
 import { managedWorktreeRoot } from './managedResourcePath.js';
 export { managedWorktreeRoot } from './managedResourcePath.js';
 import { createHash, randomUUID } from 'node:crypto';
@@ -20,7 +21,7 @@ function runtimeRoot(): string {
 }
 
 function sharedRuntimeRoot(): string {
-  return path.join(getAppDataDir(), 'Cindy', 'shared-worktree-runtime-leases');
+  return path.join(getAppDataDir(), BRAND_IDENTITY.userDataDirName, 'shared-worktree-runtime-leases');
 }
 
 

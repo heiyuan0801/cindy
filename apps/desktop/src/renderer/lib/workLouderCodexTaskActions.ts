@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { ApiError } from '@/lib/httpClient';
 import { toast } from '@/lib/toast';
 import { forkAtMessage } from '@/lib/sessionService';
@@ -73,7 +74,7 @@ async function listMarkdownSectionsNewestFirst(sessionId: string): Promise<strin
     const page = await listMessagesFor(sessionId, { limit: MESSAGE_PAGE_LIMIT, ...cursor });
     for (const message of page) {
       const heading =
-        message.role === 'user' ? 'User' : message.role === 'assistant' ? 'Cindy' : null;
+        message.role === 'user' ? 'User' : message.role === 'assistant' ? BRAND_NAME : null;
       if (!heading) continue;
       const text = sessionMessageDisplayText(message, 'markdown');
       if (text) sections.push(`## ${heading}\n\n${text}`);

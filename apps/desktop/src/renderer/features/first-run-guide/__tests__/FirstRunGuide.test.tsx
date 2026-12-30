@@ -12,14 +12,20 @@ import {
 } from '@/features/setup-migration/setupMigrationStore';
 
 const mock = vi.hoisted(() => ({
+  mode: 'cloud',
   providers: [{ id: 'xd', name: 'Cindy AI', connected: true }, { id: 'openai', name: 'OpenAI', connected: false }],
   balance: vi.fn(),
   preset: false,
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }) }));
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ mode: 'cloud', user: { membershipKind: 'personal' } }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ mode: mock.mode, user: { membershipKind: 'personal' } }) }));
 vi.mock('@/hooks/useProviders', () => ({ useProviders: () => ({ providers: mock.providers, loading: false }) }));
-vi.mock('@/hooks/useProviderOnboarding', () => ({ useProviderOnboarding: () => ({ xdProvider: mock.providers[0], detectedRows: [], primaryRows: [mock.preset ? { kind: 'preset', preset: { id: 'openrouter', name: 'OpenRouter' } } : { kind: 'builtin', provider: mock.providers[1] }] }) }));
+vi.mock('@/hooks/useProviderOnboarding', () => ({ useProviderOnboarding: () => ({
+  xdProvider: mock.providers[0],
+  recommendedRow: { kind: 'preset', preset: { id: 'openmo', name: 'OpenMo' }, recommended: true },
+  detectedRows: [],
+  primaryRows: [mock.preset ? { kind: 'preset', preset: { id: 'openrouter', name: 'OpenRouter' } } : { kind: 'builtin', provider: mock.providers[1] }],
+}) }));
 vi.mock('@/hooks/useSignInToCindy', () => ({ useSignInToCindy: () => vi.fn() }));
 vi.mock('@/components/settings/useProviderSubscriptionCard', () => ({ useProviderSubscriptionCard: () => null }));
 vi.mock('@/components/settings/SessionImportSection', () => ({ estimateMinutes: () => 0, useFormatSize: () => String }));
@@ -34,6 +40,7 @@ afterEach(() => {
   closeSetupMigration();
   stopSetupMigrationWalkthrough();
   vi.clearAllMocks();
+  mock.mode = 'cloud';
   mock.providers = [{ id: 'xd', name: 'Cindy AI', connected: true }, { id: 'openai', name: 'OpenAI', connected: false }];
   mock.preset = false;
 });
@@ -52,13 +59,27 @@ async function showModels() {
     setupMigration: { state: async () => ({ lastRun: null }) },
   } });
   openFirstRunGuide({ manual: false, migration: false, legacyMigrated: false });
-  const view = render(<MemoryRouter><FirstRunGuide /></MemoryRouter>);
+  const view = render(<MemoryRouter><FirstRunGuide /><LocationProbe /></MemoryRouter>);
   await act(async () => {});
   for (const label of CINDY_3D_INTRO_ACTIONS) {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: label })); });
   }
   return view;
 }
+
+it('offers OpenMo first and keeps other connections available in local mode', async () => {
+  mock.mode = 'local';
+  mock.providers[0]!.connected = false;
+  await showModels();
+  const recommended = screen.getByText('onboarding.connectProvider.recommendedLabel').closest('button')!;
+  expect(recommended.textContent).toContain('OpenMo');
+  expect(recommended.compareDocumentPosition(screen.getByText('OpenAI')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(recommended.compareDocumentPosition(screen.getByText('onboarding.connectProvider.cindy.loginTitle')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(mock.balance).not.toHaveBeenCalled();
+  fireEvent.click(recommended);
+  expect(screen.getByTestId('location-probe').textContent).toBe('/settings?tab=providers&connect=openmo');
+  expect(getFirstRunGuideState().parked).toBe(true);
+});
 
 it('shows sub-cent debt as a negative available balance', async () => {
   mock.balance.mockResolvedValue({ available: '0', promotionalCredits: '0', purchasedCredits: '0', planCredits: '0', debtCredits: '0.000000001' });
@@ -165,7 +186,7 @@ it('ignores an old dialog completion after the guide is closed and reopened', as
   fireEvent.click(screen.getByRole('button', { name: /OpenAI/ }));
   const callbacks: { complete?: () => void; cancel?: () => void } = {};
   view.rerender(<MemoryRouter><FirstRunGuide /><ConnectionDialogProbe callbacks={callbacks} /></MemoryRouter>);
-  act(() => {
+  await act(async () => {
     closeFirstRunGuide();
     openFirstRunGuide({ manual: false, migration: false, legacyMigrated: false });
     parkFirstRunGuideForConnection(['xd']);

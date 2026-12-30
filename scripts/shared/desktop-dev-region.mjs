@@ -4,9 +4,9 @@ import path from "node:path";
 export const DESKTOP_DEV_REGIONS = Object.freeze(["cn", "global", "dev"]);
 
 export const DESKTOP_USER_DATA_DIR_NAME_BY_REGION = Object.freeze({
-  cn: "Cindy",
-  global: "CindyGlobal",
-  dev: "CindyDev",
+  cn: "OpenMoCN",
+  global: "OpenMo",
+  dev: "OpenMoDev",
 });
 
 export function desktopUserDataDirNameForRegion(region = "global") {

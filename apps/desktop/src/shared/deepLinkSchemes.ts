@@ -1,4 +1,4 @@
-import { BRAND_IDENTITY, allDeepLinkSchemes } from '@cindy/maker-shared/brand-identity';
+import { BRAND_IDENTITY, IS_OPENMO_DESKTOP, allDeepLinkSchemes } from '@cindy/maker-shared/brand-identity';
 export { buildTaskDeepLink } from '@cindy/maker-shared/brand-identity';
 
 export const DEEP_LINK_PRIMARY_SCHEME: string = BRAND_IDENTITY.primaryScheme;
@@ -7,7 +7,9 @@ export const DEEP_LINK_SCHEMES: readonly string[] = allDeepLinkSchemes();
 
 export const DEEP_LINK_URL_PREFIX = `${DEEP_LINK_PRIMARY_SCHEME}://`;
 
-export const DEEP_LINK_URL_PREFIXES: readonly string[] = DEEP_LINK_SCHEMES.map(
+const internalSchemes = IS_OPENMO_DESKTOP ? [...DEEP_LINK_SCHEMES, 'cindy'] : DEEP_LINK_SCHEMES;
+
+export const DEEP_LINK_URL_PREFIXES: readonly string[] = internalSchemes.map(
   (scheme) => `${scheme}://`,
 );
 
@@ -53,7 +55,7 @@ export function isDeepLinkUrl(url: string): boolean {
 }
 
 export function isDeepLinkProtocol(protocol: string): boolean {
-  return DEEP_LINK_SCHEMES.some((scheme) => protocol === `${scheme}:`);
+  return internalSchemes.some((scheme) => protocol === `${scheme}:`);
 }
 
 export function textContainsDeepLink(text: string): boolean {
