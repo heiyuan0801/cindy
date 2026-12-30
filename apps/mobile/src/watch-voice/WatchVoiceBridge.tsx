@@ -1,3 +1,4 @@
+import { openMo } from '@/config/openmo';
 import { useEffect, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { randomUUID } from 'expo-crypto';
@@ -539,6 +540,7 @@ export function WatchVoiceBridge({
     };
 
     const resolveStandaloneRelayUrl = (): string => {
+      if (openMo) return '';
       if (standaloneRelayWsUrl?.trim()) return standaloneRelayWsUrl.trim();
       const base = getOfficialDeviceLinkApiBaseUrl();
       return base ? deviceLinkWsUrl(base) : '';

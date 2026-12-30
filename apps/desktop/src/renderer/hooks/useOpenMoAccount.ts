@@ -1,6 +1,11 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type {
-  OpenMoAccountAction, OpenMoAccountResult, OpenMoAuthorization, OpenMoBrowserResult, OpenMoProfile,
+  OpenMoAccountAction,
+  OpenMoAccountResult,
+  OpenMoAuthorization,
+  OpenMoBillingCatalog,
+  OpenMoBrowserResult,
+  OpenMoProfile,
 } from '../../shared/openmoAccount';
 
 const marker = 'openmo.website.connected';
@@ -120,10 +125,12 @@ export async function runOpenMoAccount(action: OpenMoAccountAction | 'link' | 'p
         complete = resolve;
         void beginBrowserLogin();
       });
+    } else if (browser && action === 'subscriptions') {
+      result = await browser('open-subscription');
     } else if (browser && action !== 'password' && action !== 'login' && action !== 'link' && localStorage.getItem(marker) === 'browser') {
       const command = {
         restore: 'profile', logout: 'disconnect', keys: 'manage-keys', dashboard: 'manage-dashboard',
-        usage: 'view-usage', recharge: 'open-recharge',
+        usage: 'view-usage', recharge: 'open-recharge', subscriptions: 'open-subscription',
       } as const;
       result = await browser(command[action]);
     } else {
@@ -182,4 +189,15 @@ export function useOpenMoAccount() {
 export function openMoBalance(profile: OpenMoProfile, locale: string) {
   return profile.balance == null ? '' :
     new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', maximumFractionDigits: 4 }).format(profile.balance);
+}
+
+export async function fetchOpenMoBillingCatalog(): Promise<OpenMoBillingCatalog | null> {
+  const browser = window.electronAPI?.openMoAuthorization;
+  if (!browser) return null;
+  try {
+    const result = await browser('billing-catalog');
+    return result.status === 'billing-catalog' ? result.catalog : null;
+  } catch {
+    return null;
+  }
 }

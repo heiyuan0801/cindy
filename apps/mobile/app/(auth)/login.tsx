@@ -12,6 +12,8 @@ import { Animated, Easing, Keyboard, Linking, Platform, Pressable, ScrollView, S
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AccountDeletionStatus, SocialProvider, VerificationKind } from '@cindy/auth-client';
 
+import { openMo } from '@/config/openmo';
+import { OpenMoLogin } from '@/auth/OpenMoLogin';
 import { useAuth } from '@/auth/AuthContext';
 import { LoginCaptchaWebView } from '@/auth/LoginCaptchaWebView';
 import { useLoginFirstLaunchLight } from '@/auth/loginFirstLaunchGate';
@@ -114,7 +116,11 @@ function socialProviderName(channel: string): string {
   return channel;
 }
 
-export function LoginScreen({
+export function LoginScreen(props: LoginScreenProps = {}) {
+  return openMo ? <OpenMoLogin /> : <RegionalLoginScreen {...props} />;
+}
+
+function RegionalLoginScreen({
   additionalAccount = false,
   closeOnQrCancel = false,
   onClose,

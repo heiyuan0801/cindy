@@ -1,3 +1,4 @@
+import { allowedRelay } from '@/config/openmo';
 import { randomUUID } from 'expo-crypto';
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
@@ -128,7 +129,7 @@ export async function requestRelayAccountInvite(input: {
   }
   if (!invite) throw new RelayAccountJoinError('OWNER_UNAVAILABLE');
   const link = invite.link ? parseRelayJoinLink(invite.link) : null;
-  if (invite.error || !link || link.ownerPublicKey !== offer.ownerPublicKey) throw new RelayAccountJoinError('RELAY_UNAVAILABLE');
+  if (invite.error || !link || !allowedRelay(link.baseUrl) || link.ownerPublicKey !== offer.ownerPublicKey) throw new RelayAccountJoinError('RELAY_UNAVAILABLE');
   return link;
 }
 
@@ -156,5 +157,5 @@ export function useRelayAccountOffers(): RelayAccountOffer[] {
   }, [chat]);
 
   useFocusEffect(load);
-  return offers.filter((offer) => offer.ownerDeviceId !== deviceId);
+  return offers.filter((offer) => allowedRelay(offer.baseUrl) && offer.ownerDeviceId !== deviceId);
 }

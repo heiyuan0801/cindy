@@ -1,3 +1,4 @@
+import { openMo } from '@/config/openmo';
 import { useCarPlayLaunchGate } from '@/carplay/useCarPlayLaunchGate';
 import { CarPlayCompanionBridge } from '@/carplay/CarPlayCompanionBridge';
 import { WatchVoiceBridge } from '@/watch-voice/WatchVoiceBridge';
@@ -505,7 +506,7 @@ function DeferredStartupBridges() {
       <RemoteHistoryPrefetchBridge />
       <CloudComputerEntryPrefetchBridge />
       <UsageWidgetBridge />
-      <AgentActivityBridge />
+      {(!openMo || openMo.push) && <AgentActivityBridge />}
       <ShortcutsRuntimeBridge />
       <HandheldModeBridge />
     </DeferredStartupMount>
@@ -523,7 +524,7 @@ function RootAfterUpdateChannel({ channel }: { channel: UpdateChannel }) {
   }, [otaReady, dispatchHandoff]);
   useBundleUpdatePrompt({ auto: true, channel });
   useResumeUpdateCheck(channel);
-  useTestFlightUpdatePrompt({ auto: true, enabled: otaReady });
+  useTestFlightUpdatePrompt({ auto: true, enabled: !openMo && otaReady });
   if (!otaReady) {
     return null;
   }
@@ -531,10 +532,10 @@ function RootAfterUpdateChannel({ channel }: { channel: UpdateChannel }) {
   return (
     <AuthProvider>
       <AuthHandoffBridge />
-      <PushNotificationsBridge />
+      {(!openMo || openMo.push) && <PushNotificationsBridge />}
       <DeviceLinkProvider>
-        <NotificationActionBridge />
-        <TaskBadgeBridge />
+        {(!openMo || openMo.push) && <NotificationActionBridge />}
+        {(!openMo || openMo.push) && <TaskBadgeBridge />}
         <PeerFileTransport />
         <FileDownloadBridge />
         <PrecreatedWorktreeRecoveryBridge />

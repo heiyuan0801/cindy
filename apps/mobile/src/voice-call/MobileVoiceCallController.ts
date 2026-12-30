@@ -1,3 +1,4 @@
+import { openMo } from '@/config/openmo';
 import {
   DL_VOICE_CALL_CHANNEL,
   REMOTE_VOICE_CALL_PING_INTERVAL_MS,
@@ -370,7 +371,7 @@ export class MobileVoiceCallController {
       error: null,
     });
 
-    if (!this.deps.isAudioSupported()) {
+    if ((openMo && !openMo.voice) || !this.deps.isAudioSupported()) {
       this.fail('unsupported_native');
       return;
     }

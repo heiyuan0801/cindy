@@ -33,6 +33,7 @@ function selfHostTapdbConfig(): SelfHostTapdbConfig {
 }
 
 export function initMobileTapdb(): Promise<MobileTapdbInitStatus> {
+  if (Constants.expoConfig?.extra?.openmo) return Promise.resolve({ ok: false, reason: 'missing_config' });
   if (initPromise) return initPromise;
 
   return hydrateAnalyticsConsent().then(() => {

@@ -1,3 +1,4 @@
+import { openMo } from '@/config/openmo';
 import { MCP_APPS_INVOKE } from '@cindy/maker-shared/mcp-apps';
 import { BOT_DM_THREAD_ANCHOR_PREFIX } from '@cindy/maker-shared';
 import Constants from 'expo-constants';
@@ -36,7 +37,7 @@ import { recordSyncFailureDiagnostic } from '@/debug/structuredDiagnosticEvents'
 import { observedHostModelGroupDeviceIds } from '@/session/hostModelGroups';
 import { confirmTrackedSubscription, releaseTrackedSubscription, SubscriptionAcknowledgements } from './subscriptionAcknowledgements';
 import { SubscriptionWaits, type SubscriptionRound, type SubscriptionWait } from './subscriptionWait';
-import { TASK_ACTIVITY_CAPABILITY, TASK_ACTIVITY_SNAPSHOT } from '@cindy/device-link';
+import { DL_VOICE_CALL_CHANNEL, REMOTE_DESKTOP_CHANNEL, TASK_ACTIVITY_CAPABILITY, TASK_ACTIVITY_SNAPSHOT } from '@cindy/device-link';
 import { receiveHostTaskActivity } from '../widgets/foregroundTaskActivity';
 import { AppState, Platform } from 'react-native';
 import {
@@ -1797,6 +1798,7 @@ export function DeviceLinkProvider({ children }: { children: ReactNode }) {
         if (!scopeCurrent()) return null;
         const relay = getActiveSelfHostedRelay();
         if (relay) return relay.credential;
+        if (openMo) return null;
         if (auth.deviceId) {
           try { await loadExistingMobileAgentNetModeIdentity(auth.deviceId); }
           catch { }
@@ -1849,7 +1851,7 @@ export function DeviceLinkProvider({ children }: { children: ReactNode }) {
         getWsUrl: () => deviceLinkWsUrl(getOfficialDeviceLinkApiBaseUrl()),
         getToken: async () => {
           await waitForMobileAgentNetPreferences();
-          if (!scopeCurrent() || !mobileAgentNetAllowsLegacy()) return null;
+          if (openMo || !scopeCurrent() || !mobileAgentNetAllowsLegacy()) return null;
           const token = await getAccessToken();
           return scopeCurrent() ? token : null;
         },
@@ -3185,6 +3187,8 @@ export function DeviceLinkProvider({ children }: { children: ReactNode }) {
     args: unknown[] = [],
     opts?: DeviceLinkInvokeOptions,
   ) => {
+    if (openMo && ((!openMo.remoteDesktop && channel === REMOTE_DESKTOP_CHANNEL) ||
+        (!openMo.voice && channel === DL_VOICE_CALL_CHANNEL))) throw new Error('SERVICE_UNAVAILABLE');
     const evidence = invokeSendEvidence(opts);
     const latestSession = !opts?.background && typeof args[0] === 'string' && isLatestHistoryRead({ channel, args })
       ? args[0] : undefined;

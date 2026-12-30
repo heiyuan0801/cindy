@@ -20,7 +20,12 @@ config.transformer.getTransformOptions = async (...args) => {
 const workspaceRoot = path.resolve(__dirname, '../..');
 config.watchFolders = [...config.watchFolders, path.join(workspaceRoot, 'config')];
 const { mobileLogUploadBuildEnv, mobileLogUploadConfigRequired } = require('../../scripts/shared/log-upload-build-env.mjs');
-Object.assign(process.env, mobileLogUploadBuildEnv({
+process.env.EXPO_PUBLIC_OPENMO_MOBILE = process.env.OPENMO_MOBILE === '1' ? '1' : '0';
+if (process.env.OPENMO_MOBILE === '1') {
+  process.env.EXPO_PUBLIC_CINDY_LOG_UPLOAD_TARGET = '';
+  process.env.EXPO_PUBLIC_TAPTAP_CLIENT_ID = '';
+  process.env.EXPO_PUBLIC_TAPTAP_CLIENT_TOKEN = '';
+} else Object.assign(process.env, mobileLogUploadBuildEnv({
   repoRoot: workspaceRoot,
   authRegion: process.env.EXPO_PUBLIC_CINDY_AUTH_REGION || 'global',
   allowMissing: !mobileLogUploadConfigRequired(),
@@ -99,7 +104,17 @@ function shouldStubVisualMock(context) {
 
 const devEndpointManifest = path.join(workspaceRoot, 'config/endpoint.dev.json');
 
+const privateManifests = new Set([
+  devEndpointManifest,
+  ...['endpoint.json', 'endpoint.global.json', 'endpoint-manifest-mirrors.json']
+    .map(file => path.join(workspaceRoot, 'config', file)),
+]);
+
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (process.env.OPENMO_MOBILE === '1' && moduleName.endsWith('.json') &&
+      privateManifests.has(path.resolve(path.dirname(context.originModulePath), moduleName))) {
+    return { type: 'empty' };
+  }
   if (
     process.env.EXPO_PUBLIC_CINDY_AUTH_REGION?.trim() !== 'dev' &&
     path.resolve(path.dirname(context.originModulePath), moduleName) === devEndpointManifest

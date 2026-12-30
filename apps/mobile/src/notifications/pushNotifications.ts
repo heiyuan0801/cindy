@@ -1,3 +1,4 @@
+import { openMo } from '@/config/openmo';
 import { setAndroidPushAvailability } from './androidPushAvailability';
 import { i18n } from '@/i18n';
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent, type MobileAuthOwnerGeneration } from '@/auth/authOwnerGeneration';
@@ -370,10 +371,11 @@ async function getNativeDeviceTokenBestEffort(): Promise<string | null> {
 }
 
 function deviceLinkBaseForRealm(realm: ClientEndpointRegion): string {
-  return getMobileEndpointForRealm(realm, 'deviceLinkApiBaseUrl');
+  return openMo?.origin ?? getMobileEndpointForRealm(realm, 'deviceLinkApiBaseUrl');
 }
 
 function pushTargets(realm: ClientEndpointRegion, method: 'PUT' | 'DELETE' = 'DELETE') {
+  if (openMo && !openMo.push) return [];
   const skipDeviceLink = method === 'PUT' && (getActiveSelfHostedRelay() !== null || mobileAgentNetPushSelected());
   const targets = skipDeviceLink
     ? []
@@ -467,7 +469,7 @@ async function deletePushTokenWithAccessToken(
 }
 
 export function isPushSupported(): boolean {
-  return Platform.OS === 'ios' || Platform.OS === 'android';
+  return (!openMo || openMo.push) && (Platform.OS === 'ios' || Platform.OS === 'android');
 }
 
 const pushPreferenceListeners = new Set<(signedOut?: boolean) => void>();

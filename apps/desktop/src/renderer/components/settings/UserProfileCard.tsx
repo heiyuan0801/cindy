@@ -1,4 +1,6 @@
-import { openMoBalance, runOpenMoAccount, useOpenMoAccount } from '@/hooks/useOpenMoAccount';
+import { hasOpenMoAccountWindow, openMoBalance, runOpenMoAccount, useOpenMoAccount } from '@/hooks/useOpenMoAccount';
+import openMoMarkUrl from '../../../../assets/openmo/mark.svg?url';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -70,28 +72,57 @@ export function UserProfileCard() {
   if (!user && mode === 'local' && account.profile) {
     const profile = account.profile;
     const balance = openMoBalance(profile, document.documentElement.lang || 'en');
+    const copyOpenMoId = async () => {
+      try {
+        await navigator.clipboard.writeText(profile.id);
+        toast.success(t('settings.userProfile.copyUserId.success'));
+      } catch {
+        toast.error(t('settings.userProfile.copyUserId.failed'));
+      }
+    };
     return (
-      <div className="flex w-full flex-wrap items-center gap-3 rounded-xl border border-[var(--settings-profile-card-border)] bg-[var(--settings-profile-card-bg)] p-5">
-        <div className="min-w-0 flex-1 basis-44">
-          <p className="truncate text-18 font-medium text-[var(--settings-profile-name)]">{profile.name}</p>
-          <p className="mt-1 truncate text-12 text-[var(--text-secondary)]">
-            {['OpenMo', profile.name !== profile.email && profile.email, balance].filter(Boolean).join(' · ')}
-          </p>
+      <div className="flex w-full flex-wrap items-center gap-3.5 rounded-xl border border-[var(--settings-profile-card-border)] bg-[var(--settings-profile-card-bg)] p-5">
+        <div className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full border border-[var(--settings-profile-card-border)] bg-[var(--surface-elevated)]">
+          <img src={openMoMarkUrl} alt="OpenMo" className="h-7 w-7 object-contain" />
+        </div>
+        <div className="min-w-0 flex-1 basis-48">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="truncate text-18 font-medium text-[var(--settings-profile-name)]">{profile.name}</p>
+            <Badge tone="neutral">{t('openmo.billing.paygBadge')}</Badge>
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-12 text-[var(--text-secondary)]">
+            <button
+              type="button"
+              onClick={() => void copyOpenMoId()}
+              aria-label={t('openmo.copyId')}
+              title={t('openmo.copyId')}
+              className="inline-flex items-center gap-1 rounded bg-[var(--surface-chip)] px-1.5 py-0.5 text-11 text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-hover)]"
+            >
+              <span className="font-mono">ID {profile.id}</span>
+              <Copy className="h-3 w-3 text-[var(--text-secondary)]" aria-hidden="true" />
+            </button>
+            {profile.name !== profile.email && profile.email ? (
+              <span className="truncate">{profile.email}</span>
+            ) : null}
+            {balance ? <span className="font-medium tabular-nums text-[var(--text-primary)]">{balance}</span> : null}
+          </div>
           {profile.models && (
             <p className="mt-1 break-words text-12 text-[var(--text-secondary)]">
               {[profile.models.group, profile.models.name, profile.models.count
                 ? t('openmo.ready', { total: profile.models.count }) : t('openmo.retryModels')].join(' · ')}
             </p>
           )}
-          {account.failed && <p role="alert" className="text-12">{t('login.errors.AUTH_REQUEST_FAILED')}</p>}
+          {account.failed && <p role="alert" className="mt-1 text-12 text-[var(--status-error)]">{t('login.errors.AUTH_REQUEST_FAILED')}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" size="sm" compact type="button" disabled={account.busy}
-            onClick={() => void runOpenMoAccount('restore')}>{t('openmo.refresh')}</Button>
+          <Button variant="secondary" size="sm" compact type="button"
+            onClick={() => navigate('/settings?tab=billing')}>{t('openmo.billing.menuItem')}</Button>
           <Button variant="secondary" size="sm" compact type="button" disabled={account.busy}
             onClick={() => void runOpenMoAccount('recharge')}>{t('openmo.recharge')}</Button>
           <Button variant="secondary" size="sm" compact type="button" disabled={account.busy}
             onClick={() => void runOpenMoAccount('usage')}>{t('openmo.history')}</Button>
+          <Button variant="secondary" size="sm" compact type="button" disabled={account.busy}
+            onClick={() => void runOpenMoAccount('restore')}>{t('openmo.refresh')}</Button>
           <Button variant="secondary" size="sm" compact type="button" disabled={account.busy}
             onClick={() => void runOpenMoAccount('login')}>{t(profile.models ? 'openmo.changeModels' : 'openmo.connectModels')}</Button>
           <Button variant="secondary" size="sm" compact type="button" disabled={account.busy}
@@ -104,6 +135,7 @@ export function UserProfileCard() {
   }
 
   if (!user && mode === 'local') {
+    const isOpenMoDesktop = hasOpenMoAccountWindow();
     return (
       <div
         className={cn(
@@ -112,8 +144,12 @@ export function UserProfileCard() {
           'border border-[var(--settings-profile-card-border)]',
         )}
       >
-        <div className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full border border-[var(--settings-profile-card-border)] bg-[var(--settings-profile-avatar-bg)] text-[var(--settings-profile-avatar-text)]">
-          <UserRound aria-hidden="true" size={22} strokeWidth={1.75} />
+        <div className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full border border-[var(--settings-profile-card-border)] bg-[var(--surface-elevated)] text-[var(--settings-profile-avatar-text)]">
+          {isOpenMoDesktop ? (
+            <img src={openMoMarkUrl} alt="OpenMo" className="h-7 w-7 object-contain" />
+          ) : (
+            <UserRound aria-hidden="true" size={22} strokeWidth={1.75} />
+          )}
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-18 font-medium text-[var(--settings-profile-name)]">

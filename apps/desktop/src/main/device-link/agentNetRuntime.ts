@@ -1,3 +1,5 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { relayAccountId } from './openmoRelayIdentity.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createPrivateKey, randomUUID } from 'node:crypto';
@@ -373,13 +375,13 @@ export function memberAgentNetSecrets(identity: Identity, certificate: DeviceCer
     transportPrivateKey: String(identity.transportPrivateKey.export({ type: 'pkcs8', format: 'pem' })), certificate, rootPublicKey };
 }
 export function approveAgentNetMember(relayId: string, request: JoinRequest, secret: string): DeviceCertificate {
-  const stored = readRelaySecrets(relayId), subject = authManager.getCurrentUserId();
+  const stored = readRelaySecrets(relayId), subject = relayAccountId(() => authManager.getCurrentUserId());
   if (!stored || !subject || request.networkId !== 'private:' + relayId || isAppSessionBoundaryPending()) throw new Error('AGENT_NET_OWNER_NOT_READY');
   return approveJoin(rootKey(stored.seed), request, secret, subject);
 }
 export function ensureOwnerAgentNetBootstrap(relayId: string, name: string): Bootstrap {
   const secrets = readRelaySecrets(relayId);
-  const subject = authManager.getCurrentUserId();
+  const subject = relayAccountId(() => authManager.getCurrentUserId());
   if (!secrets || !subject || isAppSessionBoundaryPending()) throw new Error('AGENT_NET_OWNER_NOT_READY');
   const root = rootKey(secrets.seed), rootPublicKey = publicBytes(root);
   const identity = secrets.agentNet ? decodeIdentity(secrets) : initialIdentity(relayId, secrets.seed, authManager.getDeviceId());
@@ -397,7 +399,7 @@ export function ensureOwnerAgentNetBootstrap(relayId: string, name: string): Boo
   return { networkId, name, rootPublicKey, ownerCertificate: certificate };
 }
 export function createAgentNetTenantRequest(networkUuid: string, seed: string, input: { name: string; accountName: string; inviteCode: string; pairingSecret: string }): TenantJoinRequest {
-  const subject = authManager.getCurrentUserId();
+  const subject = relayAccountId(() => authManager.getCurrentUserId());
   if (!subject || isAppSessionBoundaryPending()) throw new Error('AGENT_NET_OWNER_NOT_READY');
   const root = rootKey(seed), identity = initialIdentity(networkUuid, seed, authManager.getDeviceId());
   const certificate = issueCertificate(root, { networkId: 'private:' + networkUuid, subject, identity, role: 'owner' });
@@ -412,6 +414,7 @@ export function createAgentNetTenantRequest(networkUuid: string, seed: string, i
 export function isAgentNetActive(): boolean {
   if (isAppSessionBoundaryPending()) return false;
   const relay = activeSelfHostedRelay();
+  if (IS_OPENMO_DESKTOP && !relay) return false;
   if (isAgentNetOnlyRelay(relay)) return !!readRelaySecrets(relay!.relayId)?.agentNet;
   return readDeviceLinkSettings().agentNetEnabled === true
     && (relay ? !!readRelaySecrets(relay.relayId)?.agentNet : !!officialAgentNetBase())
@@ -426,7 +429,7 @@ const refusalListeners = new Set<() => void>();
 const agentNetRefusalScope = () => {
   const relay = activeSelfHostedRelay();
   return JSON.stringify([
-    authManager.getCurrentUserId(),
+    relayAccountId(() => authManager.getCurrentUserId()),
     authManager.getDeviceId(),
     agentNetSelectionKey(),
     relay ? null : officialAgentNetSlot(),
@@ -662,7 +665,7 @@ export function agentNetClientForMediaSlot(slot: string, networkId: string, rech
   let api: AgentNetClient | null = null;
   if (officialAgentNetBase() && slot === officialAgentNetSlot()) {
     if (activeSelfHostedRelay()) return 'slot_or_relay_mismatch';
-    if (!authManager.getCurrentUserId()) return null;
+    if (!relayAccountId(() => authManager.getCurrentUserId())) return null;
     const stored = readRelaySecrets(slot, { retryMissingAgentNet: recheck })?.agentNet;
     if (!stored) return 'identity_unavailable';
     api = currentOfficialAgentNetClient();
@@ -813,7 +816,7 @@ export function agentNetClientForRelay(relayId: string, baseUrl: string): AgentN
 }
 export function outgoingAgentNetClientForRelay(relayId: string, baseUrl: string): AgentNetClient {
   const secrets = readRelaySecrets(relayId), stored = secrets?.agentNet;
-  if (!secrets || !stored || stored.certificate.subject !== authManager.getCurrentUserId()
+  if (!secrets || !stored || stored.certificate.subject !== relayAccountId(() => authManager.getCurrentUserId())
     || stored.certificate.networkId !== 'private:' + relayId) throw new Error('AGENT_NET_IDENTITY_MISMATCH');
   return new AgentNetClient(baseUrl, decodeIdentity(secrets), stored.certificate, stored.rootPublicKey, undefined, {
     ownerPinnedHttp: true, fetch: outboundFetch,
@@ -925,7 +928,7 @@ export async function openScopedAgentNetAppSocket(api: AgentNetClient, assertCur
       ...(relayUdpServer ? { relayUdpServer } : {}),
       ...(isOfficialBase ? { webrtcRuntime: desktopAgentNetRtcRuntime, webrtcRole: 'responder' as const } : {}),
       observeUdpTraffic: read => currentLinkTraffic().track('agent-net', read), native: agentNetNative(),
-      userId: authManager.getCurrentUserId() ?? '', scoped: true, onRelayClosed,
+      userId: relayAccountId(() => authManager.getCurrentUserId()) ?? '', scoped: true, onRelayClosed,
       onDelegationRequests: requests => approver?.update(requests),
       onPathChanged(deviceId, route) { if (route) connectedAt.set(deviceId, performance.now()); else connectedAt.delete(deviceId); } });
     try { assertCurrent(); } catch (error) { socket.close(); throw error; }

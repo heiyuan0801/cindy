@@ -1,3 +1,4 @@
+import { openMo } from '@/config/openmo';
 import { retryAfterDeadline } from "@cindy/auth-client";
 import { AppState, Platform } from "react-native";
 import { requireOptionalNativeModule } from "expo-modules-core";
@@ -189,7 +190,7 @@ export function startActivityPushSync(options: {
   readAndroidChannels?(): Promise<AndroidActivityChannels>;
 }) {
   const native = agentActivityNative;
-  if (!native?.getPushRegistration || getActiveSelfHostedRelay()) {
+  if ((openMo && !openMo.push) || !native?.getPushRegistration || getActiveSelfHostedRelay()) {
     options.onRegistered(false);
     return { sync(_refresh = false) {}, dispose() {} };
   }
@@ -198,7 +199,7 @@ export function startActivityPushSync(options: {
   const captured = generation;
   const owner = getMobileAuthOwner();
   const realm = getActiveMobileSessionRealm();
-  const baseUrl = getMobileEndpointForRealm(realm, "deviceLinkApiBaseUrl");
+  const baseUrl = openMo?.origin ?? getMobileEndpointForRealm(realm, "deviceLinkApiBaseUrl");
   const controller = new AbortController();
   let running: Promise<void> | undefined;
   let pending = false;
@@ -529,12 +530,12 @@ export async function unregisterActivityPush(
   }
   await Promise.allSettled([...requests]);
   const supportedPlatform = Platform.OS === "ios" || (Platform.OS === "android" && agentActivityNative !== null);
-  if (!accessToken || !supportedPlatform || getActiveSelfHostedRelay() || isExpiredJwtToken(accessToken))
+  if ((openMo && !openMo.push) || !accessToken || !supportedPlatform || getActiveSelfHostedRelay() || isExpiredJwtToken(accessToken))
     return;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 3_000);
   try {
-    const baseUrl = getMobileEndpointForRealm(realm, "deviceLinkApiBaseUrl");
+    const baseUrl = openMo?.origin ?? getMobileEndpointForRealm(realm, "deviceLinkApiBaseUrl");
     await fetch(baseUrl + path, {
       method: "DELETE",
       signal: controller.signal,

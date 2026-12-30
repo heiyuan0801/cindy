@@ -1,3 +1,5 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { relayAccountId, relayScope, onOpenMoRelayChange } from './openmoRelayIdentity.js';
 import { dispatchRelayCommand, runRelayCommand, createRelayActions, type RelayOperations, type RelayResult } from './relayCommandExecutorCore.js';
 import { currentDeviceOperation, withoutDeviceOperation } from '../commands/remoteTaskCommandsCore.js';
 import { randomUUID } from 'node:crypto';
@@ -173,8 +175,16 @@ import {
   activeOwnerScopeKey, getActiveAppSession, isAppSessionBoundaryPending, onAppSessionInvalidated, onAppSessionStable,
 } from '../appSessionState.js';
 
+function currentRelayUser() {
+  return relayAccountId(() => authManager.getCurrentUserId());
+}
+
+function relayAuthenticated() {
+  return IS_OPENMO_DESKTOP ? !!currentRelayUser() : authManager.getAuthState().isAuthenticated;
+}
+
 async function sharingAuthConfig(): Promise<SharingAuthConfig> {
-  const key = activeOwnerScopeKey(), region = authManager.getActiveAuthRealm(), issuer = getClientEndpoint('authApiBaseUrl');
+  const key = relayScope(activeOwnerScopeKey()), region = authManager.getActiveAuthRealm(), issuer = getClientEndpoint('authApiBaseUrl');
   const other = region === 'cn' ? 'global' : 'cn';
   const result: SharingAuthConfig = { issuer, region, fetch: outboundFetch };
   try {
@@ -182,7 +192,7 @@ async function sharingAuthConfig(): Promise<SharingAuthConfig> {
     const peer = getClientEndpointForRealm(other, 'authApiBaseUrl');
     if (peer && peer !== issuer) result.peers = [{ issuer: peer, region: other }];
   } catch { log.warn('peer-region sharing issuer discovery unavailable'); }
-  if (key !== activeOwnerScopeKey() || isAppSessionBoundaryPending() || authManager.getActiveAuthRealm() !== region) throw new Error('AGENT_NET_OWNER_CHANGED');
+  if (key !== relayScope(activeOwnerScopeKey()) || isAppSessionBoundaryPending() || authManager.getActiveAuthRealm() !== region) throw new Error('AGENT_NET_OWNER_CHANGED');
   return result;
 }
 
@@ -259,12 +269,12 @@ let accountRequestsAgain = false;
 const autoDeciding = new Set<string>();
 
 function captureOwner(): () => void {
-  const scope = activeOwnerScopeKey();
+  const scope = relayScope(activeOwnerScopeKey());
   const epoch = ownerEpoch;
   const check = currentDeviceOperation();
   return () => {
     check?.();
-    if (epoch !== ownerEpoch || scope !== activeOwnerScopeKey() || isAppSessionBoundaryPending()) {
+    if (epoch !== ownerEpoch || scope !== relayScope(activeOwnerScopeKey()) || isAppSessionBoundaryPending()) {
       throw new RelayOperationExpired();
     }
   };
@@ -283,7 +293,7 @@ export function getState(): SelfHostedRelayState {
   const now = Date.now();
   if (joinLink && joinLink.expiresAt < now) joinLink = null;
   const relay = activeSelfHostedRelay();
-  const authenticated = authManager.getAuthState().isAuthenticated;
+  const authenticated = relayAuthenticated();
   const config = readRelayConfig();
   const held = hostRoute?.view() ?? null;
   return projectSelfHostedRelayState({
@@ -334,7 +344,7 @@ function ownerInitArgs(relayId: string, secrets: RelaySecrets, name: string) {
   return {
     name,
     relayId,
-    ownerUserId: authManager.getCurrentUserId() ?? '',
+    ownerUserId: currentRelayUser() ?? '',
     ownerDeviceId,
     ownerDeviceName: normalizeAgentNetReportedName(deviceName(), 'Cindy'),
     ownerCredentialHash: hashSecret(secrets.credential),
@@ -384,7 +394,7 @@ async function prepareHostData(dataDir: string, config: RelayConfig): Promise<st
   const stateFile = `${dataDir}/relay-state.json`;
   const existingId = config.host.relayId;
   if (existingId && readRelaySecrets(existingId) && fs.existsSync(stateFile)) return existingId;
-  if (!authManager.getCurrentUserId()) throw new Error('NOT_SIGNED_IN');
+  if (!currentRelayUser()) throw new Error('NOT_SIGNED_IN');
   fs.rmSync(dataDir, { recursive: true, force: true });
   if (existingId) {
     const wasActive = readRelayConfig().active?.relayId === existingId;
@@ -880,7 +890,7 @@ async function issueJoinLink(
     if (v2Only && !v2) return 'FAILED';
     const v2Code = v2 ? await v2.request<{ joinCode: string; expiresAt: number }>('POST', '/join-codes') : null;
     assertOwner();
-    const userId = authManager.getCurrentUserId();
+    const userId = currentRelayUser();
     const supportsTenants = forOtherAccounts && v2 && !v2Only && userId && await relaySupportsTenants(v2);
     const checkRelay = () => {
       assertOwner();
@@ -899,7 +909,7 @@ async function issueJoinLink(
       ...(body ? { code: body.code } : { relayId: owner.relayId }),
       ownerPublicKey: owner.ownerPublicKey,
       pairSecret,
-      app: providerShareLinkApp(),
+      app: IS_OPENMO_DESKTOP ? 'openmo' : providerShareLinkApp(),
       agentNetCode: v2Code?.joinCode,
       ...(tenant && userId
         ? { tenantCode: tenant.inviteCode, ownerAccountTag: relayAccountTag(crypto, userId), ownerName: authManager.getCurrentMembershipDisplayName() }
@@ -1073,7 +1083,7 @@ type CommandResult = {
 };
 
 function requireReady(): SelfHostedRelayErrorCode | null {
-  if (isAppSessionBoundaryPending() || !authManager.getAuthState().isAuthenticated || !getActiveAppSession().dataOwnerId) return 'NOT_SIGNED_IN';
+  if (isAppSessionBoundaryPending() || !relayAuthenticated() || !getActiveAppSession().dataOwnerId) return 'NOT_SIGNED_IN';
   if (!secureStorageAvailable()) return 'SECURE_STORAGE_UNAVAILABLE';
   return null;
 }
@@ -1237,7 +1247,7 @@ function startJoin(source: JoinSource): CommandResult {
   const accountRelayId = source.kind === 'account' ? source.offer.relayId : undefined;
   const marker = accountRelayId ? { accountRelayId } : {};
   join = { status: 'connecting', ...marker };
-  const accountUserId = authManager.getCurrentUserId();
+  const accountUserId = currentRelayUser();
   const deviceId = authManager.getDeviceId();
   void (async () => {
     try {
@@ -1302,7 +1312,7 @@ function startJoin(source: JoinSource): CommandResult {
       emitChanged();
       const result = await waitForRelayApproval(relayFetch, link, request, { signal: abort.signal });
       assertOwner();
-      if (abort.signal.aborted || authManager.getCurrentUserId() !== accountUserId) return;
+      if (abort.signal.aborted || currentRelayUser() !== accountUserId) return;
       acceptRelayDeviceCert(crypto, link, { relayId: info.relayId, deviceId, publicKey: identity.publicKey, cert: result.cert });
       const v2Result = v2Request && v2Poll ? await pollJoin(link.baseUrl, link.ownerPublicKey, v2Request.networkId, v2Request.requestId, v2Poll.pollToken, { ownerPinnedHttp: true, fetch: outboundFetch }) : null;
       assertOwner(); if (abort.signal.aborted) return;
@@ -1387,7 +1397,7 @@ async function joinAsTenant(link: RelayJoinLink, relayName: string, abort: Abort
     }
     await agentNetClientForRelay(networkId, link.baseUrl).directory();
     assertOwner();
-    if (abort.signal.aborted || authManager.getCurrentUserId() !== accountUserId) return;
+    if (abort.signal.aborted || currentRelayUser() !== accountUserId) return;
     await leaveMemberRelay();
     assertOwner();
     if (abort.signal.aborted) return;
@@ -1438,7 +1448,7 @@ async function joinAgentNetOnly(input: {
   }
   if (certificate.subject !== accountUserId) throw new RelayJoinError('ACCOUNT_MISMATCH', 'certificate for another account');
   const agentNet = memberAgentNetSecrets(identity, certificate, link.ownerPublicKey);
-  if (abort.signal.aborted || authManager.getCurrentUserId() !== accountUserId) return;
+  if (abort.signal.aborted || currentRelayUser() !== accountUserId) return;
   await leaveMemberRelay();
   assertOwner();
   if (abort.signal.aborted) return;
@@ -1509,7 +1519,7 @@ function currentOffer(): Omit<RelayAccountOffer, 'ownerDeviceId' | 'updatedAt'> 
 }
 
 function scheduleOfferSync(): void {
-  if (requireReady() || !hasRelayHistory()) return;
+  if (IS_OPENMO_DESKTOP || requireReady() || !hasRelayHistory()) return;
   const offer = currentOffer();
   const key = JSON.stringify(offer);
   if (key === publishedOffer) return;
@@ -1552,7 +1562,7 @@ async function answerAccountJoinRequests(): Promise<void> {
     accountRequestsAgain = true;
     return;
   }
-  if (requireReady() || !hasRelayHistory()) return;
+  if (IS_OPENMO_DESKTOP || requireReady() || !hasRelayHistory()) return;
   accountRequestsReading = true;
   const assertOwner = captureOwner();
   try {
@@ -1685,7 +1695,7 @@ async function requestAccountInvite(
 }
 
 async function refreshAccountRelays(force: boolean): Promise<void> {
-  if (requireReady()) return;
+  if (IS_OPENMO_DESKTOP || requireReady()) return;
   if (!force && Date.now() - accountOffersReadAt < ACCOUNT_REFRESH_MIN_MS) return;
   if (accountOffersReading) return accountOffersReading;
   const assertOwner = captureOwner();
@@ -1914,7 +1924,7 @@ function deploy(input: { sshHostId: string; address: string; name: string; repla
 
 function ownedDeployment(relayId: string): RelayDeployment | null {
   const deployment = findDeployment(readRelayConfig(), relayId);
-  if (!deployment?.complete || !authManager.getCurrentUserId()) return null;
+  if (!deployment?.complete || !currentRelayUser()) return null;
   const secrets = readRelaySecrets(relayId, { fresh: true });
   return secrets?.credential.trim() && relayPublicKeyOf(crypto, secrets.seed) === deployment.ownerPublicKey
     ? deployment : null;
@@ -1945,7 +1955,7 @@ async function exportAgentNetBootstrap(relayId: string): Promise<CommandResult> 
   const { networkId, name, rootPublicKey, ownerCertificate } = bootstrap;
   const { v, subject, deviceId, signingKey, transportKey, role, issuedAt, expiresAt, serial, signature } = ownerCertificate;
   if (networkId !== 'private:' + relayId || rootPublicKey !== deployment.ownerPublicKey || ownerCertificate.networkId !== networkId
-    || role !== 'owner' || subject !== authManager.getCurrentUserId() || deviceId !== authManager.getDeviceId()) {
+    || role !== 'owner' || subject !== currentRelayUser() || deviceId !== authManager.getDeviceId()) {
     return { state: getState(), error: 'NOT_OWNER' };
   }
   try {
@@ -2399,7 +2409,7 @@ export function registerSelfHostedRelayIpc(): () => Promise<void> {
     if (!relayAlive(life)) throwIpcError('PRECONDITION_FAILED', 'Relay settings are closed');
   };
   ipcMain.handle(SELF_HOSTED_RELAY_IPC.COMMAND, async (event, raw: unknown) => {
-    const scope = activeOwnerScopeKey(), epoch = ownerEpoch;
+    const scope = relayScope(activeOwnerScopeKey()), epoch = ownerEpoch;
     const local = () => runRelayCommand(raw, {
       remote: () => !!getDeviceLinkInvokeContext(),
       capture() {
@@ -2410,7 +2420,7 @@ export function registerSelfHostedRelayIpc(): () => Promise<void> {
           if (frame !== event.senderFrame) throwIpcError('PERMISSION_DENIED', 'Relay settings window changed');
           assertOpen();
           if (runnerEpoch !== hostRunnerEpoch) throwIpcError('PRECONDITION_FAILED', 'The local relay was handed over');
-          if (epoch !== ownerEpoch || scope !== activeOwnerScopeKey() || isAppSessionBoundaryPending()) throw new RelayOperationExpired();
+          if (epoch !== ownerEpoch || scope !== relayScope(activeOwnerScopeKey()) || isAppSessionBoundaryPending()) throw new RelayOperationExpired();
         };
       },
       execute: command => dispatchRelayCommand(relayActions, command),
@@ -2443,14 +2453,14 @@ export function registerSelfHostedRelayIpc(): () => Promise<void> {
     if (retryTimer) clearTimeout(retryTimer);
     retryTimer = null;
     if (!relayAlive(life)) return;
-    const authenticated = authManager.getAuthState().isAuthenticated;
+    const authenticated = relayAuthenticated();
     const ownerId = getActiveAppSession().dataOwnerId;
     if (authenticated && !ownerId && retries++ < 30) {
       retrySoon();
       return;
     }
     retries = 0;
-    const key = authenticated && ownerId ? activeOwnerScopeKey() : null;
+    const key = authenticated && ownerId ? relayScope(activeOwnerScopeKey()) : null;
     if (key === lastKey) {
       if (!startDeferred) return;
       if (isAppSessionBoundaryPending()) {
@@ -2496,7 +2506,7 @@ export function registerSelfHostedRelayIpc(): () => Promise<void> {
     void starting.then(() => { assertOwner(); if (!deferred && relayAlive(life)) rearmReturn(); emitChanged(); }).catch(reportFailure);
   };
   sync();
-  const stopAuthWatch = authManager.onAuthStateChange(sync);
+  const stopAuthWatch = IS_OPENMO_DESKTOP ? onOpenMoRelayChange(sync) : authManager.onAuthStateChange(sync);
   const stopInvalidationWatch = onAppSessionInvalidated(() => {
     if (!relayAlive(life)) return;
     ownerEpoch += 1;

@@ -1,3 +1,4 @@
+import { brandCopy } from '@/config/openmo';
 import { resolveSystemLocale, type SupportedLocale } from "@/i18n/locale";
 import { getLocales } from "expo-localization";
 import { addLocaleListener } from "expo-localization/build/ExpoLocalization";
@@ -1896,7 +1897,7 @@ export function getAuthLocale(): "zh-CN" | "en" {
 }
 
 export function loginText(key: LoginMessageKey): string {
-  return loginMessages[getLoginLanguage()][key];
+  return brandCopy(loginMessages[getLoginLanguage()][key]);
 }
 
 export const authErrorMessages: Record<string, Record<LoginLocale, string>> = {
@@ -2456,5 +2457,5 @@ export const authErrorMessages: Record<string, Record<LoginLocale, string>> = {
 export function authErrorText(code: string | null): string | null {
   if (!code) return null;
   const localized = authErrorMessages[code];
-  return localized?.[getLoginLanguage()] ?? loginText("errorFallback");
+  return brandCopy(localized?.[getLoginLanguage()] ?? loginText("errorFallback"));
 }

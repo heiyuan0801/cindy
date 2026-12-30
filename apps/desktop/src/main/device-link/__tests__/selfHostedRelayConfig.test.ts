@@ -1,5 +1,9 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 
+import { acceptOpenMoRelayResult } from '../openmoRelayIdentity';
+
+const build = vi.hoisted(() => ({ IS_OPENMO_DESKTOP: false }));
+vi.mock('@cindy/maker-shared/brand-identity', () => build);
 const files = vi.hoisted(() => new Map<string, string>());
 
 vi.mock('node:fs', () => ({
@@ -76,4 +80,26 @@ it('persists updateIncomplete only on completed deployments', () => {
     completedWithPendingUpdate,
     { ...deployment(2), complete: false },
   ]);
+});
+
+it('keeps different OpenMo accounts in separate relay directories within one local profile', () => {
+  build.IS_OPENMO_DESKTOP = true;
+  const login = (id: string) => acceptOpenMoRelayResult({
+    status: 'connected', profile: { id, email: '', name: 'Example', balance: null },
+  });
+  try {
+    login('123');
+    writeRelayConfig({ version: 2, host, active: null, deployments: [deployment(1)] });
+    expect(files.has('device-link-relay/openmo/123/config.json')).toBe(true);
+    login('456');
+    expect(readRelayConfig().deployments).toEqual([]);
+    login('123');
+    expect(readRelayConfig().deployments).toEqual([deployment(1)]);
+    acceptOpenMoRelayResult({ status: 'signed-out' });
+    expect(readRelayConfig().deployments).toEqual([]);
+    expect(() => writeRelayConfig(readRelayConfig())).toThrow('NOT_SIGNED_IN');
+  } finally {
+    acceptOpenMoRelayResult({ status: 'signed-out' });
+    build.IS_OPENMO_DESKTOP = false;
+  }
 });

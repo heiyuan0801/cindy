@@ -1017,6 +1017,7 @@ import { closeSharedTasksBeforeLogout } from './device-link/sharedTaskRuntime.js
 import { closeSharedTasksBeforeAccountHandover } from './device-link/sharedTaskAccountBoundary.js';
 import { registerSharedTaskIpc } from './device-link/sharedTaskIpc.js';
 import { registerProviderShareIpc } from './device-link/providerShareRuntime.js';
+import { acceptOpenMoRelayResult } from './device-link/openmoRelayIdentity.js';
 import { agentNetSwitchRemoteHandler, registerSelfHostedRelayIpc, setLocalPeerAppUpdateHandler } from './device-link/selfHostedRelayRuntime.js';
 import { selfHostedRelayHostControls, superviseSelfHostedRelayHost } from './device-link/selfHostedRelayHostRoute.js';
 import { getDesktopPeerAppUpdateHandler } from './device-link/peerAppUpdate.desktop.js';
@@ -7509,9 +7510,11 @@ const registerIpcHandlers = () => {
         !mainWindow || mainWindow.isDestroyed() || mainWindow.webContents !== event.sender) {
       throwIpcError('PERMISSION_DENIED', 'OpenMo account window requires the main window');
     }
-    if (isOpenMoBrowserAction(input)) return authorizeOpenMo(input);
-    if (!isOpenMoAccountAction(input)) throwIpcError('INVALID_PARAMS', 'Unknown account action');
-    return openMoAccountWindow(mainWindow, input, authorizeOpenMo);
+    if (!isOpenMoBrowserAction(input) && !isOpenMoAccountAction(input)) throwIpcError('INVALID_PARAMS', 'Unknown account action');
+    if (input === 'disconnect' || input === 'logout') acceptOpenMoRelayResult({ status: 'signed-out' });
+    const result = isOpenMoBrowserAction(input) ? await authorizeOpenMo(input) : await openMoAccountWindow(mainWindow, input, authorizeOpenMo);
+    acceptOpenMoRelayResult(result);
+    return result;
   });
 
   ipcMain.handle('app:get-arm64-translation', (event) =>

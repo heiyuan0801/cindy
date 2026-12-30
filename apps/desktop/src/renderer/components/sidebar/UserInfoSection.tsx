@@ -1,4 +1,5 @@
 import { hasOpenMoAccountWindow, openMoBalance, runOpenMoAccount, useOpenMoAccount } from '@/hooks/useOpenMoAccount';
+import openMoMarkUrl from '../../../../assets/openmo/mark.svg?url';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +7,8 @@ import {
   Activity,
   Building2,
   Check,
+  CircleDollarSign,
+  Copy,
   Flame,
   Settings,
   Shield,
@@ -118,11 +121,22 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
   const showBetaLabel = !betaChannelState.loading && betaChannelState.enableBeta;
 
   const isLocal = mode === 'local';
+  const isOpenMoDesktop = hasOpenMoAccountWindow() && isLocal;
   const website = useOpenMoAccount();
   const profile = isLocal ? website.profile : null;
   const displayName = user?.name ?? profile?.name ?? (isLocal ? t('settings.userProfile.local.name') : '');
   const moreLabel = t('sidebar.user.moreLabel', { name: displayName });
   const avatarUrl = user?.avatar ?? null;
+  const openMoBalanceLabel = profile ? openMoBalance(profile, document.documentElement.lang || 'en') : '';
+  const handleCopyOpenMoId = async () => {
+    if (!profile) return;
+    try {
+      await navigator.clipboard.writeText(profile.id);
+      toast.success(t('settings.userProfile.copyUserId.success'));
+    } catch {
+      toast.error(t('settings.userProfile.copyUserId.failed'));
+    }
+  };
   useEffect(() => {
     setAvatarError(false);
   }, [avatarUrl]);
@@ -154,13 +168,19 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
     ? `${appRegionLabel} · ${appDisplayVersionDetail}`
     : appDisplayVersionDetail;
   const visibleVersionLabel = profile
-    ? ['OpenMo', openMoBalance(profile, document.documentElement.lang || 'en')].filter(Boolean).join(' · ')
+    ? [`ID ${profile.id}`, openMoBalanceLabel || 'OpenMo'].filter(Boolean).join(' · ')
     : appVersionLabel;
-  const visibleVersionLabelDetail = appVersionLabelDetail;
+  const visibleVersionLabelDetail = profile
+    ? [profile.email || profile.name, `ID ${profile.id}`, openMoBalanceLabel, appVersionLabelDetail].filter(Boolean).join(' · ')
+    : appVersionLabelDetail;
   const remoteAvailable = mode === 'cloud';
 
   const openSettings = () => {
     if (location.pathname !== '/settings') navigate('/settings');
+  };
+
+  const openBillingSettings = () => {
+    navigate('/settings?tab=billing');
   };
 
   const openAddAccount = async () => {
@@ -323,7 +343,36 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
         savedAccounts.some((account) => !account.isCurrent) ? (
           <DropdownMenuSeparator />
         ) : null}
-        {mode === 'local' ? (
+        {profile && (
+          <>
+            <div className="flex items-center gap-2.5 px-2 py-2">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--surface-elevated)]">
+                <img src={openMoMarkUrl} alt="OpenMo" className="h-4 w-4 object-contain" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-13 font-medium text-[var(--text-primary)]">{profile.name}</span>
+                <span className="mt-0.5 block truncate text-11 text-[var(--text-secondary)]">
+                  <span className="font-mono">ID {profile.id}</span>
+                  {openMoBalanceLabel ? <span className="tabular-nums"> · {openMoBalanceLabel}</span> : null}
+                </span>
+              </span>
+              <button
+                type="button"
+                aria-label={t('openmo.copyId')}
+                title={t('openmo.copyId')}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  void handleCopyOpenMoId();
+                }}
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"
+              >
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        {mode === 'local' && !profile ? (
           <DropdownMenuItem
             disabled={addingAccount || website.busy}
             onSelect={() => void openAddAccount()}
@@ -334,7 +383,7 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
             ) : (
               <UserPlus className="h-4 w-4" aria-hidden="true" />
             )}
-            {profile ? t('openmo.history') : addingAccount ? t('sidebar.accountSwitcher.adding') : t(hasOpenMoAccountWindow() ? 'login.openmo.cloud' : 'login.signIn')}
+            {addingAccount ? t('sidebar.accountSwitcher.adding') : t(hasOpenMoAccountWindow() ? 'login.openmo.cloud' : 'login.signIn')}
           </DropdownMenuItem>
         ) : null}
         {mode === 'cloud' ? (
@@ -363,10 +412,19 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
             </span>
           </DropdownMenuItem>
         ) : null}
+        {isOpenMoDesktop && (
+          <DropdownMenuItem onSelect={openBillingSettings} className="gap-2.5">
+            <CircleDollarSign className="h-4 w-4" aria-hidden="true" />
+            {t('openmo.billing.menuItem')}
+          </DropdownMenuItem>
+        )}
         {profile && (
           <>
             <DropdownMenuItem disabled={website.busy} onSelect={() => void runOpenMoAccount('recharge')}>
               {t('openmo.recharge')}
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={website.busy} onSelect={() => void runOpenMoAccount('usage')}>
+              {t('openmo.history')}
             </DropdownMenuItem>
             <DropdownMenuItem disabled={website.busy} onSelect={() => void runOpenMoAccount('restore')}>
               {t('openmo.refresh')}
@@ -377,6 +435,7 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
             <DropdownMenuItem disabled={website.busy} onSelect={() => void runOpenMoAccount('keys')}>
               {t('settings.providers.wizard.setupLink.apiKey')}
             </DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuItem disabled={website.busy} onSelect={() => void runOpenMoAccount('logout')}>
               {t('settings.logout.button')}
             </DropdownMenuItem>
@@ -439,6 +498,15 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
                       className="h-9 w-9 rounded-full object-cover"
                       onError={() => setAvatarError(true)}
                     />
+                  ) : isOpenMoDesktop ? (
+                    <div
+                      className={cn(
+                        'flex h-9 w-9 items-center justify-center rounded-full',
+                        'border border-sidebar-border bg-[var(--surface-elevated)]',
+                      )}
+                    >
+                      <img src={openMoMarkUrl} alt="OpenMo" className="h-5 w-5 object-contain" />
+                    </div>
                   ) : (
                     <div
                       className={cn(
@@ -514,6 +582,15 @@ export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSec
                   className={cn('h-[27px] w-[27px] rounded-full object-cover')}
                   onError={() => setAvatarError(true)}
                 />
+              ) : isOpenMoDesktop ? (
+                <div
+                  className={cn(
+                    'flex h-[27px] w-[27px] items-center justify-center rounded-full',
+                    'border border-[var(--sidebar-user-card-border)] bg-[var(--surface-elevated)]',
+                  )}
+                >
+                  <img src={openMoMarkUrl} alt="OpenMo" className="h-4 w-4 object-contain" />
+                </div>
               ) : (
                 <div
                   className={cn(

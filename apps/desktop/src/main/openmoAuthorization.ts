@@ -2,7 +2,12 @@ import { createHash, randomBytes } from 'node:crypto';
 import { OPENMO_ORIGIN } from '../shared/openmo.js';
 import type { OpenMoModelAccess as ModelAccess } from './maker-host/openmo-model-access.js';
 import {
-  OPENMO_ACCOUNT_ROUTES, openMoProfile, type OpenMoAuthorization, type OpenMoBrowserAction, type OpenMoBrowserResult,
+  OPENMO_ACCOUNT_ROUTES,
+  openMoProfile,
+  parseOpenMoBillingCatalog,
+  type OpenMoAuthorization,
+  type OpenMoBrowserAction,
+  type OpenMoBrowserResult,
   type OpenMoProfile,
 } from '../shared/openmoAccount.js';
 
@@ -52,6 +57,7 @@ const accountLinks = {
   'manage-dashboard': OPENMO_ACCOUNT_ROUTES.dashboard,
   'view-usage': OPENMO_ACCOUNT_ROUTES.usage,
   'open-recharge': OPENMO_ACCOUNT_ROUTES.recharge,
+  'open-subscription': OPENMO_ACCOUNT_ROUTES.subscriptions,
 };
 
 export function createOpenMoAuthorization(ports: Ports) {
@@ -141,7 +147,49 @@ export function createOpenMoAuthorization(ports: Ports) {
     }
   }
 
+  async function getPublic(pathname: string) {
+    const response = await ports.fetch(OPENMO_ORIGIN + pathname, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      credentials: 'omit',
+      redirect: 'error',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) return null;
+    const result: unknown = await response.json();
+    if (result && typeof result === 'object' && 'code' in result && result.code === 0 &&
+        'data' in result && result.data && typeof result.data === 'object') {
+      return result.data as Record<string, unknown>;
+    }
+    return null;
+  }
+
+  let cachedSubscriptionUrl: string | null = null;
+
   return async function handle(action: OpenMoBrowserAction): Promise<OpenMoBrowserResult> {
+    if (action === 'billing-catalog') {
+      try {
+        const [settingsData, groupsData] = await Promise.all([
+          getPublic('/api/v1/settings/public').catch(() => null),
+          getPublic('/api/v1/public/groups').catch(() => null),
+        ]);
+        if (!settingsData && !groupsData) return { status: 'unavailable' };
+        const catalog = parseOpenMoBillingCatalog(settingsData, groupsData);
+        cachedSubscriptionUrl = catalog.subscriptionUrl;
+        return { status: 'billing-catalog', catalog };
+      } catch {
+        return { status: 'unavailable' };
+      }
+    }
+    if (action === 'open-subscription') {
+      try {
+        await ports.open(cachedSubscriptionUrl ?? OPENMO_ORIGIN + OPENMO_ACCOUNT_ROUTES.subscriptions);
+        return { status: 'cancelled' };
+      } catch {
+        return { status: 'unavailable' };
+      }
+    }
     if (Object.hasOwn(accountLinks, action)) {
       try {
         await ports.open(OPENMO_ORIGIN + accountLinks[action as keyof typeof accountLinks]);

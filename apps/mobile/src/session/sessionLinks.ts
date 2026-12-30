@@ -2,10 +2,11 @@ import { isSharedTaskPeer } from '@cindy/device-link';
 import { BRAND_IDENTITY, allDeepLinkSchemes, buildTaskDeepLink } from '@cindy/maker-shared/brand-identity';
 import type { RemoteSession } from '@/session/types';
 
-const DEEP_LINK_SCHEMES = allDeepLinkSchemes();
+const openMo = process.env.EXPO_PUBLIC_OPENMO_MOBILE === '1';
+const DEEP_LINK_SCHEMES = openMo ? ['openmo', ...allDeepLinkSchemes()] : allDeepLinkSchemes();
 export const DEEP_LINK_SCHEME_GROUP = DEEP_LINK_SCHEMES.join('|');
 
-const SESSION_LINK_PREFIX = `${BRAND_IDENTITY.primaryScheme}://session/`;
+const SESSION_LINK_PREFIX = `${openMo ? 'openmo' : BRAND_IDENTITY.primaryScheme}://session/`;
 const SESSION_LINK_PREFIXES = DEEP_LINK_SCHEMES.map((s) => `${s}://session/`);
 
 function matchPrefix(url: string, prefixes: readonly string[]): string | null {
@@ -34,7 +35,8 @@ export function buildMobileSessionDeepLink(
   sessionId: string,
   opts?: MobileSessionDeepLinkOptions,
 ): string {
-  return buildTaskDeepLink(sessionId, taskLinkDevice(opts));
+  const link = buildTaskDeepLink(sessionId, taskLinkDevice(opts));
+  return openMo ? link.replace(/^[^:]+:/, 'openmo:') : link;
 }
 
 export function buildMobileSessionMessageDeepLink(

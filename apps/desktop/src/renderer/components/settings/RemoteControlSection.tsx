@@ -1,3 +1,5 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { useOpenMoAccount } from '@/hooks/useOpenMoAccount';
 import { remoteControlSettings } from './RemoteControlSection.settings-search';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
@@ -88,7 +90,8 @@ export function RemoteControlSection({ children }: { children?: ReactNode }) {
   const { entry, activation } = useSettingsSearchNavigation();
   const { t } = useTranslation();
   const { mode, dataOwnerId, isAuthenticated, ownerBoundaryPending } = useAuth();
-  const deviceLinkAvailable = mode === 'cloud';
+  const account = useOpenMoAccount();
+  const deviceLinkAvailable = IS_OPENMO_DESKTOP ? !!account.profile && !!dataOwnerId : mode === 'cloud';
   const relay = useSelfHostedRelayState(deviceLinkAvailable);
   const s = useDeviceLinkSettings(deviceLinkAvailable, isAuthenticated === true && !ownerBoundaryPending && relay.state?.mode !== 'self-hosted');
   const v2 = useRemoteConnectionV2();
@@ -188,7 +191,7 @@ export function RemoteControlSection({ children }: { children?: ReactNode }) {
         {deviceLinkAvailable ? (
           <>
             <CloudDeviceDirectory
-              enabled={deviceLinkAvailable}
+              enabled={deviceLinkAvailable && !IS_OPENMO_DESKTOP}
               directory={s.listError ? [] : (s.devices?.map((device) => device.deviceId) ?? null)}
               names={deviceNames}
               offline={s.devices?.filter((device) => !device.online).map((device) => device.deviceId)}
@@ -196,7 +199,7 @@ export function RemoteControlSection({ children }: { children?: ReactNode }) {
             >
               {(cisCloud) => (
                 <CloudComputerSlotProvider
-                  enabled={deviceLinkAvailable}
+                  enabled={deviceLinkAvailable && !IS_OPENMO_DESKTOP}
                   entry={cloudComputerEntry}
                   directory={s.listError ? [] : (s.devices?.map((device) => device.deviceId) ?? null)}
                   onlineDeviceIds={onlineDeviceIds}

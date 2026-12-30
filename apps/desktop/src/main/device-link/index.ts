@@ -1,3 +1,5 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { relayAccountId, relayScope, onOpenMoRelayChange } from './openmoRelayIdentity.js';
 import { logicalPoolShare, receivedHostPeer } from './agentNetPoolTarget.js';
 import { observeSleepDecision } from '../sleepAware.js';
 import { trackedNotification } from './notificationDismissal.js';
@@ -1468,8 +1470,13 @@ function decodeJwtExpiresAtMs(token: string): number | undefined {
   }
 }
 
+function linkAuthenticated() {
+  if (!IS_OPENMO_DESKTOP) return authManager.getAuthState().isAuthenticated;
+  return !!relayAccountId() && !!activeSelfHostedRelay();
+}
+
 export async function buildDesktopRemoteDaemonEdgeConfig(renewOfficial = false, desktopOnly = false): Promise<RemoteDaemonEdgeConfig | null> {
-  if (!mayConnect() || !authManager.getAuthState().isAuthenticated || isAppSessionBoundaryPending()) {
+  if (!mayConnect() || !linkAuthenticated() || isAppSessionBoundaryPending()) {
     return null;
   }
   const reportedName = normalizeAgentNetReportedName(deviceName(), 'Cindy');
@@ -1561,7 +1568,7 @@ export async function buildDesktopRemoteDaemonEdgeConfig(renewOfficial = false, 
     };
   }
 
-  if (desktopOnly) return null;
+  if (desktopOnly || IS_OPENMO_DESKTOP) return null;
   const accessToken =
     authManager.getAccessToken() ??
     ((await authManager.refresh().catch(() => false)) ? authManager.getAccessToken() : null);
@@ -1577,13 +1584,13 @@ export async function buildDesktopRemoteDaemonEdgeConfig(renewOfficial = false, 
 
 export async function syncDesktopEdgeConfigToDaemon(allowRenewal = false): Promise<void> {
   if (!mayConnect() || !delegatedToDaemon || !isRemoteDesktopDelegatedToDaemon() ||
-      !authManager.getAuthState().isAuthenticated || isAppSessionBoundaryPending()) return;
+      !linkAuthenticated() || isAppSessionBoundaryPending()) return;
   const renewOfficial = allowRenewal && daemonEdgeState?.issue !== 'device-removed';
   const owner = activeOwnerScopeKey();
   const selection = agentNetSelectionKey();
   const config = await buildDesktopRemoteDaemonEdgeConfig(renewOfficial);
   if (!mayConnect() || !delegatedToDaemon || !isRemoteDesktopDelegatedToDaemon() ||
-      !authManager.getAuthState().isAuthenticated || isAppSessionBoundaryPending() ||
+      !linkAuthenticated() || isAppSessionBoundaryPending() ||
       owner !== activeOwnerScopeKey() || selection !== agentNetSelectionKey() ||
       (renewOfficial && daemonEdgeState?.issue === 'device-removed')) return;
   if (config || !agentNetAllowsLegacy()) syncEdgeConfigToRemoteDaemon(config);
@@ -1594,7 +1601,7 @@ export function setDeviceLinkDelegatedToDaemon(delegated: boolean): void {
   if (delegatedToDaemon === delegated) {
     if (delegated) {
       bindDaemonInboundBridge();
-      if (authManager.getAuthState().isAuthenticated) pluginDeviceSync.setActive(true);
+      if (linkAuthenticated()) pluginDeviceSync.setActive(true);
       void syncDesktopEdgeConfigToDaemon();
     }
     return;
@@ -1604,7 +1611,7 @@ export function setDeviceLinkDelegatedToDaemon(delegated: boolean): void {
     void stopArbitrationAndTeardown().finally(() => {
       if (!delegatedToDaemon) return;
       bindDaemonInboundBridge();
-      if (authManager.getAuthState().isAuthenticated) {
+      if (linkAuthenticated()) {
         pluginDeviceSync.setActive(true);
         void syncDesktopEdgeConfigToDaemon(true);
       }
@@ -1614,7 +1621,7 @@ export function setDeviceLinkDelegatedToDaemon(delegated: boolean): void {
     daemonOutboundLinks.clear();
     settleDaemonEdgeOnlineWaiters(false, 'Device Link delegation ended');
     daemonEdgeState = null;
-    if (client && arbiter && authManager.getAuthState().isAuthenticated) {
+    if (client && arbiter && linkAuthenticated()) {
       syncWithAuthState(true);
     }
   }
@@ -1813,6 +1820,7 @@ export function initDeviceLinkService(options: DeviceLinkServiceOptions = {}): v
     return membership ? { realm: authManager.getActiveAuthRealm(), membership, authDevice: authManager.getDeviceId() } : null;
   };
   const accountToken = async (): Promise<string | null> => {
+    if (IS_OPENMO_DESKTOP) return null;
     const token = authManager.getAccessToken();
     if (token) return token;
     const ok = await authManager.refresh().catch(() => false);
@@ -1875,7 +1883,7 @@ export function initDeviceLinkService(options: DeviceLinkServiceOptions = {}): v
         Promise.race([deviceModelReady, new Promise<void>((resolve) => setTimeout(resolve, 500))]),
       ]);
       const relay = activeSelfHostedRelay();
-      if (relay) return authManager.getAuthState().isAuthenticated && relay.credential ? relay.credential : null;
+      if (relay) return linkAuthenticated() && relay.credential ? relay.credential : null;
       return accountToken();
     },
   };
@@ -2661,7 +2669,7 @@ export function initDeviceLinkService(options: DeviceLinkServiceOptions = {}): v
   arbiter = new DeviceLinkOwnershipArbiter({
     getLock: getOwnershipLock,
     onAcquire: () => {
-      if (!authManager.getAuthState().isAuthenticated) return;
+      if (!linkAuthenticated()) return;
       linkTornDown = false;
       stopSharingPolicy?.();
       stopSharingPolicy = installAgentNetSharingPolicy(async request => {
@@ -2727,7 +2735,7 @@ export function initDeviceLinkService(options: DeviceLinkServiceOptions = {}): v
         }
       };
       stopNetworkWatch = watchNetworkChanges(() => {
-        if (!mayConnect() || linkTornDown || !arbiter?.isOwner() || !authManager.getAuthState().isAuthenticated) return;
+        if (!mayConnect() || linkTornDown || !arbiter?.isOwner() || !linkAuthenticated()) return;
         client?.notifyNetworkChanged();
         sshAccessTarget?.networkChanged();
         agentNetNetworkChanged();
@@ -2737,7 +2745,7 @@ export function initDeviceLinkService(options: DeviceLinkServiceOptions = {}): v
       }, {
         readProxy: readSystemProxy,
         onTunnelAddressesChanged: () => {
-          if (linkTornDown || !arbiter?.isOwner() || !authManager.getAuthState().isAuthenticated) return;
+          if (linkTornDown || !arbiter?.isOwner() || !linkAuthenticated()) return;
           refreshAgentNetLocalCandidates();
         },
       });
@@ -2769,9 +2777,11 @@ export function initDeviceLinkService(options: DeviceLinkServiceOptions = {}): v
     () => sharedWiring?.hasWriter() === true,
   );
   if (sharedWiring.allowed() || isHostClientMode()) {
-    unsubscribeStableSession = onAppSessionStable(() => syncWithAuthState(authManager.getAuthState().isAuthenticated));
-    unsubscribeAuthState = authManager.onAuthStateChange((state) => syncWithAuthState(state.isAuthenticated));
-    syncWithAuthState(authManager.getAuthState().isAuthenticated);
+    unsubscribeStableSession = onAppSessionStable(() => syncWithAuthState(linkAuthenticated()));
+    unsubscribeAuthState = IS_OPENMO_DESKTOP
+      ? onOpenMoRelayChange(() => syncWithAuthState(linkAuthenticated()))
+      : authManager.onAuthStateChange((state) => syncWithAuthState(state.isAuthenticated));
+    syncWithAuthState(linkAuthenticated());
   }
   if (sharedWiring.allowed()) {
     unsubscribeAccessTokenRefresh = authManager.onAccessTokenRefreshed(reconnectAfterAccessTokenRefresh);
@@ -2830,7 +2840,7 @@ function syncWithAuthState(isAuthenticated: boolean): void {
   if (isHostClientMode()) {
     if (isAuthenticated && !isAppSessionBoundaryPending()) {
       void activateRemoteControlAccount(() => {
-        if (!client || !isHostClientMode() || !authManager.getAuthState().isAuthenticated) {
+        if (!client || !isHostClientMode() || !linkAuthenticated()) {
           throw new Error('Desktop settings publication was superseded');
         }
       }).catch(() => { log.warn('Could not publish remote control settings for the active account'); });
@@ -2849,7 +2859,7 @@ function syncWithAuthState(isAuthenticated: boolean): void {
   if (isAppSessionBoundaryPending()) return;
   const owner = activeOwnerScopeKey();
   const targetRealm = authManager.getActiveAuthRealm();
-  const account = JSON.stringify([targetRealm, owner]);
+  const account = JSON.stringify([targetRealm, relayScope(owner)]);
   if (appliedAuthOwner !== null && appliedAuthOwner !== account) {
     restartDeviceLinkForAuthRealmChange();
     return;
@@ -2860,7 +2870,7 @@ function syncWithAuthState(isAuthenticated: boolean): void {
     .then(() => {
       if (generation !== authSettingsGeneration || !client || isAppSessionBoundaryPending() ||
           owner !== activeOwnerScopeKey() || authManager.getActiveAuthRealm() !== targetRealm ||
-          !authManager.getAuthState().isAuthenticated) return;
+          !linkAuthenticated()) return;
       appliedAuthOwner = account;
       if (delegatedToDaemon) void syncDesktopEdgeConfigToDaemon();
       else sharedWiring?.start();
@@ -2877,27 +2887,31 @@ function restartDeviceLinkForAuthRealmChange(): void {
   void released.then(() => {
     if (generation !== authSettingsGeneration) return;
     appliedAuthOwner = null;
-    syncWithAuthState(authManager.getAuthState().isAuthenticated);
+    syncWithAuthState(linkAuthenticated());
   }).catch(() => { log.warn('Could not release device-link ownership during account switch'); });
 }
 
 export function restartDeviceLinkForRelayChange(): void {
+  if (IS_OPENMO_DESKTOP && !linkAuthenticated()) {
+    syncWithAuthState(false);
+    return;
+  }
   if (!mayConnect()) return;
   if (delegatedToDaemon) {
-    if (authManager.getAuthState().isAuthenticated) {
+    if (linkAuthenticated()) {
       void syncDesktopEdgeConfigToDaemon();
     }
     return;
   }
   if (!client || !arbiter) return;
-  if (!authManager.getAuthState().isAuthenticated) return;
+  if (!linkAuthenticated()) return;
   const generation = ++authRealmReconnectGeneration;
   void stopArbitrationAndTeardown()
     .catch((error) => {
       log.warn('device-link ownership release during relay switch failed', error);
     })
     .then(() => {
-      if (generation !== authRealmReconnectGeneration || !authManager.getAuthState().isAuthenticated) return;
+      if (generation !== authRealmReconnectGeneration || !linkAuthenticated()) return;
       syncWithAuthState(true);
     });
 }
@@ -3027,7 +3041,7 @@ function cancelSubscriptionReplay(deviceId: string): void {
 
 export function getDeviceLinkStatus(): DeviceLinkStatus {
   if (delegatedToDaemon) {
-    if (!authManager.getAuthState().isAuthenticated) return 'stopped';
+    if (!linkAuthenticated()) return 'stopped';
     return daemonEdgeState?.connected ? 'online' : 'connecting';
   }
   return client?.getStatus() ?? 'stopped';
@@ -3083,7 +3097,7 @@ onAgentNetRelayChange(() => {
   const connected = agentNetRelayConnected();
   const becameReady = !lastAgentNetRelayConnected && connected;
   lastAgentNetRelayConnected = connected;
-  if (becameReady && mayConnect() && !linkTornDown && arbiter?.isOwner() && authManager.getAuthState().isAuthenticated) {
+  if (becameReady && mayConnect() && !linkTornDown && arbiter?.isOwner() && linkAuthenticated()) {
     wakeAgentNetSharing();
     wakeLinkedProviderShares('agent-net-ready');
   }
@@ -3094,7 +3108,7 @@ const syncLocalNetworkRelayOnlyPeers = () => {
 onAgentNetPathChange(syncLocalNetworkRelayOnlyPeers);
 onAgentNetRelayChange(syncLocalNetworkRelayOnlyPeers);
 onLocalNetworkGranted(() => {
-  if (!mayConnect() || linkTornDown || !arbiter?.isOwner() || !authManager.getAuthState().isAuthenticated) return;
+  if (!mayConnect() || linkTornDown || !arbiter?.isOwner() || !linkAuthenticated()) return;
   client?.notifyNetworkChanged();
   agentNetNetworkChanged();
 });
@@ -3102,7 +3116,7 @@ onLocalNetworkGranted(() => {
 export function isSharedTaskAvailable(): boolean {
   const connection = client?.crossAccountConnection();
   return !linkTornDown && connection?.getStatus() === 'online' && connection.hasServerCapability(SHARED_TASK_CAPABILITY) &&
-    authManager.getAuthState().isAuthenticated;
+    linkAuthenticated();
 }
 
 export function isSharedTaskRelayOnline(): boolean {
@@ -3188,7 +3202,7 @@ export function clearDeviceResponsiveness(deviceId: string): void {
 export function handleDeviceLinkSystemResume(): void {
   if (!mayConnect()) return;
   if (delegatedToDaemon) {
-    if (authManager.getAuthState().isAuthenticated) {
+    if (linkAuthenticated()) {
       notifyRemoteDaemonNetworkChanged();
       void syncDesktopEdgeConfigToDaemon();
     }
@@ -3196,7 +3210,7 @@ export function handleDeviceLinkSystemResume(): void {
   }
   if (!client || linkTornDown) return;
   if (arbiter && !arbiter.isOwner()) return;
-  if (!authManager.getAuthState().isAuthenticated) return;
+  if (!linkAuthenticated()) return;
   log.info('system resume: rebuilding device-link connection immediately');
   nudgeNetworkWatch();
   client.restartConnections('system-resume');
@@ -3207,7 +3221,7 @@ export function handleDeviceLinkSystemResume(): void {
 export function handleDeviceLinkSystemSuspend(): void {
   if (!client || linkTornDown) return;
   if (arbiter && !arbiter.isOwner()) return;
-  if (!authManager.getAuthState().isAuthenticated) return;
+  if (!linkAuthenticated()) return;
   log.info('system suspend: closing device-link connection until resume');
   client.suspendConnectionsForSystemSleep('system-suspend', () => observeSleepDecision('would-keep-holding'));
 }
@@ -3233,7 +3247,7 @@ export function rejoinThisDevice(options?: { agentNet?: boolean }): Promise<{ ag
     rejoinAgentNet: () => rejoinOfficialAgentNet({ force: options?.agentNet === true }),
     agentNetRequired: () => agentNetRequiresEncryption(),
     restartConnection: () => {
-      if (!client || !arbiter?.isOwner() || !authManager.getAuthState().isAuthenticated) return;
+      if (!client || !arbiter?.isOwner() || !linkAuthenticated()) return;
       if (isAgentNetActive() !== agentNetWasActive) client.restartConnection('device-rejoin');
       client.start();
     },

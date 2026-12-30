@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { ServerApiError, type ApiFetchOptions } from '../serverApiClient.js';
 import { isAgentNetOnlyRelay, type ActiveSelfHostedRelay } from './selfHostedRelayRouting.js';
 import {
@@ -104,6 +105,7 @@ async function deviceLinkApiFetch<T>(
 ): Promise<T> {
   const relay = activeSelfHostedRelay();
   if (!relay) {
+    if (IS_OPENMO_DESKTOP) throw new Error('RELAY_NOT_SELECTED');
     if (apiPath === DEVICE_DIRECTORY_PATH && (opts.method ?? 'GET') === 'GET') {
       const base = officialDeviceLinkApiBase();
       return readCurrentDeviceDirectory(

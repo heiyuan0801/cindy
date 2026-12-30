@@ -1,3 +1,4 @@
+import { brandCopy, openMo } from '@/config/openmo';
 import { common as esCommon } from "./locales/es";
 import { common as frCommon } from "./locales/fr";
 import { common as deCommon } from "./locales/de";
@@ -37,6 +38,12 @@ export { detectSystemLocale } from "./systemLocale";
 type LocaleResource = Record<string, unknown>;
 
 function loadLocaleResource(locale: SupportedLocale): LocaleResource {
+  const catalog = localeCatalog(locale);
+  if (!openMo) return catalog;
+  return JSON.parse(JSON.stringify(catalog, (_, value) => typeof value === 'string' ? brandCopy(value) : value));
+}
+
+function localeCatalog(locale: SupportedLocale): LocaleResource {
   switch (locale) {
     case "en":
       return enCommon;
@@ -111,7 +118,7 @@ void i18n.use(initReactI18next).init({
   ns: ["common"],
   interpolation: {
     escapeValue: false,
-    defaultVariables: { appName: BRAND_NAME },
+    defaultVariables: { appName: brandCopy(BRAND_NAME) },
   },
   parseMissingKeyHandler(key: string, defaultValue?: string) {
     if (

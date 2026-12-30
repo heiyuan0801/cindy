@@ -1,3 +1,4 @@
+import { openMo } from '@/config/openmo';
 import { useAuth } from '@/auth/AuthContext';
 import { getMobileEndpointForRealm } from '@/config/env';
 import { useSelfHostedRelay } from '@/device-link/selfHostedRelay';
@@ -71,7 +72,7 @@ export function ChatBackgroundBridge() {
           const title = t('settings.notifications.backgroundActive');
           const stopLabel = t('settings.notifications.backgroundStop');
           if (native.configureNotifications) {
-            const taskBase = selfHostedRelay ? '' : getMobileEndpointForRealm(api.realm, 'deviceLinkApiBaseUrl');
+            const taskBase = selfHostedRelay ? '' : openMo?.origin ?? getMobileEndpointForRealm(api.realm, 'deviceLinkApiBaseUrl');
             if (!chatBase && !taskBase) { await native.stop(); return; }
             await native.configureNotifications({ owner: api.owner, actor, chatBase, user: api.userId, taskBase,
               token, title, stopLabel, preview, language: i18n.language });

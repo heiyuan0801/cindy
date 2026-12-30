@@ -1,3 +1,4 @@
+import { openMo } from '@/config/openmo';
 import { randomUUID } from 'expo-crypto';
 import { createConversationListState } from '@cindy/maker-shared/chatConversationList';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -339,7 +340,7 @@ export function useChatClient() {
       optimisticReads: session.optimisticReads,
       applyOptimisticReads: session.applyOptimisticReads,
       flushOptimisticReads: session.flushOptimisticReads,
-      token: async () => { check(); await client.me(); const token = await deps.current.getAccessToken(); check(); return token; }, enabled: !!auth.user };
+      token: async () => { check(); await client.me(); const token = await deps.current.getAccessToken(); check(); return token; }, enabled: !!auth.user && (!openMo || openMo.chat) };
   }, [owner, !!auth.user]);
 }
 

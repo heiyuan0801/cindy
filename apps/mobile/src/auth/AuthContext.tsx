@@ -1,3 +1,5 @@
+import { openMo } from '@/config/openmo';
+import { OpenMoAuth, OpenMoAuthError } from './openmoAuth';
 import * as WebBrowser from 'expo-web-browser';
 import { isAgentNetMediaReference } from '@cindy/agent-net-protocol';
 import { requireNativeModule } from 'expo-modules-core';
@@ -362,7 +364,148 @@ export interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+async function clearAccountCaches() {
+  await Promise.all([
+    clearAllMobileVoiceCredentials().catch(() => undefined),
+    clearAllMobileVoiceInputHistories().catch(() => undefined),
+    clearAllMobileVoiceDictionaryCaches().catch(() => undefined),
+    clearCachedSessionMessages(),
+    clearMobileChatHistoryStore(),
+    clearHistoryDisk(),
+    clearPersistedMessageReadingPositions().catch(() => undefined),
+    clearRemoteResourceCache().catch(() => undefined),
+    clearPersistedDeviceDirectoryCache().catch(() => undefined),
+    clearPersistedAutomationsCache().catch(() => undefined),
+    clearFileBrowserCache().catch(() => undefined),
+    clearMobileModelQuotaCache().catch(() => undefined),
+    clearPersistedRegisteredProjectsCache().catch(() => undefined),
+    clearCachedHomeListSnapshot().catch(() => undefined),
+    clearProjectIconDiskCache().catch(() => undefined),
+    clearAllMobileOfflineInboxIntents().catch(() => undefined),
+    clearHomeSessionPrCache().catch(() => undefined),
+    clearPluginResultCardCache().catch(() => undefined),
+    clearCloudComputerEntryCache().catch(() => undefined),
+  ]);
+  resetComposerPaletteCache();
+  resetAgentCapabilitiesCache();
+  clearWorktreeRepoCache();
+  clearMobileMarkdownDocumentCache();
+  clearChatServerMediaCache({ clearNativeImageCache: true });
+}
+
+function OpenMoAuthProvider({ children }: { children: ReactNode }) {
+  const [initialized, setInitialized] = useState(false);
+  const [isBusy, setBusy] = useState(false);
+  const [authError, setError] = useState<string | null>(null);
+  const [session, setSession] = useState<{ user: MobileUser | null; deviceId: string | null; generation: number }>(
+    { user: null, deviceId: null, generation: 0 },
+  );
+  const [manager] = useState(() => {
+    const key = 'openmo.mobile.session.v1';
+    return new OpenMoAuth({
+      client: Platform.OS === 'ios' ? 'openmo-ios' : 'openmo-android',
+      fetch: (input, init) => fetch(input, init),
+      deviceId: ensureDeviceId, pkce: createPkcePair, state: createState,
+      browser: (url, redirect) => WebBrowser.openAuthSessionAsync(url, redirect),
+      dismiss: () => { try { WebBrowser.dismissAuthSession(); } catch {} },
+      load: () => getSecureItem(key),
+      save: raw => raw ? setSecureItem(key, raw, { thisDeviceOnly: true }) : deleteSecureItem(key),
+      changed(user, deviceId) {
+        setMobileAuthOwner(user?.id, 'global');
+        const generation = getMobileAuthOwner().generation;
+        setSession({ user, deviceId, generation });
+      },
+      async cleanup(access) {
+        if (getMobileAuthOwner().accountKey) {
+          const { clearSelfHostedRelay } = await import('@/device-link/selfHostedRelay');
+          await clearSelfHostedRelay().catch(() => undefined);
+        }
+        setMobileAuthOwner(null);
+        await Promise.all([
+          unregisterActivityPush(access, 'global'),
+          unregisterPushTokenBestEffort(access, 'global'),
+          clearAccountCaches(),
+        ]);
+      },
+    });
+  });
+  const report = useCallback((error: unknown) => {
+    setError(error instanceof OpenMoAuthError ? error.reason : 'unavailable');
+  }, []);
+  useEffect(() => {
+    let live = true;
+    void manager.restore().catch(error => { if (live) report(error); }).finally(() => { if (live) setInitialized(true); });
+    const urls = Linking.addEventListener('url', event => manager.callback(event.url));
+    const state = AppState.addEventListener('change', next => {
+      if (next === 'active') void manager.validate().catch(report);
+    });
+    return () => { live = false; urls.remove(); state.remove(); manager.cancel(); };
+  }, [manager, report]);
+  useEffect(() => {
+    if (!session.user) return;
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') void manager.validate().catch(report);
+    }, 60_000);
+    return () => clearInterval(timer);
+  }, [manager, report, session.user]);
+  const actions = useMemo(() => {
+    const noop = async () => {};
+    const unsupported = async (): Promise<never> => { throw new Error('UNAVAILABLE'); };
+    return {
+      clearAuthError: () => setError(null), consumeAccountDeletionRestored: () => {},
+      async dispatchLoginAction(action: MobileLoginAction) {
+        if (action.type === 'reset') { manager.cancel(); return false; }
+        if (action.type !== 'initialize') return false;
+        setError(null);
+        setBusy(true);
+        try { await manager.login(); return true; }
+        catch (error) { report(error); return false; }
+        finally { setBusy(false); }
+      },
+      resolveCaptchaChallenge: () => {}, completeOAuthCallback: async (url: string) => manager.callback(url),
+      syncSavedAccounts: noop, switchAccount: unsupported, beginAddAccount: unsupported,
+      beginQrLogin: async () => false, cancelAddAccount: noop,
+      logout: () => manager.logout(), terminateSession: () => manager.logout(),
+      getAccountDeletionAvailability: async () => ({ available: false, manualAppleRevocationRequired: false }),
+      requestAccountDeletionChallenge: unsupported, confirmAccountDeletion: unsupported,
+      getAccountDeletionStatus: async () => null, clearAccountDeletionReceipt: noop,
+      getAccessToken: () => manager.access(), refreshAccessToken: () => manager.refresh(),
+      async apiFetch<T>(path: string, opts: Omit<ApiFetchOptions, 'token'>) {
+        const owner = getMobileAuthOwner();
+        const route = getSelfHostedRelayRouteGeneration();
+        const guard = () => {
+          opts.assertCurrent?.();
+          if (!owner.accountKey || !isMobileAuthOwnerCurrent(owner) || route !== getSelfHostedRelayRouteGeneration()) {
+            throw new Error('ACCOUNT_CHANGED');
+          }
+        };
+        guard();
+        if (!path.startsWith('/') || path.startsWith('//') || !openMo ||
+            (opts.baseUrl !== openMo.relay && opts.baseUrl !== openMo.origin)) throw new Error('UNTRUSTED_ENDPOINT');
+        const token = opts.baseUrl === openMo.origin ? await manager.access() : null;
+        guard();
+        if (!token && opts.baseUrl === openMo.origin) throw new Error('UNAUTHENTICATED');
+        const result = await apiFetchRaw<T>(path, { ...opts, token, redirect: 'error', assertCurrent: guard });
+        guard();
+        return result;
+      },
+    };
+  }, [manager, report]);
+  const value: AuthContextValue = {
+    ...actions, initialized, recoveringSession: false, isBusy, isAuthenticated: !!session.user,
+    user: session.user, deviceId: session.deviceId, accountGeneration: session.generation,
+    authError, loginState: null, captchaChallenge: null, accountDeletionReceipt: null,
+    accountDeletionRestored: false, savedAccounts: [], accountsLoading: false, accountsError: null,
+  };
+  return (
+    <AuthContext.Provider value={value}>
+      <AskCardAuthContext.Provider value={value as AskCardAuth}>{children}</AskCardAuthContext.Provider>
+    </AuthContext.Provider>
+  );
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
+  if (openMo) return <OpenMoAuthProvider>{children}</OpenMoAuthProvider>;
   if (MOBILE_VISUAL_MOCK_ENABLED) {
     const value: AuthContextValue = {
       initialized: true,
@@ -901,31 +1044,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         accessTokenRef.current,
         activeAuthRealmRef.current,
       ),
-      clearAllMobileVoiceCredentials().catch(() => undefined),
-      clearAllMobileVoiceInputHistories().catch(() => undefined),
-      clearAllMobileVoiceDictionaryCaches().catch(() => undefined),
-      clearCachedSessionMessages(),
-      clearMobileChatHistoryStore(),
-      clearHistoryDisk(),
-      clearPersistedMessageReadingPositions().catch(() => undefined),
-      clearRemoteResourceCache().catch(() => undefined),
-      clearPersistedDeviceDirectoryCache().catch(() => undefined),
-      clearPersistedAutomationsCache().catch(() => undefined),
-      clearFileBrowserCache().catch(() => undefined),
-      clearMobileModelQuotaCache().catch(() => undefined),
-      clearPersistedRegisteredProjectsCache().catch(() => undefined),
-      clearCachedHomeListSnapshot().catch(() => undefined),
-      clearProjectIconDiskCache().catch(() => undefined),
-      clearAllMobileOfflineInboxIntents().catch(() => undefined),
-      clearHomeSessionPrCache().catch(() => undefined),
-      clearPluginResultCardCache().catch(() => undefined),
-      clearCloudComputerEntryCache().catch(() => undefined),
+      clearAccountCaches(),
     ]);
-    resetComposerPaletteCache();
-    resetAgentCapabilitiesCache();
-    clearWorktreeRepoCache();
-    clearMobileMarkdownDocumentCache();
-    clearChatServerMediaCache({ clearNativeImageCache: true });
   }, []);
 
   const clearAuthError = useCallback(() => setAuthError(null), []);

@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -18,7 +19,7 @@ import { desktopAgentNetMediaRoute } from './agentNetMediaRouteStore.js';
 
 export const OFFICIAL_AGENT_NET_RENEWAL_MARGIN_MS = 24 * 60 * 60_000;
 const inflight = new Map<string, Promise<AgentNetClient>>();
-export function officialAgentNetBase(): string { return getClientEndpoint('agentNetApiBaseUrl').replace(/\/+$/, ''); }
+export function officialAgentNetBase(): string { return IS_OPENMO_DESKTOP ? '' : getClientEndpoint('agentNetApiBaseUrl').replace(/\/+$/, ''); }
 export function officialAgentNetSlot(base = officialAgentNetBase()): string {
   const bytes = createHash('sha256').update(JSON.stringify(['cindy-agent-net/official-vault/2', getActiveAuthRealm(), base])).digest().subarray(0, 16);
   bytes[6] = (bytes[6] & 15) | 0x40; bytes[8] = (bytes[8] & 63) | 0x80;

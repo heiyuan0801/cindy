@@ -44,7 +44,7 @@ export async function openMoAccountWindow(
     if (!active.isDestroyed() && active.isVisible()) active.focus();
     return { status: 'cancelled' };
   }
-  if (action === 'recharge' || action === 'usage') {
+  if (action === 'recharge' || action === 'usage' || action === 'subscriptions') {
     await shell.openExternal(OPENMO_ORIGIN + OPENMO_ACCOUNT_ROUTES[action]);
     return { status: 'cancelled' };
   }

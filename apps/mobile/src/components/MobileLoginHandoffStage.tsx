@@ -1,3 +1,4 @@
+import { mobileBrand, openMo } from '@/config/openmo';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import {
   Animated,
@@ -5,6 +6,7 @@ import {
   Image,
   Platform,
   StyleSheet,
+  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -253,29 +255,38 @@ function MobileLoginHandoffStageInner({
               { transform: [{ translateY: brandTranslate }] },
             ]}
           >
-            <Image
-              accessibilityIgnoresInvertColors
-              resizeMode="contain"
-              source={heroSource}
-              style={boxStyle(stage.cindy)}
-            />
-            <Image
-              accessibilityIgnoresInvertColors
-              resizeMode="contain"
-              source={wordmarkSource}
-              style={boxStyle(stage.word)}
-            />
+            {openMo ? (
+              <View style={[boxStyle(stage.cindy), styles.openMoMark]}>
+                <Image source={require('../../../desktop/assets/openmo/icon.png')} style={styles.openMoIcon} />
+                <Text style={{ color: colors.textPrimary, fontSize: stage.word.w / 5, fontWeight: '700' }}>{mobileBrand}</Text>
+              </View>
+            ) : (
+              <>
+                <Image
+                  accessibilityIgnoresInvertColors
+                  resizeMode="contain"
+                  source={heroSource}
+                  style={boxStyle(stage.cindy)}
+                />
+                <Image
+                  accessibilityIgnoresInvertColors
+                  resizeMode="contain"
+                  source={wordmarkSource}
+                  style={boxStyle(stage.word)}
+                />
+              </>
+            )}
           </Animated.View>
-          <Animated.View
-            style={[boxStyle(stage.slogan), { opacity: sloganOpacity }]}
-          >
-            <Image
-              accessibilityIgnoresInvertColors
-              resizeMode="contain"
-              source={sloganSource}
-              style={styles.sloganImage}
-            />
-          </Animated.View>
+          {!openMo && (
+            <Animated.View style={[boxStyle(stage.slogan), { opacity: sloganOpacity }]}>
+              <Image
+                accessibilityIgnoresInvertColors
+                resizeMode="contain"
+                source={sloganSource}
+                style={styles.sloganImage}
+              />
+            </Animated.View>
+          )}
           {handoff != null && phase !== 'done' ? (
             <View
               style={{
@@ -299,6 +310,8 @@ const styles = StyleSheet.create({
     flex: 1,
     overflow: 'hidden',
   },
+  openMoMark: { alignItems: 'center', justifyContent: 'center', paddingBottom: '12%' },
+  openMoIcon: { height: '26%', aspectRatio: 1 },
   sloganImage: {
     height: '100%',
     width: '100%',

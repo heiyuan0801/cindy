@@ -34,6 +34,14 @@ beforeEach(() => {
 });
 
 describe('mobile TapDB analytics', () => {
+  it('keeps OpenMo telemetry off even with consent and ambient credentials', async () => {
+    vi.stubEnv('EXPO_PUBLIC_TAPTAP_CLIENT_ID', 'ambient-id');
+    vi.stubEnv('EXPO_PUBLIC_TAPTAP_CLIENT_TOKEN', 'ambient-token');
+    const tapdb = await importMobileTapdb({ openmo: { origin: 'https://openmo.dev' } });
+    await expect(tapdb.initMobileTapdb()).resolves.toEqual({ ok: false, reason: 'missing_config' });
+    expect(initializeTapdb).not.toHaveBeenCalled();
+  });
+
   it('does not initialize without TapTap client config', async () => {
     const tapdb = await importMobileTapdb();
 

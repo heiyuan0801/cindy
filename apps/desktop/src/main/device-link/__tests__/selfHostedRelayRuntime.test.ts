@@ -8,7 +8,10 @@ import { RELAY_DEPLOY_STEPS } from '../../../shared/selfHostedRelay';
 import { resetClientEndpointsForTest } from '../../clientEndpointsService.js';
 import { TEST_CLIENT_ENDPOINTS } from '../../../test/vitest/clientEndpointsFixture.js';
 
+import { acceptOpenMoRelayResult } from '../openmoRelayIdentity.js';
+
 const h = vi.hoisted(() => ({
+  openMo: false,
   save: vi.fn(),
   owner: 'account-a',
   generation: 0,
@@ -129,8 +132,12 @@ vi.mock('../../appSessionState.js', () => ({
     return () => { h.stable.delete(cb); };
   },
 }));
+vi.mock('@cindy/maker-shared/brand-identity', async original => ({
+  ...await original<typeof import('@cindy/maker-shared/brand-identity')>(),
+  get IS_OPENMO_DESKTOP() { return h.openMo; },
+}));
 vi.mock('../../authManager.js', () => ({
-  getAuthState: () => ({ isAuthenticated: true }),
+  getAuthState: () => ({ isAuthenticated: !h.openMo }),
   getCurrentUserId: () => h.owner,
   getCurrentMembershipDisplayName: () => (h.owner === 'account-a' ? 'Alice' : 'Bob'),
   getDeviceId: () => 'test-device',
@@ -2940,4 +2947,39 @@ it('starts the original account relay again after an account switch during hando
   expect(handoverPhase('account-a')).toBe('none');
   expect(getState().host.running).toBe(true);
   expect(h.relayLock.held).toBe(true);
+});
+
+it('pairs OpenMo with the verified website id while the regional account is signed out', async () => {
+  await disposeRelay();
+  h.openMo = true;
+  try {
+    disposeRelay = registerSelfHostedRelayIpc();
+    const link = buildRelayJoinLink({
+      baseUrl: 'https://relay.openmo.dev', code: 'J'.repeat(43),
+      ownerPublicKey: relayPublicKeyOf(nodeRelayAuthCrypto, 'A'.repeat(43))!,
+      pairSecret: createRelayPairSecret(nodeRelayAuthCrypto), app: 'openmo',
+    });
+    const calls: RequestInit[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      if (new URL(url).pathname === '/api/device-link/relay/info') {
+        return Response.json({ relayId: 'relay', name: 'OpenMo', protocolVersion: 1,
+          features: ['pairing-v1', 'device-signatures-v1'] });
+      }
+      calls.push(init);
+      return Response.json({}, { status: 403 });
+    }));
+    expect((await command({ type: 'join', link })).error).toBe('NOT_SIGNED_IN');
+    acceptOpenMoRelayResult({ status: 'connected', profile: { id: '895', email: '', name: 'Example', balance: null } });
+    await command({ type: 'join', link });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(calls).toHaveLength(1);
+    expect(JSON.parse(String(calls[0].body))).toMatchObject({ accountUserId: '895', deviceId: 'test-device' });
+    expect(new Headers(calls[0].headers).has('Authorization')).toBe(false);
+    acceptOpenMoRelayResult({ status: 'signed-out' });
+    expect((await command({ type: 'join', link })).error).toBe('NOT_SIGNED_IN');
+  } finally {
+    acceptOpenMoRelayResult({ status: 'signed-out' });
+    await disposeRelay();
+    h.openMo = false;
+  }
 });

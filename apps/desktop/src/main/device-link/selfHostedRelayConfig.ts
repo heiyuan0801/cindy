@@ -1,3 +1,5 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { relayAccountId, relayScope } from './openmoRelayIdentity.js';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -45,7 +47,14 @@ interface Cache {
 
 let cache: Cache | null = null;
 
+function hasRelayOwner() {
+  return getActiveAppSession().dataOwnerId && (!IS_OPENMO_DESKTOP || relayAccountId());
+}
+
 export function relayDataPath(...parts: string[]): string {
+  if (IS_OPENMO_DESKTOP) {
+    return ownerScopedUserDataPath(DIR, 'openmo', relayAccountId() ?? 'signed-out', ...parts);
+  }
   return ownerScopedUserDataPath(DIR, ...parts);
 }
 
@@ -83,10 +92,10 @@ function removeLegacySecrets(): void {
 }
 
 function load(): Cache {
-  const scope = activeOwnerScopeKey();
+  const scope = relayScope(activeOwnerScopeKey());
   if (cache?.scope === scope) return cache;
   let config = defaultRelayConfig();
-  if (getActiveAppSession().dataOwnerId) {
+  if (hasRelayOwner()) {
     try {
       const raw = JSON.parse(fs.readFileSync(relayDataPath(RELAY_CONFIG_FILE), 'utf8')) as Record<string, unknown>;
       config = parseRelayConfig(raw);
@@ -109,7 +118,7 @@ export function readRelayConfig(): RelayConfig {
 }
 
 export function readRelaySecrets(relayId: string, options?: { fresh?: boolean; retryMissingAgentNet?: boolean }): RelaySecrets | null {
-  if (!getActiveAppSession().dataOwnerId) return null;
+  if (!hasRelayOwner()) return null;
   const state = load();
   if (options?.fresh) state.secrets.delete(relayId);
   if (options?.retryMissingAgentNet && state.secrets.has(relayId) && !state.secrets.get(relayId)?.agentNet) {
@@ -120,14 +129,14 @@ export function readRelaySecrets(relayId: string, options?: { fresh?: boolean; r
 }
 
 export function activeSelfHostedRelay(): ActiveSelfHostedRelay | null {
-  if (!getActiveAppSession().dataOwnerId) return null;
+  if (!hasRelayOwner()) return null;
   const state = load();
   const active = state.config.active;
   const secrets = active ? cachedSecrets(state, active.relayId) : null;
   if (!active || !secrets) return null;
   return {
     relayId: active.relayId,
-    scopeKey: activeOwnerScopeKey(),
+    scopeKey: relayScope(activeOwnerScopeKey()),
     name: active.name,
     baseUrl: active.baseUrl,
     role: active.role,
@@ -159,7 +168,7 @@ function writeAtomically(file: string, content: string): void {
 }
 
 function requireSignedIn(): void {
-  if (!getActiveAppSession().dataOwnerId) throw new Error('NOT_SIGNED_IN');
+  if (!hasRelayOwner()) throw new Error('NOT_SIGNED_IN');
 }
 
 export function writeRelayConfig(next: RelayConfig): void {
@@ -178,7 +187,7 @@ export function writeRelaySecrets(relayId: string, secrets: RelaySecrets): void 
 }
 
 export function deleteRelaySecrets(relayId: string): void {
-  if (!getActiveAppSession().dataOwnerId || !RELAY_ID_PATTERN.test(relayId)) return;
+  if (!hasRelayOwner() || !RELAY_ID_PATTERN.test(relayId)) return;
   fs.rmSync(secretsFile(relayId), { force: true });
   load().secrets.set(relayId, null);
 }

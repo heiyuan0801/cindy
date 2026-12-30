@@ -45,6 +45,7 @@ export const CROSS_APP_MOBILE_TO_DESKTOP_PATTERNS = Object.freeze([
 ]);
 
 export const CROSS_APP_DESKTOP_TO_MOBILE_PATTERNS = Object.freeze([
+	"apps/desktop/assets/openmo/icon.png",
 	"apps/desktop/src/renderer/components/settings/usage/**",
 	"apps/desktop/src/renderer/assets/recap*",
 	"apps/desktop/src/renderer/assets/recap3d/**",

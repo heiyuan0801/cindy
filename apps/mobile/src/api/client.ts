@@ -1,3 +1,4 @@
+import { openMo } from '@/config/openmo';
 import { i18n } from '@/i18n';
 import { retryAfterDeadline } from '@cindy/auth-client';
 import { isMobileAccessTokenAccountCurrent, mobileTokenAccountKey } from '@/auth/authOwnerGeneration';
@@ -94,7 +95,7 @@ export async function apiFetchRaw<T>(
         body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
         signal: controller?.signal ?? opts.signal,
         ...(opts.cache ? { cache: opts.cache } : {}),
-        ...(opts.redirect ? { redirect: opts.redirect } : {}),
+        ...(openMo ? { redirect: 'error' as const } : opts.redirect ? { redirect: opts.redirect } : {}),
       });
       let nextData: unknown = null;
       try {

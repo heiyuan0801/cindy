@@ -1,3 +1,5 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { relayAccountId } from './openmoRelayIdentity.js';
 import { peekCommittedAppSession, isAppSessionBoundaryPending } from '../appSessionState.js';
 import { getCurrentDbClientSnapshot } from '../localDb/client/current.js';
 import { advanceMemberEpochs, captureMemberPolicy, MemberPolicyUnavailable, MemberPolicyPending, MemberPolicyPublishedError } from './memberWriteFence.js';
@@ -59,6 +61,7 @@ export function effectiveControllerRevocationVersion(
 export function getRemoteControlAccountForSession(): string | null | false {
   if (isAppSessionBoundaryPending()) return false;
   const session = peekCommittedAppSession();
+  if (IS_OPENMO_DESKTOP) return session?.dataOwnerId ? relayAccountId() ?? false : false;
   return session?.mode === 'cloud' ? session.dataOwnerId ?? false : null;
 }
 

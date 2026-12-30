@@ -1,3 +1,4 @@
+import { openMo } from '@/config/openmo';
 import {
   classifyEndpointManifestFailure,
   type ResilientEndpointResult,
@@ -50,6 +51,7 @@ export async function runStartupEndpointResolve(
   deps: StartupEndpointResolveDeps = {},
 ): Promise<StartupEndpointResolveOutcome> {
   try {
+    if (openMo) return { ok: true, source: 'bundled' };
     const baseUrl = deps.manifestBaseUrl ?? ENDPOINT_MANIFEST_BASE_URL;
     const expectedRegion = deps.expectedRegion ?? BUILD_AUTH_REGION;
     const apply =

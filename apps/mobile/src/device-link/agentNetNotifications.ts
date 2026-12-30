@@ -1,3 +1,4 @@
+import { openMo } from '@/config/openmo';
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex } from '@noble/hashes/utils';
 import { CERT_LIFETIME_MS, notificationKeyPayload, notificationPayload, type DeviceView } from '@cindy/agent-net-protocol';
@@ -66,6 +67,7 @@ export async function sendMobileAgentNetNotification(
   identity: PreparedMobileAgentNetIdentity, recipient: DeviceView, input: NotifyPayload, signal: AbortSignal, guard: () => void,
 ): Promise<void> {
   guard();
+  if (openMo && !openMo.push) throw new Error('SERVICE_UNAVAILABLE');
   const c = recipient.certificate, binding = recipient.notificationKey, api = identity.api;
   if (!verifyMobileAgentNetCertificate(api.rootPublicKey, c) || c.networkId !== api.certificate.networkId
     || c.subject !== api.certificate.subject || !binding || binding.v !== 2 || binding.networkId !== c.networkId
@@ -121,6 +123,7 @@ export function updateMobileAgentNetNotificationTrust(
   identity: PreparedMobileAgentNetIdentity, devices: DeviceView[], guard: () => void, expiresAt = Date.now() + CERT_LIFETIME_MS,
 ): void {
   guard();
+  if (openMo && !openMo.push) return;
   if (!agentNetNative?.beginNotificationScope || !agentNetNative.configureNotifications) return;
   const trust = buildTrustSnapshot(identity, devices, expiresAt);
   let directoryRefresh = false;

@@ -134,4 +134,103 @@ describe('OpenMo browser handoff', () => {
     expect(await handle('open')).toEqual({ status: 'expired' });
     expect(open).not.toHaveBeenCalled();
   });
+
+  it('fetches public billing catalog and restricts subscription links to openmo.dev', async () => {
+    const { request, handle, open } = setup();
+    request
+      .mockResolvedValueOnce(ok({
+        payment_enabled: true,
+        payment_balance_disabled: false,
+        purchase_subscription_enabled: false,
+        purchase_subscription_url: 'https://evil.invalid/steal',
+        promo_code_enabled: true,
+      }))
+      .mockResolvedValueOnce(ok({
+        groups: [
+          {
+            id: 2,
+            name: 'Claude',
+            description: 'Claude pay-as-you-go',
+            platform: 'anthropic',
+            subscription_type: 'standard',
+            rate_multiplier: 0.3,
+            peak_rate_enabled: true,
+            peak_rate_multiplier: 0.45,
+            models: [
+              {
+                name: 'claude-sonnet-4-6',
+                platform: 'anthropic',
+                pricing: { billing_mode: 'token', input_price: 0.000003, output_price: 0.000015 },
+              },
+            ],
+          },
+        ],
+      }));
+    const result = await handle('billing-catalog');
+    expect(result).toEqual({
+      status: 'billing-catalog',
+      catalog: {
+        paymentEnabled: true,
+        balanceRechargeEnabled: true,
+        subscriptionPurchaseEnabled: false,
+        subscriptionUrl: null,
+        promoCodeEnabled: true,
+        groups: [
+          {
+            id: 2,
+            name: 'Claude',
+            description: 'Claude pay-as-you-go',
+            platform: 'anthropic',
+            subscriptionType: 'standard',
+            rateMultiplier: 0.3,
+            peakRateEnabled: true,
+            peakRateMultiplier: 0.45,
+            models: [
+              {
+                name: 'claude-sonnet-4-6',
+                platform: 'anthropic',
+                billingMode: 'token',
+                inputPerMillion: 3,
+                outputPerMillion: 15,
+                perRequestPrice: null,
+              },
+            ],
+          },
+        ],
+      },
+    });
+    await handle('open-subscription');
+    expect(open).toHaveBeenLastCalledWith('https://openmo.dev/subscriptions');
+
+    request
+      .mockResolvedValueOnce(ok({
+        payment_enabled: true,
+        payment_balance_disabled: false,
+        purchase_subscription_enabled: true,
+        purchase_subscription_url: '/plans',
+      }))
+      .mockResolvedValueOnce(ok({ groups: [] }));
+    const enabled = await handle('billing-catalog');
+    expect(enabled).toMatchObject({
+      status: 'billing-catalog',
+      catalog: {
+        subscriptionPurchaseEnabled: true,
+        subscriptionUrl: 'https://openmo.dev/plans',
+      },
+    });
+    await handle('open-subscription');
+    expect(open).toHaveBeenLastCalledWith('https://openmo.dev/plans');
+  });
+
+  it('does not disturb an active browser authorization flow when loading billing catalog', async () => {
+    const { request, handle } = setup();
+    request
+      .mockResolvedValueOnce(ok(ticket))
+      .mockResolvedValueOnce(ok({ payment_enabled: true }))
+      .mockResolvedValueOnce(ok({ groups: [] }))
+      .mockResolvedValueOnce(ok({ status: 'approved', token: grant, user: profile }));
+    await handle('start');
+    expect(await handle('billing-catalog')).toMatchObject({ status: 'billing-catalog' });
+    expect(await handle('poll')).toMatchObject({ status: 'connected', profile: { id: '5' } });
+  });
 });

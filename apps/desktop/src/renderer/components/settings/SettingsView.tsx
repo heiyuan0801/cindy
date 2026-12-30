@@ -87,6 +87,7 @@ import { getLastWorkingDir, subscribeToLastWorkingDir } from '@/state/lastWorkin
 import { BotsGlobalSettingsSection } from '@/features/bots/BotsGlobalSettingsSection';
 import { canAccessBillingSettings } from './billingVisibility';
 import { canAccessUsageSettings } from './usageVisibility';
+import { hasOpenMoAccountWindow } from '@/hooks/useOpenMoAccount';
 import { CURRENT_CINDY_REGION } from '../../../shared/brandRegion';
 import { useVoiceInputModelSelection } from '@/hooks/useVoiceInputModelSelection';
 import { useVoiceSpeakerFilterStatus } from '@/hooks/useVoiceSpeakerFilterStatus';
@@ -120,6 +121,7 @@ const BuiltinToolsSection = lazy(() => import('./BuiltinToolsSection').then(modu
 const ComputerUseSection = lazy(() => import('./ComputerUseSection').then(module => ({ default: module.ComputerUseSection })));
 const SettingsCatalogPanel = lazy(() => import('./SettingsCatalogPanel').then(module => ({ default: module.SettingsCatalogPanel })));
 const BillingSettingsSection = lazy(() => import('@/features/billing/BillingPage').then(module => ({ default: module.BillingSettingsSection })));
+const OpenMoBillingSection = lazy(() => import('@/features/billing/OpenMoBillingSection').then(module => ({ default: module.OpenMoBillingSection })));
 const UsageHistorySection = lazy(() => import('./usage/UsageHistorySection').then(module => ({ default: module.UsageHistorySection })));
 const PluginSettingsFields = lazy(() => import('./PluginSettingsSection').then(module => ({ default: module.PluginSettingsFields })));
 const PluginUiView = lazy(() => import('@/cindy-brain/PluginUiView').then(module => ({ default: module.PluginUiView })));
@@ -262,9 +264,11 @@ function SettingsViewContent() {
     page.instanceId === searchParams.get('plugin') && (page.contributionId ?? '') === (searchParams.get('pluginView') ?? '')) : undefined;
   const selectedPluginFields = useMemo(() => selectedPluginPage && !selectedPluginPage.viewId
     ? getApprovedGhostHostUi(selectedPluginPage.ghost)?.settings : undefined, [selectedPluginPage]);
+  const isOpenMoBilling = hasOpenMoAccountWindow() && mode === 'local';
   const canAccessBilling = canAccessBillingSettings({
     mode,
     membershipKind: user?.membershipKind ?? null,
+    openMo: isOpenMoBilling,
   });
   const shouldRedirectLegacyPluginTabs = rawTab === 'api-keys' || rawTab === 'connections';
   const canAccessUsage = canAccessUsageSettings({ mode });
@@ -761,12 +765,16 @@ function SettingsViewContent() {
                 aria-labelledby="settings-tab-billing"
               >
                 <section aria-label={t(billingSettings.billing.sectionKey)}>
-                  <BillingSettingsSection
-                    key={`billing:${dataOwnerId ?? 'none'}`}
-                    accountId={dataOwnerId}
-                    accountName={user?.name ?? null}
-                    accountEmail={user?.email ?? null}
-                  />
+                  {isOpenMoBilling ? (
+                    <OpenMoBillingSection />
+                  ) : (
+                    <BillingSettingsSection
+                      key={`billing:${dataOwnerId ?? 'none'}`}
+                      accountId={dataOwnerId}
+                      accountName={user?.name ?? null}
+                      accountEmail={user?.email ?? null}
+                    />
+                  )}
                 </section>
               </div>
             )}

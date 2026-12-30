@@ -7,10 +7,16 @@ function identity(overrides: Partial<BillingSettingsIdentity> = {}): BillingSett
 }
 
 describe('billingVisibility', () => {
-  it('allows only personal cloud accounts', () => {
+  it('allows personal cloud accounts and OpenMo local desktop accounts', () => {
     expect(canAccessBillingSettings(identity())).toBe(true);
     expect(canAccessBillingSettings(identity({ membershipKind: 'org' }))).toBe(false);
     expect(canAccessBillingSettings(identity({ mode: 'local', membershipKind: null }))).toBe(false);
+    expect(canAccessBillingSettings(identity({ mode: 'local', membershipKind: null, openMo: true }))).toBe(
+      true,
+    );
+    expect(canAccessBillingSettings(identity({ mode: 'signed-out', membershipKind: null, openMo: true }))).toBe(
+      false,
+    );
     expect(canAccessBillingSettings(identity({ mode: 'signed-out', membershipKind: null }))).toBe(
       false,
     );

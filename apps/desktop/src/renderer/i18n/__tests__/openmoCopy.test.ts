@@ -11,7 +11,12 @@ describe('OpenMo desktop account copy', () => {
     await i18n.changeLanguage(locale);
     const keys = [
       'openmo.ready', 'openmo.retryModels', 'openmo.refresh', 'openmo.recharge', 'openmo.history',
-      'openmo.changeModels', 'openmo.connectModels', 'openmoAuthorize.privacy', 'login.openmo.subtitle',
+      'openmo.changeModels', 'openmo.connectModels', 'openmo.copyId',
+      'openmo.billing.title', 'openmo.billing.menuItem', 'openmo.billing.paygBadge',
+      'openmo.billing.topUpOnline', 'openmo.billing.subscriptionTitle',
+      'openmo.billing.subscriptionClosedBadge', 'openmo.billing.subscriptionClosedDesc',
+      'openmo.billing.paygSectionTitle', 'openmo.billing.rateMultiplierLabel',
+      'openmoAuthorize.privacy', 'login.openmo.subtitle',
       'login.openmo.cloudHint', 'onboarding.connectProvider.cindy.loginDesc',
     ];
     for (const key of keys) {

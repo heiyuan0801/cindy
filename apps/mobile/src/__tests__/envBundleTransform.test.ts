@@ -195,6 +195,15 @@ describe('mobile endpoint overrides after Expo bundle transform', () => {
     },
   );
 
+  it('omits bundled Cindy endpoints and mirrors in OpenMo builds', () => {
+    vi.stubEnv('OPENMO_MOBILE', '1');
+    vi.stubEnv('EXPO_PUBLIC_CINDY_AUTH_REGION', 'dev');
+    for (const name of ['endpoint.json', 'endpoint.global.json', 'endpoint.dev.json', 'endpoint-manifest-mirrors.json']) {
+      const result = resolveMobileModule(endpointResolutionContext(true, true), '../../../../config/' + name, 'android');
+      expect(result).toEqual({ type: 'empty' });
+    }
+  });
+
   it('keeps explicit dev builds on their private manifest and fails if it is missing', () => {
     vi.stubEnv('EXPO_PUBLIC_CINDY_AUTH_REGION', 'dev');
     const moduleName = '../../../../config/endpoint.dev.json';

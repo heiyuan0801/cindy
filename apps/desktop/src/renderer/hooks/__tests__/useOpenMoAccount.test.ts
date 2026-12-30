@@ -72,3 +72,20 @@ it('routes approved password sessions to the account API and billing pages, stop
   await refreshOpenMoAccount();
   expect(request.mock.calls.map(([action]) => action)).toEqual(['open-recharge', 'view-usage', 'profile', 'disconnect']);
 });
+
+it('fetches billing catalog and routes subscription link through browser authorization handler', async () => {
+  const { fetchOpenMoBillingCatalog, runOpenMoAccount } = await import('../useOpenMoAccount');
+  const catalog = {
+    paymentEnabled: true,
+    balanceRechargeEnabled: true,
+    subscriptionPurchaseEnabled: false,
+    subscriptionUrl: null,
+    promoCodeEnabled: true,
+    groups: [],
+  };
+  request.mockResolvedValueOnce({ status: 'billing-catalog', catalog });
+  expect(await fetchOpenMoBillingCatalog()).toEqual(catalog);
+  request.mockResolvedValueOnce({ status: 'cancelled' });
+  expect(await runOpenMoAccount('subscriptions')).toBe('cancelled');
+  expect(request.mock.calls.map(([action]) => action)).toEqual(['billing-catalog', 'open-subscription']);
+});

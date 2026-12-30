@@ -1,0 +1,165 @@
+name: OpenMo Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Mobile version (X.Y.Z)
+        required: true
+        type: string
+      draft:
+        description: Keep the GitHub Release as a draft
+        type: boolean
+        default: true
+  push:
+    tags:
+      - 'openmo-mobile-v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: openmo-android-${{ inputs.version || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      signing: ${{ steps.build.outputs.signing }}
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_NO_DOTENV: '1'
+      NODE_OPTIONS: --max-old-space-size=10240
+    steps:
+      - id: version
+        name: Validate version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="$INPUT_VERSION"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then version="${GITHUB_REF_NAME#openmo-mobile-v}"; fi
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86
+        with:
+          run_install: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '24.21.0'
+          package-manager-cache: false
+      - name: Check mobile and relay compatibility
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter mobile typecheck
+          pnpm --filter mobile test:scope
+          pnpm --filter mobile test:smoke
+          pnpm --filter mobile exec vitest run openmoMobile nativeAppConfig mobileTapdb clientEndpointStartup nativeIntent
+          pnpm --filter @cindy/device-link exec vitest run src/__tests__/selfHostedRelay.test.ts
+          pnpm --filter @cindy/device-link-relay run interop
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17.0.15+6'
+      - name: Install Android and Rust targets
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37' 'build-tools;37.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+          rustup toolchain install 1.96.0 --profile minimal --target aarch64-linux-android --target x86_64-linux-android
+          rustup default 1.96.0
+          cargo install cargo-ndk --version 3.5.4 --locked
+      - name: Configure OpenMo native project
+        working-directory: apps/mobile
+        env:
+          RELAY_ORIGIN: ${{ vars.OPENMO_RELAY_ORIGIN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          export OPENMO_MOBILE=1 OPENMO_MOBILE_VERSION="$VERSION" OPENMO_MOBILE_BUILD="$GITHUB_RUN_NUMBER" OPENMO_RELAY_ORIGIN="$RELAY_ORIGIN"
+          pnpm exec expo prebuild --platform android --no-install
+          grep -Fq "applicationId 'dev.openmo.mobile'" android/app/build.gradle
+          grep -Fq 'android:scheme="openmo"' android/app/src/main/AndroidManifest.xml
+          grep -Fq 'expo.modules.updates.ENABLED" android:value="false"' android/app/src/main/AndroidManifest.xml
+      - id: build
+        name: Assemble and verify signed APK
+        working-directory: apps/mobile
+        env:
+          OPENMO_MOBILE: '1'
+          OPENMO_MOBILE_VERSION: ${{ steps.version.outputs.version }}
+          OPENMO_MOBILE_BUILD: ${{ github.run_number }}
+          OPENMO_RELAY_ORIGIN: ${{ vars.OPENMO_RELAY_ORIGIN }}
+          STORE_B64: ${{ secrets.OPENMO_ANDROID_KEYSTORE_BASE64 }}
+          XDT_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.OPENMO_ANDROID_KEYSTORE_PASSWORD }}
+          XDT_ANDROID_KEY_ALIAS: ${{ secrets.OPENMO_ANDROID_KEY_ALIAS }}
+          XDT_ANDROID_KEY_PASSWORD: ${{ secrets.OPENMO_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          signing=test
+          if [[ -n "$STORE_B64$XDT_ANDROID_KEYSTORE_PASSWORD$XDT_ANDROID_KEY_ALIAS$XDT_ANDROID_KEY_PASSWORD" ]]; then
+            [[ -n "$STORE_B64" && -n "$XDT_ANDROID_KEYSTORE_PASSWORD" && -n "$XDT_ANDROID_KEY_ALIAS" && -n "$XDT_ANDROID_KEY_PASSWORD" ]] || exit 1
+            export XDT_ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/openmo.jks"
+            trap 'rm -f "$XDT_ANDROID_KEYSTORE_PATH"' EXIT
+            (umask 077; printf '%s' "$STORE_B64" | base64 --decode > "$XDT_ANDROID_KEYSTORE_PATH")
+            signing=release
+          fi
+          unset STORE_B64
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import { patchBuildGradleSigning, patchGradlePropertiesMemory } from './scripts/lib/android-local.mjs';
+          const patch = (file, fn) => fs.writeFileSync(file, fn(fs.readFileSync(file, 'utf8')));
+          patch('android/gradle.properties', patchGradlePropertiesMemory);
+          if (process.env.XDT_ANDROID_KEYSTORE_PATH) patch('android/app/build.gradle', patchBuildGradleSigning);
+          JS
+          (cd android && ./gradlew --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a,x86_64 :app:assembleRelease)
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/verified.txt"
+          if [[ "$signing" == release ]]; then
+            expected=$(keytool -exportcert -keystore "$XDT_ANDROID_KEYSTORE_PATH" -storepass:env XDT_ANDROID_KEYSTORE_PASSWORD -alias "$XDT_ANDROID_KEY_ALIAS" | sha256sum | cut -d' ' -f1)
+            grep -Fq "Signer #1 certificate SHA-256 digest: $expected" "$RUNNER_TEMP/verified.txt"
+          fi
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep -Fq "package: name='dev.openmo.mobile' versionCode='$OPENMO_MOBILE_BUILD' versionName='$OPENMO_MOBILE_VERSION'" "$RUNNER_TEMP/badging.txt"
+          mkdir -p "$GITHUB_WORKSPACE/apks"
+          cp "$apk" "$GITHUB_WORKSPACE/apks/OpenMo-$OPENMO_MOBILE_VERSION-android-$signing.apk"
+          (cd "$GITHUB_WORKSPACE/apks" && sha256sum *.apk > SHA256SUMS)
+          echo "signing=$signing" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: openmo-android
+          path: apks/
+          if-no-files-found: error
+
+  release:
+    needs: apk
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: openmo-android
+          path: apks
+      - name: Create mobile release
+        working-directory: apks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.apk.outputs.version }}
+          SIGNING: ${{ needs.apk.outputs.signing }}
+          DRAFT: ${{ github.event_name == 'push' || inputs.draft }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS
+          tag="openmo-mobile-v$VERSION"
+          flags=(--latest=false)
+          if [[ "$DRAFT" == true || "$SIGNING" != release ]]; then flags+=(--draft); fi
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then flags+=(--verify-tag); fi
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] && gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2>/dev/null; then
+            echo "Version tag already exists. Use a new version or rerun the tag build." >&2
+            exit 1
+          fi
+          gh release create "$tag" *.apk SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "OpenMo Android $VERSION ($SIGNING)" --notes "Android APK · $SIGNING signing · arm64-v8a / x86_64 · build $GITHUB_RUN_NUMBER" "${flags[@]}"

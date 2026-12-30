@@ -201,6 +201,8 @@ function withNativeAuthPlugins(plugins, env, region) {
 }
 
 module.exports = (context = {}) => {
+  if (process.env.OPENMO_MOBILE && !['0', '1'].includes(process.env.OPENMO_MOBILE)) throw new Error('Invalid OPENMO_MOBILE');
+  if (process.env.OPENMO_MOBILE === '1') return require('./openmo.config.js')(appJson.expo);
   const baseConfig = context.config ?? appJson.expo;
   const region = resolveRegion();
   const mobileBuildEnv = resolveMobileBuildEnv();

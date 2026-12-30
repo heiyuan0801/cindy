@@ -1,3 +1,4 @@
+import { openMo } from '@/config/openmo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type DevServerEnvironment = 'dev' | 'release';
@@ -19,7 +20,7 @@ export type DevServerEndpointStartupRunOutcome =
   | { ok: false; reason: string; canResetToDev: boolean };
 
 export const DEV_SERVER_ENVIRONMENT_SWITCH_ENABLED =
-  process.env.EXPO_PUBLIC_CINDY_AUTH_REGION === 'dev';
+  !openMo && process.env.EXPO_PUBLIC_CINDY_AUTH_REGION === 'dev';
 
 const STORAGE_KEY = 'cindy.mobile.devServerEnvironment.release.v1';
 const DEFAULT_ENVIRONMENT: DevServerEnvironment = 'dev';

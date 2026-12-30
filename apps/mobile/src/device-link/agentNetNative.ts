@@ -1,3 +1,4 @@
+import { openMo } from '@/config/openmo';
 import type { NativeEnginePort } from '@cindy/agent-net/portable';
 import { agentNetNative } from '../../modules/cindy-agent-net/src';
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent, subscribeMobileAuthOwner } from '@/auth/authOwnerGeneration';
@@ -26,7 +27,7 @@ export class MobileAgentNetEngine implements NativeEnginePort {
     readonly assertCurrent: () => void,
   ) {}
 
-  static available(): boolean { return agentNetNative !== null; }
+  static available(): boolean { return (!openMo || openMo.agentNet) && agentNetNative !== null; }
   static supportsLocalIpAddresses(): boolean { return typeof agentNetNative?.localIpAddresses === 'function'; }
   static async localIpAddresses(): Promise<string[] | null> {
     if (typeof agentNetNative?.localIpAddresses !== 'function') return null;
@@ -38,7 +39,7 @@ export class MobileAgentNetEngine implements NativeEnginePort {
     return agentNetNative.resolveHost(host);
   }
   static async create(options: NativeAgentNetOptions, routeGuard: () => void): Promise<MobileAgentNetEngine> {
-    if (!agentNetNative) throw new Error('AGENT_NET_NATIVE_BINARY_REQUIRED');
+    if (!agentNetNative || !MobileAgentNetEngine.available()) throw new Error('AGENT_NET_NATIVE_BINARY_REQUIRED');
     const owner = getMobileAuthOwner();
     const guard = () => {
       if (!owner.accountId || !isMobileAuthOwnerCurrent(owner)) throw new Error('AGENT_NET_OWNER_CHANGED');

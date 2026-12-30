@@ -36,6 +36,7 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
     const schemeMatch = /^([a-zA-Z][\w+.-]*):\/\//.exec(path);
     const supportedScheme = !schemeMatch || new Set([
       ...allDeepLinkSchemes(),
+      'openmo',
       'cindycn',
       'cindydev',
     ]).has(schemeMatch[1]);
@@ -93,7 +94,7 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
       const normalizedQuery = normalizedParams.join('&');
       return `/sessions/${encodeURIComponent(sessionId)}${normalizedQuery ? `?${normalizedQuery}` : ''}${fragment}`;
     }
-    const device = /^(?:(?:cindy|cindycn|cindydev):\/\/|\/)devices\/([A-Za-z0-9_-]{1,128})$/.exec(path);
+    const device = /^(?:(?:cindy|cindycn|cindydev|openmo):\/\/|\/)devices\/([A-Za-z0-9_-]{1,128})$/.exec(path);
     if (device) return '/devices/manage/' + device[1];
     if (pathname === '/auth') return initial ? '/' : null;
     if (pathname === '/expo-sharing') return initial ? '/' : null;

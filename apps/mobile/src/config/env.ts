@@ -23,12 +23,17 @@ export interface MobileGoogleConfig {
 
 const configuredExpoExtra =
   (Constants.expoConfig?.extra as {
+    openmo?: import('./openmo').OpenMoMobileConfig;
     xdtProductionEnv?: Record<string, string>;
     cindy?: {
       regionConfigSource?: string;
       google?: Partial<MobileGoogleConfig>;
     };
   } | null) ?? {};
+const openMo = configuredExpoExtra.openmo;
+if (!openMo && 'applicationId' in Application && Application.applicationId === 'dev.openmo.mobile') {
+  throw new Error('OPENMO_CONFIG_MISSING');
+}
 const configuredBuildEnv = (configuredExpoExtra.xdtProductionEnv ??
   {}) as Record<string, string>;
 const configuredRegionGoogle = configuredExpoExtra.cindy?.google;
@@ -47,22 +52,24 @@ const configuredPublicEnv = {
 };
 
 function configuredValue(key: keyof typeof configuredPublicEnv): string {
+  if (openMo) return '';
   return configuredPublicEnv[key]?.trim() || configuredBuildEnv[key]?.trim() || '';
 }
 
 export const AUTH_REGION: CindyAuthRegion = (() => {
+  if (openMo) return 'global';
   const value = configuredValue('EXPO_PUBLIC_CINDY_AUTH_REGION');
   return value === 'global' ? 'global' : value === 'dev' ? 'dev' : 'cn';
 })();
 export const BUILD_AUTH_REGION: ClientEndpointRegion =
   AUTH_REGION === 'global' ? 'global' : 'cn';
-export const APP_SCHEME = { cn: 'cindycn', global: 'cindy', dev: 'cindydev' }[
+export const APP_SCHEME = openMo ? 'openmo' : { cn: 'cindycn', global: 'cindy', dev: 'cindydev' }[
   AUTH_REGION
 ];
 export const MOBILE_REDIRECT_URL = `${APP_SCHEME}://auth`;
 
 const DEV_MANIFEST_PARSED = (() => {
-  if (!__DEV__) return null;
+  if (openMo || !__DEV__) return null;
   const manifestPath = {
     cn: 'config/endpoint.json',
     global: 'config/endpoint.global.json',
@@ -90,8 +97,22 @@ const DEV_MANIFEST_PARSED = (() => {
 const DEV_MANIFEST: Partial<Record<string, string>> =
   DEV_MANIFEST_PARSED?.endpoints ?? {};
 
+function bundledEndpoints(config: NonNullable<typeof openMo>): ClientEndpointMap {
+  const endpoints = Object.fromEntries(CLIENT_ENDPOINT_KEYS.map(key => [key, ''])) as ClientEndpointMap;
+  return {
+    ...endpoints,
+    authApiBaseUrl: config.origin,
+    oauthBrokerApiBaseUrl: config.origin,
+    websiteUrl: config.origin,
+    modelAccessApiBaseUrl: config.origin,
+    deviceLinkApiBaseUrl: config.relay,
+    chatApiBaseUrl: config.chat ? config.origin : '',
+    voiceApiBaseUrl: config.voice ? config.origin : '',
+  };
+}
+
 let buildEndpointMap: ClientEndpointMap | null =
-  DEV_MANIFEST_PARSED?.endpoints ?? null;
+  openMo ? bundledEndpoints(openMo) : DEV_MANIFEST_PARSED?.endpoints ?? null;
 let endpointManifestRegion: ClientEndpointRegion | null =
   DEV_MANIFEST_PARSED?.region ?? null;
 let activeSessionRealm: ClientEndpointRegion = BUILD_AUTH_REGION;
@@ -103,7 +124,7 @@ if (buildEndpointMap) {
   );
 }
 
-export const DEFAULT_DEVICE_LINK_API_BASE_URL =
+export const DEFAULT_DEVICE_LINK_API_BASE_URL = openMo?.relay ||
   configuredValue('EXPO_PUBLIC_XDT_DEVICE_LINK_API_BASE_URL') ||
   DEV_MANIFEST.deviceLinkApiBaseUrl ||
   '';
@@ -124,6 +145,7 @@ export function normalizeBaseUrlWithDefault(
 }
 
 export function resolveDeviceLinkApiBaseUrl(value: string | undefined): string {
+  if (openMo) return openMo.relay;
   const trimmed = value?.trim();
   return trimmed
     ? trimmed.replace(/\/$/, '')
@@ -152,6 +174,7 @@ export function getMobileConfigIssues(
       process.env.EXPO_PUBLIC_CINDY_AUTH_BASE_URL,
   },
 ): MobileConfigIssue[] {
+  if (openMo) return [];
   const issues: MobileConfigIssue[] = [];
   const explicitBaseUrl = env.EXPO_PUBLIC_CINDY_AUTH_BASE_URL?.trim();
   if (explicitBaseUrl && !isHttpUrl(explicitBaseUrl)) {
@@ -175,12 +198,12 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
-export let AUTH_API_BASE_URL = normalizeBaseUrlWithDefault(
+export let AUTH_API_BASE_URL = openMo?.origin ?? normalizeBaseUrlWithDefault(
   configuredValue('EXPO_PUBLIC_CINDY_AUTH_BASE_URL'),
   DEV_MANIFEST.authApiBaseUrl ?? '',
 );
 
-export let OAUTH_BROKER_API_BASE_URL = normalizeBaseUrlWithDefault(
+export let OAUTH_BROKER_API_BASE_URL = openMo?.origin ?? normalizeBaseUrlWithDefault(
   '',
   DEV_MANIFEST.oauthBrokerApiBaseUrl ?? '',
 );
@@ -205,8 +228,8 @@ export function resolveMobileGoogleConfig(
 }
 
 const GOOGLE_CONFIG = resolveMobileGoogleConfig(
-  configuredExpoExtra.cindy?.regionConfigSource === 'self-host-regions',
-  configuredRegionGoogle,
+  !!openMo || configuredExpoExtra.cindy?.regionConfigSource === 'self-host-regions',
+  openMo ? undefined : configuredRegionGoogle,
   {
     EXPO_PUBLIC_CINDY_GOOGLE_WEB_CLIENT_ID:
       process.env.EXPO_PUBLIC_CINDY_GOOGLE_WEB_CLIENT_ID,
@@ -264,11 +287,12 @@ export function getOfficialAgentNetApiBaseUrl(): string {
 
 export function setDeviceLinkApiBaseOverride(baseUrl: string | null): void {
   const normalized = baseUrl?.trim().replace(/\/+$/, '') ?? '';
+  if (openMo && normalized && normalized !== openMo.relay) throw new Error('UNTRUSTED_RELAY');
   deviceLinkApiBaseOverride = normalized || null;
   DEVICE_LINK_API_BASE_URL = deviceLinkApiBaseOverride ?? officialDeviceLinkApiBaseUrl;
 }
 
-export let VOICE_API_BASE_URL = normalizeBaseUrlWithDefault(
+export let VOICE_API_BASE_URL = openMo ? (openMo.voice ? openMo.origin : '') : normalizeBaseUrlWithDefault(
   configuredValue('EXPO_PUBLIC_CINDY_VOICE_API_BASE_URL'),
   DEV_MANIFEST.voiceApiBaseUrl ?? '',
 );
@@ -340,7 +364,7 @@ export const MOBILE_VOICE_LITELLM_BASE_URL =
 export const ENDPOINT_MANIFEST_BASE_URL = configuredValue(
   'EXPO_PUBLIC_ENDPOINT_MANIFEST_BASE_URL',
 ).replace(/\/+$/, '');
-export const ENDPOINT_MANIFEST_PEER_BASE_URL = (
+export const ENDPOINT_MANIFEST_PEER_BASE_URL = openMo ? '' : (
   process.env.EXPO_PUBLIC_ENDPOINT_MANIFEST_PEER_BASE_URL?.trim() ||
   configuredBuildEnv.EXPO_PUBLIC_ENDPOINT_MANIFEST_PEER_BASE_URL?.trim() ||
   ''
@@ -379,6 +403,7 @@ export function applyResolvedClientEndpoints(
   },
   options: { preserveBuildReleaseMetadata?: boolean } = {},
 ): void {
+  if (openMo) return;
   if (resolved.authApiBaseUrl !== undefined) {
     AUTH_API_BASE_URL = normalizeBaseUrlWithDefault(
       resolved.authApiBaseUrl,
@@ -452,7 +477,7 @@ export function getMobileEndpointRealmConfig(): {
   return {
     buildRegion: BUILD_AUTH_REGION,
     manifestRegion: endpointManifestRegion,
-    crossRealmOrgLoginEnabled: AUTH_REGION !== 'dev',
+    crossRealmOrgLoginEnabled: !openMo && AUTH_REGION !== 'dev',
     realmManifestBaseUrls: trustedMobileRealmManifestBaseUrls(),
   };
 }
@@ -465,6 +490,10 @@ export async function loadMobileEndpointsForRealm(
   region: ClientEndpointRegion,
   options: { refresh?: boolean } = {},
 ): Promise<ClientEndpointMap> {
+  if (openMo) {
+    if (region !== BUILD_AUTH_REGION) throw new Error('realm-manifest-url-unavailable');
+    return bundledEndpoints(openMo);
+  }
   const cached = realmEndpointCache.get(region);
   if (cached && !options.refresh) return cached;
   const baseUrl = trustedMobileRealmManifestBaseUrls()[region];
@@ -511,7 +540,7 @@ export function resetMobileSessionRealm(): void {
 
 export let OTA_SERVER_BASE_URL = '';
 
-export const IS_OTA_SELFHOST = process.env.EXPO_PUBLIC_XDT_OTA_SELFHOST === '1';
+export const IS_OTA_SELFHOST = !openMo && process.env.EXPO_PUBLIC_XDT_OTA_SELFHOST === '1';
 
 export const DESKTOP_PACKAGE_VERSION =
   process.env.EXPO_PUBLIC_DESKTOP_VERSION?.trim() || '';

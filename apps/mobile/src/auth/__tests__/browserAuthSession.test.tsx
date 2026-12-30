@@ -204,6 +204,7 @@ vi.mock('@/update/fetchLatestRelease', () => ({}));
 
 import { AuthApiError, accountVaultKey, encodeQrLoginUrl } from '@cindy/auth-client';
 import { ApiError } from '@/api/client';
+import * as build from '@/config/openmo';
 import { MOBILE_ACCOUNT_VAULT_KEY } from '../mobileAccountVault';
 import { AuthProvider, useAuth } from '../AuthContext';
 import * as authOwner from '../authOwnerGeneration';
@@ -333,6 +334,39 @@ describe('browser auth session lifecycle (real AuthProvider, mocked native/netwo
     expect(native.links.size).toBe(0);
     expect(native.appStates.size).toBe(0);
     vi.restoreAllMocks();
+  });
+
+  it('exposes the OpenMo website subject to device pairing without forwarding the website token', async () => {
+    const relay = 'https://relay.openmo.dev';
+    vi.spyOn(build, 'openMo', 'get').mockReturnValue({
+      origin: 'https://openmo.dev', relay, agentNet: false, push: false, chat: false, voice: false, remoteDesktop: false,
+    });
+    const network = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({
+      token_type: 'Bearer', access_token: 'temporary', refresh_token: 'rotating', expires_in: 900, refresh_expires_in: 3600,
+      user: { id: '895', sub: '895', account_status: 'active', username: 'Example' },
+    })).mockResolvedValueOnce(Response.json({}));
+    const clearSelfHostedRelay = vi.fn(async () => {});
+    vi.doMock('@/device-link/selfHostedRelay', () => ({ clearSelfHostedRelay }));
+    vi.stubGlobal('fetch', network);
+    try {
+      await restartProvider();
+      native.open.mockResolvedValueOnce({ type: 'success', url: 'openmo://auth?code=once&state=fixture-state-1' });
+      await act(async () => { await auth.dispatchLoginAction({ type: 'initialize' }); });
+      expect(auth.user).toMatchObject({ id: '895', name: 'Example' });
+      expect(auth.deviceId).toBe('fixture-device');
+      expect(authOwner.getMobileAuthOwner().accountId).toBe('895');
+      expect(native.open).toHaveBeenCalledWith(expect.stringContaining('client_id=openmo-android'), 'openmo://auth');
+      await auth.apiFetch('/api/device-link/devices', { baseUrl: relay });
+      expect(native.resourceRequest).toHaveBeenLastCalledWith('/api/device-link/devices', expect.objectContaining({ token: null }));
+      await act(async () => { await auth.logout(); });
+      expect(auth.isAuthenticated).toBe(false);
+      expect(authOwner.getMobileAuthOwner().accountId).toBe('');
+      expect(native.storage.has('openmo.mobile.session.v1')).toBe(false);
+      expect(clearSelfHostedRelay).toHaveBeenCalledOnce();
+    } finally {
+      vi.doUnmock('@/device-link/selfHostedRelay');
+      vi.unstubAllGlobals();
+    }
   });
 
   const profileKey = 'cindy.mobile.auth.userProfile';

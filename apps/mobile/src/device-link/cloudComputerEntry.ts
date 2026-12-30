@@ -1,3 +1,4 @@
+import { openMo } from '@/config/openmo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
@@ -81,6 +82,7 @@ function resolveScope(
   realm: ReturnType<typeof getActiveMobileSessionRealm>,
   owner: authOwnerGeneration.MobileAuthOwnerGeneration,
 ): CloudComputerScope | null {
+  if (openMo) return null;
   const member = user?.membershipKind === 'org' ? user.id : undefined;
   const org = user?.orgId ?? undefined;
   if (!member || !org || owner.switching) return null;

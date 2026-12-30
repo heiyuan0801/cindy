@@ -1,3 +1,4 @@
+import { allowedRelay } from '@/config/openmo';
 import { useSyncExternalStore } from 'react';
 import { parseRelayJoinLink, type RelayAccountOffer, type RelayJoinLink } from '@cindy/device-link';
 
@@ -47,7 +48,8 @@ export function receiveRelayJoinIntent(path: string): boolean {
   release();
   let owner = getMobileAuthOwner();
   const candidate = SCHEME_PREFIX.test(path.trim()) ? path : routerPath(path);
-  const link = owner.switching ? null : parseRelayJoinLink(candidate);
+  const parsed = owner.switching ? null : parseRelayJoinLink(candidate);
+  const link = parsed && allowedRelay(parsed.baseUrl) ? parsed : null;
   pending = { id: ++sequence, link };
   if (link) {
     expiry = setTimeout(clearRelayJoinIntent, RELAY_JOIN_INTENT_TTL_MS);
@@ -62,6 +64,7 @@ export function receiveRelayJoinIntent(path: string): boolean {
 }
 
 export function startRelayAccountJoin(offer: RelayAccountOffer): void {
+  if (!allowedRelay(offer.baseUrl)) return;
   release();
   const owner = getMobileAuthOwner();
   pending = { id: ++sequence, link: null, account: offer };

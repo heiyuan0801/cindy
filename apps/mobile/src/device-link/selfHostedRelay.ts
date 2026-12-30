@@ -1,3 +1,4 @@
+import { allowedRelay, openMo } from '@/config/openmo';
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { sha256 } from '@noble/hashes/sha256';
@@ -72,7 +73,7 @@ function parseStoredConfig(raw: string | null): StoredRelayConfig | null {
       typeof value.name !== 'string' ||
       typeof value.deviceId !== 'string' ||
       !isRelayPublicKey(value.ownerPublicKey) ||
-      !baseUrl
+      !baseUrl || !allowedRelay(baseUrl)
     ) {
       return null;
     }
@@ -203,7 +204,7 @@ async function saveSelfHostedRelayNow(input: {
 }): Promise<void> {
   assertOwnerCurrent(input.owner);
   const baseUrl = normalizeRelayBaseUrl(input.baseUrl);
-  if (!baseUrl || (!input.credential && !input.agentNet?.certificate) || !SEED_PATTERN.test(input.seed)
+  if (!baseUrl || !allowedRelay(baseUrl) || (!input.credential && !input.agentNet?.certificate) || !SEED_PATTERN.test(input.seed)
     || !isRelayPublicKey(input.ownerPublicKey)) {
     throw new Error('INVALID_RELAY');
   }
@@ -303,6 +304,7 @@ async function leaveRelayBestEffort(config: StoredRelayConfig, credential: strin
   try {
     await fetch(`${config.baseUrl}/api/device-link/devices/${encodeURIComponent(config.deviceId)}`, {
       method: 'DELETE',
+      ...(openMo ? { redirect: 'error' as const } : {}),
       headers: { Authorization: `CindyRelay ${credential}` },
       signal: controller.signal,
     });
@@ -314,6 +316,7 @@ async function leaveRelayBestEffort(config: StoredRelayConfig, credential: strin
 
 export function createRelayJoinFetch(timeoutMs: number): RelayFetch {
   return async (url, init) => {
+    if (openMo && new URL(url).origin !== openMo.relay) throw new Error('UNTRUSTED_RELAY');
     const controller = new AbortController();
     const abort = () => controller.abort();
     const timer = setTimeout(abort, timeoutMs);
@@ -322,6 +325,7 @@ export function createRelayJoinFetch(timeoutMs: number): RelayFetch {
     try {
       return await fetch(url, {
         method: init.method,
+        ...(openMo ? { redirect: 'error' as const } : {}),
         headers: init.headers,
         body: init.body,
         signal: controller.signal,
