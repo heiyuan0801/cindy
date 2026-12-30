@@ -30,9 +30,23 @@ describe('Linux install routing', () => {
   it('requires exact Debian package ownership, not the existence of dpkg', () => {
     expect(isDebianManagedInstallation('/usr/lib/cindy/Cindy', () => 'cindy: /usr/lib/cindy/Cindy\n')).toBe(true);
     expect(isDebianManagedInstallation('/usr/lib/cindy/Cindy', () => 'cindy:amd64: /usr/lib/cindy/Cindy\n')).toBe(true);
+    expect(isDebianManagedInstallation('/usr/lib/openmo/OpenMo', () => 'openmo: /usr/lib/openmo/OpenMo\n')).toBe(true);
+    expect(isDebianManagedInstallation('/usr/lib/openmo/OpenMo', () => 'openmo:amd64: /usr/lib/openmo/OpenMo\n')).toBe(true);
     expect(isDebianManagedInstallation('/home/test/Cindy', () => 'cindy: /usr/lib/cindy/Cindy\n')).toBe(false);
     expect(isDebianManagedInstallation('/usr/lib/cindy/Cindy', () => 'unrelated: /usr/lib/cindy/Cindy\n')).toBe(false);
     expect(isDebianManagedInstallation('/usr/lib/cindy/Cindy', () => { throw new Error('no dpkg'); })).toBe(false);
+  });
+
+  it('stages OpenMo executable identity in linux-build-info when provided', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'openmo-linux-info-'));
+    try {
+      fs.mkdirSync(path.join(tmp, 'resources'), { recursive: true });
+      stageLinuxBuildInfo(tmp, 'linux', 'x64', '0.2.2', 'global', 'OpenMo');
+      expect(fs.readFileSync(path.join(tmp, 'resources', 'linux-build-info'), 'utf8'))
+        .toBe('cindy-linux-v1\n0.2.2\nx64\nglobal\nOpenMo\n');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 
   it('distinguishes a failed ownership query from confirmed non-ownership', () => {

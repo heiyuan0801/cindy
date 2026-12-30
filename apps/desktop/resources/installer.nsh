@@ -213,6 +213,12 @@
       !insertmacro cindyRemoveDesktopStandby "CindyDev" "cindy-remote-daemon"
     !else if "${APP_ID}" == "com.xd.cindy"
       !insertmacro cindyRemoveDesktopStandby "CindyGlobal" "cindy-remote-daemon"
+    !else if "${APP_ID}" == "dev.openmo.desktop.cn"
+      !insertmacro cindyRemoveDesktopStandby "OpenMoCN" "cindy-remote-daemon"
+    !else if "${APP_ID}" == "dev.openmo.desktop.dev"
+      !insertmacro cindyRemoveDesktopStandby "OpenMoDev" "cindy-remote-daemon"
+    !else if "${APP_ID}" == "dev.openmo.desktop"
+      !insertmacro cindyRemoveDesktopStandby "OpenMo" "cindy-remote-daemon"
     !endif
   ${EndIf}
   !insertmacro cindyRemoveLoginItemOnUninstall

@@ -137,7 +137,7 @@ fn is_other_updater(name: &str, exe: Option<&Path>, current_exe: Option<&Path>) 
     }
     let name = name.to_ascii_lowercase();
     let name = name.strip_suffix(".exe").unwrap_or(&name);
-    ["cindy-updater", "xdt-updater"].iter().any(|prefix| {
+    ["cindy-updater", "openmo-updater", "xdt-updater"].iter().any(|prefix| {
         name == *prefix
             || name.strip_prefix(prefix).is_some_and(|suffix| {
                 suffix.strip_prefix('-').is_some_and(|timestamp| {

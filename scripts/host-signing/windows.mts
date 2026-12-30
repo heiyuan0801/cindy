@@ -27,8 +27,8 @@ function role(entry: Entry, electron: string) {
     if (file === 'bin/node.exe') return 'node';
     if (file === electron) return 'credential-runtime';
   } else {
-    if (file === 'Cindy.exe') return 'desktop';
-    if (file === 'Uninstall Cindy.exe') return 'uninstaller';
+    if (file === 'Cindy.exe' || file === 'OpenMo.exe') return 'desktop';
+    if (file === 'Uninstall Cindy.exe' || file === 'Uninstall OpenMo.exe') return 'uninstaller';
     if (file === 'resources/cindy-updater.exe') return 'updater';
   }
   return 'helper';

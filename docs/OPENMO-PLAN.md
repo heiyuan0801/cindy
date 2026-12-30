@@ -40,8 +40,8 @@
 
 ## 4 · Windows、Linux 与其他客户端
 
-- Windows 要配套修改[安装卸载脚本](../apps/desktop/resources/installer.nsh)、签名工具、远程服务身份和[更新器](../apps/desktop/cindy-updater/)。验证 Authenticode、路径、进程、快捷方式和失败恢复，确保可与原版并存。
-- Linux 要先改[安装脚本](../apps/desktop/resources/linux/)、包名、协议和启动路径，分别验证系统安装和用户目录安装。完成独立验签和升级测试后再启用应用内安装。
+- 已适配 Windows [安装卸载脚本](../apps/desktop/resources/installer.nsh)与目录提示、[远程桌面服务身份](../apps/desktop/native/remote-desktop/windows-host/src/security.rs)、[签名审计](../scripts/host-signing/windows.mts)以及 [OpenMo 更新器文案与标识](../apps/desktop/cindy-updater/)，并在 [GitHub Actions 发布流程](../.github/workflows/openmo-release.yml)接入 `win32-x64` 自动构建与冒烟测试。仍需在真实 Windows 机器验证首装、升级、卸载与（配置证书后的）Authenticode 签名。
+- 已适配 Linux [`.deb` 构建信息](../apps/desktop/forge-linux.ts)、[安装识别](../apps/desktop/src/main/linuxInstallation.ts)、[用户目录安装与桌面注册脚本](../apps/desktop/resources/linux/)以及 [GitHub Actions 发布流程](../.github/workflows/openmo-release.yml)中的 `linux-x64` `.deb` 构建与 Xvfb 冒烟测试。应用内自动安装待完成独立升级实测后再开启，当前发现新版时引导前往 GitHub Releases 下载。
 - 手机端、HarmonyOS、托管 Host 与跨设备云服务单独立项。先明确账号和协议边界，以兼容旧客户端和服务为验收条件。
 
 ## 保留的上游标识

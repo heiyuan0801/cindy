@@ -13,7 +13,7 @@ if [[ $mode == --uninstall ]]; then
   for tool in realpath flock rm rmdir dirname mktemp mv grep; do
     command -v "$tool" >/dev/null || fail "Missing dependency: $tool (see docs/linux.md)."
   done
-  prefix=${2:-"$HOME/.local/opt/cindy"}
+  prefix=${2:-"$HOME/.local/opt/openmo"}
   [[ $prefix == /* && $prefix != *$'\n'* && $prefix != *$'\r'* ]] || fail 'PREFIX must be an absolute path without line breaks.'
   [[ ! -L $prefix ]] || fail 'PREFIX must be a managed directory, not a symlink.'
   prefix=$(realpath -m -- "$prefix")
@@ -59,7 +59,7 @@ done
 case "$mode" in
   --install)
     [[ $# -ge 3 && $# -le 4 ]] || fail 'Usage: install-user.sh --install PACKAGE.deb SHA256 [PREFIX]'
-    archive=$2 digest=${3,,} prefix=${4:-"$HOME/.local/opt/cindy"}
+    archive=$2 digest=${3,,} prefix=${4:-"$HOME/.local/opt/openmo"}
     size=$(stat -c %s -- "$archive")
     expected_version='' expected_region=''
     ;;
@@ -111,7 +111,7 @@ write_launcher() {
   # write cannot leave a truncated executable behind. Replacing it is safe:
   # the managed prefix owns this stable entry point.
   local quoted=${prefix//\'/\'\\\'\'}
-  printf '#!/bin/sh\nexec '\''%s/current/Cindy'\'' "$@"\n' "$quoted" > "$stage/launch"
+  printf '#!/bin/sh\nexec '\''%s/current/%s'\'' "$@"\n' "$quoted" "$executable" > "$stage/launch"
   chmod 755 "$stage/launch"
   mv -Tf -- "$stage/launch" "$prefix/launch"
 }
@@ -136,9 +136,19 @@ bsdtar -xOf "$stage/package.deb" "$data_member" > "$stage/data.tar"
 mkdir "$stage/payload"
 # libarchive's secure defaults reject traversal and symlink escapes. Never use
 # -P / --absolute-paths or preserve archive ownership / setuid permissions.
-bsdtar -xf "$stage/data.tar" -C "$stage/payload" --no-same-owner --no-same-permissions ./usr/lib/cindy
-payload="$stage/payload/usr/lib/cindy"
-[[ -d $payload && ! -L $payload ]] || fail 'Missing Cindy payload.'
+payload_entry=''
+while IFS= read -r entry; do
+  case "$entry" in
+    ./usr/lib/openmo|./usr/lib/openmo/*) payload_entry='./usr/lib/openmo'; break ;;
+    usr/lib/openmo|usr/lib/openmo/*) payload_entry='usr/lib/openmo'; break ;;
+    ./usr/lib/cindy|./usr/lib/cindy/*) payload_entry='./usr/lib/cindy'; break ;;
+    usr/lib/cindy|usr/lib/cindy/*) payload_entry='usr/lib/cindy'; break ;;
+  esac
+done < <(bsdtar -tf "$stage/data.tar")
+[[ -n $payload_entry ]] || fail 'Missing application payload.'
+bsdtar -xf "$stage/data.tar" -C "$stage/payload" --no-same-owner --no-same-permissions "$payload_entry"
+payload="$stage/payload/${payload_entry#./}"
+[[ -d $payload && ! -L $payload ]] || fail 'Missing application payload.'
 info="$payload/resources/linux-build-info"
 [[ -f $info && ! -L $info ]] || fail 'This package predates user-install support; use a newer release.'
 mapfile -t fields < "$info"
@@ -146,7 +156,7 @@ mapfile -t fields < "$info"
 version=${fields[1]} arch=${fields[2]} region=${fields[3]} executable=${fields[4]}
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][A-Za-z0-9.-]+)?$ ]] || fail 'Invalid build version.'
 [[ $region == global || $region == cn ]] || fail 'Only release builds can be installed.'
-[[ $executable == Cindy ]] || fail 'Unexpected executable identity.'
+[[ $executable == OpenMo || $executable == Cindy ]] || fail 'Unexpected executable identity.'
 case "$(uname -m):$arch" in x86_64:x64|aarch64:arm64) ;; *) fail 'Package architecture does not match this machine.' ;; esac
 [[ -z $expected_version || $version == "$expected_version" ]] || fail 'Downloaded version does not match the update manifest.'
 [[ -z $expected_region || $region == "$expected_region" ]] || fail 'Downloaded build belongs to a different region.'
@@ -257,6 +267,6 @@ fi
 activation_in_progress=0
 if [[ $mode == --install ]]; then
   write_launcher
-  printf 'Installed Cindy %s. Start with: %s/launch\n' "$version" "$prefix"
+  printf 'Installed %s %s. Start with: %s/launch\n' "$executable" "$version" "$prefix"
   printf 'To add a menu entry and login links, run: bash %q %q\n' "$prefix/current/resources/linux/register-desktop.sh" "$prefix"
 fi

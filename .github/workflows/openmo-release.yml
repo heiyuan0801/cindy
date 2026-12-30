@@ -1,0 +1,521 @@
+name: OpenMo Desktop Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version in X.Y.Z format (e.g. 0.2.3)
+        required: true
+        type: string
+      draft:
+        description: Create or update as Draft GitHub Release
+        required: false
+        default: true
+        type: boolean
+      targets:
+        description: Target platforms to build
+        required: false
+        default: all
+        type: choice
+        options:
+          - all
+          - macos
+          - windows
+          - linux
+
+permissions:
+  contents: read
+
+concurrency:
+  group: openmo-release-${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Validate release parameters
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      draft: ${{ steps.resolve.outputs.draft }}
+      run_macos: ${{ steps.resolve.outputs.run_macos }}
+      run_windows: ${{ steps.resolve.outputs.run_windows }}
+      run_linux: ${{ steps.resolve.outputs.run_linux }}
+    steps:
+      - name: Resolve version and targets
+        id: resolve
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_DRAFT: ${{ inputs.draft }}
+          INPUT_TARGETS: ${{ inputs.targets }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            version="$INPUT_VERSION"
+            draft="${INPUT_DRAFT:-true}"
+            targets="${INPUT_TARGETS:-all}"
+          else
+            version="${REF_NAME#v}"
+            draft="true"
+            targets="all"
+          fi
+          if [[ ! "$version" =~ ^(0|[1-9][0-9]{0,7})\.(0|[1-9][0-9]{0,7})\.(0|[1-9][0-9]{0,7})$ || "$version" == "0.0.0" ]]; then
+            echo "Invalid OpenMo version: $version (expected stable X.Y.Z)" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "draft=$draft" >> "$GITHUB_OUTPUT"
+          echo "run_macos=$([[ "$targets" == "all" || "$targets" == "macos" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "run_windows=$([[ "$targets" == "all" || "$targets" == "windows" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "run_linux=$([[ "$targets" == "all" || "$targets" == "linux" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  build-macos:
+    name: Build macOS (${{ matrix.arch }})
+    needs: plan
+    if: needs.plan.outputs.run_macos == 'true'
+    runs-on: macos-15
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x64]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          fetch-depth: 1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Package OpenMo for macOS
+        env:
+          CINDY_AUTH_REGION: global
+          APP_VERSION: ${{ needs.plan.outputs.version }}
+          NODE_ENV: production
+          NODE_OPTIONS: --max-old-space-size=10240
+          CINDY_VITE_CONCURRENCY: '1'
+        run: |
+          set -euo pipefail
+          pnpm --filter desktop build:remote-bundles
+          pnpm --filter desktop exec node scripts/forge-cli.mjs package --arch=${{ matrix.arch }}
+
+      - name: Check signing secrets availability
+        id: mac_sign
+        shell: bash
+        env:
+          CERT_B64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          CERT_PASS: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASS: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$CERT_B64" && -n "$CERT_PASS" && -n "$APPLE_ID" && -n "$APPLE_APP_PASS" && -n "$APPLE_TEAM_ID" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Import Apple Developer ID certificate
+        if: steps.mac_sign.outputs.enabled == 'true'
+        shell: bash
+        env:
+          CERT_B64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          CERT_PASS: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN_PATH="$RUNNER_TEMP/openmo-signing.keychain-db"
+          KEYCHAIN_PASS="$(openssl rand -hex 24)"
+          CERT_PATH="$RUNNER_TEMP/openmo-cert.p12"
+          echo "OPENMO_KEYCHAIN_PATH=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
+          printf '%s' "$CERT_B64" | base64 --decode > "$CERT_PATH"
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$CERT_PASS" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          existing=()
+          while IFS= read -r line; do
+            clean=$(printf '%s' "$line" | sed -E 's/^[[:space:]]*"([^"]+)"[[:space:]]*$/\1/')
+            [[ -n "$clean" ]] && existing+=("$clean")
+          done < <(security list-keychains -d user)
+          security list-keychains -d user -s "$KEYCHAIN_PATH" "${existing[@]}"
+          rm -f "$CERT_PATH"
+
+      - name: Sign, notarize, and package signed macOS release
+        if: steps.mac_sign.outputs.enabled == 'true'
+        shell: bash
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_SIGN_IDENTITY: ${{ secrets.APPLE_SIGN_IDENTITY }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          node apps/desktop/scripts/ci/openmo-sign-mac.mjs "${{ needs.plan.outputs.version }}" "${{ matrix.arch }}" "$PWD/release-assets"
+          echo "macos-${{ matrix.arch }}: Developer ID signed + Apple notarized" > "release-assets/.status-macos-${{ matrix.arch }}.txt"
+
+      - name: Ad-hoc sign and package unsigned macOS build
+        if: steps.mac_sign.outputs.enabled != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          node apps/desktop/scripts/sign-openmo-local.mjs "${{ matrix.arch }}"
+          BUNDLE="apps/desktop/out/OpenMo-darwin-${{ matrix.arch }}/OpenMo.app"
+          ZIP_OUT="$PWD/release-assets/OpenMo-${{ needs.plan.outputs.version }}-darwin-${{ matrix.arch }}-unsigned.zip"
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$BUNDLE" "$ZIP_OUT"
+          /usr/bin/unzip -tq "$ZIP_OUT"
+          echo "macos-${{ matrix.arch }}: Ad-hoc unsigned (configure Apple secrets for notarized release)" > "release-assets/.status-macos-${{ matrix.arch }}.txt"
+
+      - name: Run packaged smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ matrix.arch }}" == "arm64" ]] || [[ -x /Library/Apple/usr/share/rosetta/rosetta ]]; then
+            node apps/desktop/scripts/smoke-packaged.mjs --platform=darwin --arch=${{ matrix.arch }}
+          else
+            echo "Skipping x64 startup smoke test on Apple Silicon runner without Rosetta"
+          fi
+
+      - name: Clean up temporary macOS keychain
+        if: always() && env.OPENMO_KEYCHAIN_PATH != ''
+        shell: bash
+        run: |
+          security delete-keychain "$OPENMO_KEYCHAIN_PATH" || true
+          rm -f "$RUNNER_TEMP/openmo-cert.p12"
+
+      - name: Upload macOS release artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: openmo-release-macos-${{ matrix.arch }}
+          path: release-assets/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  build-windows:
+    name: Build Windows (x64)
+    needs: plan
+    if: needs.plan.outputs.run_windows == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          fetch-depth: 1
+
+      - name: Keep Windows temp files on workspace drive
+        shell: pwsh
+        run: |
+          $temp = Join-Path (Split-Path -Qualifier $env:GITHUB_WORKSPACE) 'openmo-tmp'
+          New-Item -ItemType Directory -Force -Path $temp | Out-Null
+          "TEMP=$temp" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "TMP=$temp" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Verify Rust toolchain for OpenMo updater
+        shell: pwsh
+        run: |
+          rustc --version
+          cargo --version
+          rustup target add x86_64-pc-windows-msvc
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Configure optional Windows Authenticode signing
+        id: win_sign
+        shell: pwsh
+        env:
+          PFX_B64: ${{ secrets.WINDOWS_CERTIFICATE_PFX_BASE64 }}
+          PFX_PASS: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          CUSTOM_SIGN_CMD: ${{ secrets.CINDY_WIN_SIGN_CMD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not [string]::IsNullOrWhiteSpace($env:CUSTOM_SIGN_CMD)) {
+            "CINDY_WIN_SIGN_CMD=$($env:CUSTOM_SIGN_CMD)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            "enabled=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            exit 0
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:PFX_B64) -and -not [string]::IsNullOrWhiteSpace($env:PFX_PASS)) {
+            $signtool = Get-ChildItem -Path 'C:\Program Files (x86)\Windows Kits\10\bin' -Filter 'signtool.exe' -Recurse -ErrorAction SilentlyContinue |
+              Where-Object { $_.FullName -match '\\x64\\signtool\.exe$' } |
+              Sort-Object FullName -Descending |
+              Select-Object -First 1
+            if (-not $signtool) {
+              throw 'signtool.exe not found in Windows Kits'
+            }
+            $pfxPath = Join-Path $env:RUNNER_TEMP 'openmo-win-cert.pfx'
+            [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:PFX_B64))
+            $helper = Join-Path $env:RUNNER_TEMP 'openmo-sign.ps1'
+            $helperLines = @(
+              'param([Parameter(Mandatory=$true)][string]$Target)',
+              '$ErrorActionPreference = ''Stop''',
+              "& '$($signtool.FullName)' sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f '$pfxPath' /p `$env:WINDOWS_CERTIFICATE_PASSWORD `$Target",
+              'if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }'
+            )
+            Set-Content -Path $helper -Value ($helperLines -join [Environment]::NewLine) -Encoding utf8
+            "OPENMO_WIN_PFX_PATH=$pfxPath" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            "CINDY_WIN_SIGN_CMD=pwsh -NoProfile -ExecutionPolicy Bypass -File `"$helper`" {file}" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            "enabled=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          } else {
+            "enabled=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          }
+
+      - name: Build OpenMo Windows installer
+        shell: pwsh
+        env:
+          CINDY_AUTH_REGION: global
+          APP_VERSION: ${{ needs.plan.outputs.version }}
+          NODE_ENV: production
+          NODE_OPTIONS: --max-old-space-size=10240
+          CINDY_VITE_CONCURRENCY: '1'
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          pnpm --filter desktop build:remote-bundles
+          pnpm --filter desktop exec node scripts/forge-cli.mjs make --arch=x64
+
+      - name: Run packaged smoke test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node apps/desktop/scripts/smoke-packaged.mjs --platform=win32 --arch=x64
+
+      - name: Stage Windows release artifacts
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          SIGNED: ${{ steps.win_sign.outputs.enabled }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outDir = Join-Path $PWD 'release-assets'
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          $setup = Get-ChildItem -Path 'apps/desktop/out/make' -Filter '*.exe' -Recurse | Select-Object -First 1
+          if (-not $setup) {
+            throw 'Windows NSIS installer (.exe) not found under apps/desktop/out/make'
+          }
+          $destSetup = Join-Path $outDir "OpenMo-$($env:VERSION)-win32-x64-Setup.exe"
+          Copy-Item -Path $setup.FullName -Destination $destSetup -Force
+          $destUpdate = Join-Path $outDir "OpenMo-$($env:VERSION)-win32-x64-update.zip"
+          Compress-Archive -Path 'apps/desktop/out/OpenMo-win32-x64/*' -DestinationPath $destUpdate -Force
+          $statusLine = if ($env:SIGNED -eq 'true') {
+            'windows-x64: Authenticode signed'
+          } else {
+            'windows-x64: Unsigned (configure Windows certificate secrets for Authenticode signing)'
+          }
+          Set-Content -Path (Join-Path $outDir '.status-windows-x64.txt') -Value $statusLine -Encoding utf8
+
+      - name: Clean up temporary Windows signing files
+        if: always() && env.OPENMO_WIN_PFX_PATH != ''
+        shell: pwsh
+        run: |
+          Remove-Item -Force -ErrorAction SilentlyContinue $env:OPENMO_WIN_PFX_PATH
+          Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $env:RUNNER_TEMP 'openmo-sign.ps1')
+
+      - name: Upload Windows release artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: openmo-release-windows-x64
+          path: release-assets/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  build-linux:
+    name: Build Linux (x64 .deb)
+    needs: plan
+    if: needs.plan.outputs.run_linux == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Install Linux packaging and native build dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            pkg-config \
+            fakeroot \
+            dpkg \
+            desktop-file-utils \
+            libwayland-dev \
+            libwayland-bin \
+            libxkbcommon-dev \
+            libjson-c-dev \
+            libx11-dev \
+            libxtst-dev \
+            xvfb \
+            xauth \
+            dbus-daemon \
+            dbus-bin \
+            x11-xkb-utils \
+            python3
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          fetch-depth: 1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build OpenMo Linux .deb package
+        env:
+          CINDY_AUTH_REGION: global
+          APP_VERSION: ${{ needs.plan.outputs.version }}
+          NODE_ENV: production
+          NODE_OPTIONS: --max-old-space-size=10240
+          CINDY_VITE_CONCURRENCY: '1'
+        run: |
+          set -euo pipefail
+          pnpm --filter desktop build:remote-bundles
+          pnpm --filter desktop exec node scripts/forge-cli.mjs make --arch=x64
+
+      - name: Run packaged smoke test under Xvfb
+        run: |
+          set -euo pipefail
+          xvfb-run -a dbus-run-session -- node apps/desktop/scripts/smoke-packaged.mjs --platform=linux --arch=x64
+
+      - name: Stage Linux release artifacts
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          DEB_SRC="$(find apps/desktop/out/make -type f -name '*.deb' | head -n 1)"
+          if [[ -z "$DEB_SRC" ]]; then
+            echo "Linux .deb package not found under apps/desktop/out/make" >&2
+            exit 1
+          fi
+          DEB_DEST="$PWD/release-assets/OpenMo-${VERSION}-linux-amd64.deb"
+          cp "$DEB_SRC" "$DEB_DEST"
+          dpkg-deb --info "$DEB_DEST"
+          echo "linux-x64: Debian package (.deb)" > "release-assets/.status-linux-x64.txt"
+
+      - name: Upload Linux release artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: openmo-release-linux-x64
+          path: release-assets/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  release:
+    name: Create GitHub Release
+    needs: [plan, build-macos, build-windows, build-linux]
+    if: always() && needs.plan.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Download built artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: openmo-release-*
+          path: dist
+          merge-multiple: true
+
+      - name: Generate checksums and release notes
+        shell: bash
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          cd dist
+          shopt -s nullglob
+          assets=(OpenMo-*)
+          if (( ${#assets[@]} == 0 )); then
+            echo "No release assets found to publish" >&2
+            exit 1
+          fi
+          sha256sum "${assets[@]}" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          {
+            echo "## OpenMo ${VERSION}"
+            echo ""
+            echo "### Build & Signing Status"
+            for status_file in .status-*.txt; do
+              echo "- $(cat "$status_file")"
+            done
+            echo ""
+            echo "### SHA-256 Checksums"
+            echo '```text'
+            cat SHA256SUMS.txt
+            echo '```'
+          } > ../release-notes.md
+          rm -f .status-*.txt
+
+      - name: Create or update GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          DRAFT: ${{ needs.plan.outputs.draft }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(dist/OpenMo-* dist/SHA256SUMS.txt)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --clobber
+            gh release edit "$TAG" --title "OpenMo ${VERSION}" --notes-file release-notes.md
+          else
+            extra_flags=()
+            if [[ "$DRAFT" == "true" ]]; then
+              extra_flags+=(--draft)
+            fi
+            gh release create "$TAG" "${files[@]}" \
+              --target "$TARGET_SHA" \
+              --title "OpenMo ${VERSION}" \
+              --notes-file release-notes.md \
+              "${extra_flags[@]}"
+          fi

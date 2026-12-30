@@ -73,7 +73,20 @@ OpenMo 0.2.2 的正式构建和有版本号测试包都在包内保存 Apple 芯
 | 有版本号的本地签名包、Windows 和 Linux | 检查正式版，发现新版时引导用户打开本仓库的发布页。 |
 | 开发者签名的正式 macOS 全局版 | 在可写的应用程序目录内使用 `OpenMo.app` 时，自动下载匹配架构的正式版，并按设置提示重启或空闲安装。 |
 
-### 准备正式更新包
+### GitHub Actions 跨平台构建发布
+
+仓库已提供 [OpenMo Desktop Release](.github/workflows/openmo-release.yml)，自动在 GitHub Actions 上构建 **macOS（arm64 + x64）**、**Windows（x64）** 与 **Linux（x64 `.deb`）** 并生成 `SHA256SUMS.txt`。
+
+- **触发方式**：在 Actions 页手动运行 **OpenMo Desktop Release**（填写版本号 `X.Y.Z`，默认建 Draft 草稿，可选构建全部或单平台），或向仓库推送 `vX.Y.Z` 标签（同样默认先建 Draft 草稿，人工复核后再点 Publish）。
+- **macOS 正式签名与公证 Secrets（可选）**：在仓库 Settings → Secrets and variables → Actions 配置以下 5 项后，macOS 构建自动完成 Developer ID 签名、Apple 公证、票据装订，产出 `OpenMo-X.Y.Z-darwin-{arm64,x64}.zip`（供应用内自动更新）与 `.dmg`；未配置时自动降级为本地 ad-hoc 签名并产出 `-unsigned.zip`，不阻断发版测试且不会误触发正式自动更新。
+  - `APPLE_CERTIFICATE_P12_BASE64`（Developer ID Application `.p12` 证书的 Base64）
+  - `APPLE_CERTIFICATE_PASSWORD`（`.p12` 导出密码）
+  - `APPLE_ID`（Apple 开发者邮箱）
+  - `APPLE_APP_SPECIFIC_PASSWORD`（Apple App 专用密码）
+  - `APPLE_TEAM_ID`（10 位开发团队 ID）
+- **Windows 代码签名 Secrets（可选）**：配置 `WINDOWS_CERTIFICATE_PFX_BASE64` + `WINDOWS_CERTIFICATE_PASSWORD`（或自定义 `CINDY_WIN_SIGN_CMD`）后自动执行 SHA-256 Authenticode 签名与时间戳；未配置时产出未签名 `OpenMo-X.Y.Z-win32-x64-Setup.exe` 与 `OpenMo-X.Y.Z-win32-x64-update.zip`。
+
+### 本地准备 macOS 正式更新包
 
 先运行 `node apps/desktop/scripts/openmo-signing.mjs` 检查本机是否存在有效的 Developer ID Application 身份和公证工具。此检查不会输出证书持有人信息，也不会签名或发送文件。正式归档会检查主应用、远程输入助手、凭据助手、实时活动和小组件的签名团队与强化运行时。远程助手只接受同团队签名的 `dev.openmo.desktop` 主程序，并核验父进程、可执行路径及应用封装的资源。
 

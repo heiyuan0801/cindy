@@ -101,13 +101,20 @@ export class CindyMakerDeb extends MakerDeb {
 }
 
 export function stageLinuxBuildInfo(
-  buildPath: string, platform: string, arch: string, version: string, region: string,
+  buildPath: string,
+  platform: string,
+  arch: string,
+  version: string,
+  region: string,
+  executableName?: string,
 ): void {
   if (platform !== 'linux') return;
+  const executable = executableName || (region === 'dev' ? 'CindyDev' : 'Cindy');
   if (!['x64', 'arm64'].includes(arch) || !['global', 'cn', 'dev'].includes(region)
-    || !/^[0-9]+\.[0-9]+\.[0-9]+([+-][A-Za-z0-9.-]+)?$/.test(version)) {
+    || !/^[0-9]+\.[0-9]+\.[0-9]+([+-][A-Za-z0-9.-]+)?$/.test(version)
+    || !/^[A-Za-z0-9._-]+$/.test(executable)) {
     throw new Error('Invalid Linux build identity');
   }
   fs.writeFileSync(path.join(buildPath, 'resources', 'linux-build-info'),
-    `cindy-linux-v1\n${version}\n${arch}\n${region}\n${region === 'dev' ? 'CindyDev' : 'Cindy'}\n`);
+    `cindy-linux-v1\n${version}\n${arch}\n${region}\n${executable}\n`);
 }

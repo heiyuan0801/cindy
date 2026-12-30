@@ -1849,7 +1849,7 @@ const makers: ForgeConfig['makers'] = [
         categories: ['Development'],
         icon: path.join(__dirname, 'assets', 'openmo', 'icon.png'),
         mimeType: linuxDesktopMimeTypes(allDeepLinkSchemes(BRAND_IDENTITY)),
-        maintainer: 'Lizi <feedback@cindy.app>',
+        maintainer: 'OpenMo <support@openmo.dev>',
         name: CINDY_EXE.toLowerCase(),
         bin: CINDY_EXE,
         productName: CINDY_EXE,
@@ -2145,6 +2145,7 @@ const config: ForgeConfig = {
             opts.arch,
             DESKTOP_TARGET_VERSION.version,
             CINDY_REGION,
+            CINDY_EXE,
           );
           const noticeName = stagePackagedThirdPartyNotices(buildPath, opts.platform);
           console.log(`[forge:postPackage] staged ${noticeName} + restricted component disclosure`);

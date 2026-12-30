@@ -187,10 +187,21 @@ if [[ $exec_path == *["$reserved"]* ]]; then
 fi
 icon=$prefix/current/resources/icon.png
 icon=${icon//\\/\\\\}
-printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Cindy (User)' \
+if [[ -x $prefix/current/OpenMo && ! -L $prefix/current/OpenMo ]]; then
+  display_name='OpenMo (User)'
+  mime_line='MimeType=x-scheme-handler/openmo;application/x-xd-cindy;application/x-xd-cshare;'
+  mime_types=(x-scheme-handler/openmo application/x-xd-cindy application/x-xd-cshare)
+  cli_hint='openmo'
+else
+  display_name='Cindy (User)'
+  mime_line='MimeType=x-scheme-handler/cindy;x-scheme-handler/xdt-maker;application/x-xd-cindy;application/x-xd-cshare;'
+  mime_types=(x-scheme-handler/cindy x-scheme-handler/xdt-maker application/x-xd-cindy application/x-xd-cshare)
+  cli_hint='cindy'
+fi
+printf '%s\n' '[Desktop Entry]' 'Type=Application' "Name=$display_name" \
   "Exec=$exec_path %U" "Icon=$icon" 'Terminal=false' \
   'Categories=Development;' "StartupWMClass=$app_id" \
-  'MimeType=x-scheme-handler/cindy;x-scheme-handler/xdt-maker;application/x-xd-cindy;application/x-xd-cshare;' > "$temp"
+  "$mime_line" > "$temp"
 desktop-file-validate "$temp"
 mv -T -- "$temp" "$dest"
 
@@ -201,6 +212,6 @@ mv -T -- "$mime_temp" "$mime_dest"
 
 update-mime-database "$mime_dir"
 update-desktop-database "$apps_dir"
-xdg-mime default "$desktop_id" x-scheme-handler/cindy x-scheme-handler/xdt-maker application/x-xd-cindy application/x-xd-cshare
+xdg-mime default "$desktop_id" "${mime_types[@]}"
 printf 'Menu entry, login links and file associations registered: %s (%s)\n' "$dest" "$mime_dest"
-printf 'CLI: use %s/launch (add a cindy symlink to your PATH if desired).\n' "$prefix"
+printf 'CLI: use %s/launch (add a %s symlink to your PATH if desired).\n' "$prefix" "$cli_hint"
