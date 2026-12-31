@@ -2030,6 +2030,17 @@ describe('utility one-shot candidates', () => {
 
   describe('auxiliary health outcome', () => {
     const outcomes: string[] = [];
+    it('leaves health unchanged when no automatic routes are configured', async () => {
+      chainState.refs = [];
+      const maker = makerMock(true);
+      await expect(requestUtilityText(maker, 'Local title', { source: 'title' })).resolves.toEqual({
+        ok: false, reason: 'no_candidate', attempts: [],
+      });
+      expect(outcomes).toEqual([]);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(maker.oneShot).not.toHaveBeenCalled();
+    });
+
     beforeEach(() => {
       outcomes.length = 0;
       setAuxiliaryChainOutcomeListener((outcome) => { outcomes.push(outcome); });

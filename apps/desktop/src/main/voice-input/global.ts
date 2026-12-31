@@ -315,6 +315,7 @@ type VoiceInputSettingsUpdateResult =
   | { ok: false; error: string; errorCode?: VoiceInputGlobalErrorCode };
 
 type VoiceInputGlobalErrorCode =
+  | 'conflict'
   | 'empty'
   | 'unavailable'
   | 'unconfirmed'
@@ -651,7 +652,7 @@ const MAC_NATIVE_LISTENER_FAILURE_MESSAGE = 'Could not start the voice input sho
 
 type MacNativeListenerStartResult =
   | { ok: true }
-  | { ok: false; error: string; superseded?: true };
+  | { ok: false; error: string; superseded?: true; errorCode?: 'conflict' };
 
 const MAX_SUPERSEDED_START_HANDOFFS = 5;
 
@@ -804,6 +805,7 @@ function queueShortcutMutation<T>(task: () => Promise<T>): Promise<T> {
 }
 
 const PENDING_SHORTCUT_RECOVERY_MIN_INTERVAL_MS = 5_000;
+let shortcutConflict: { key: string; retryAt: number } | null = null;
 let lastPendingShortcutRecoveryAt = 0;
 let pendingShortcutRecoveryRunning = false;
 
@@ -977,6 +979,15 @@ export function registerGlobalVoiceInputIpc(deps: GlobalVoiceInputIpcDeps): void
   onVoiceInputReadinessChanged(handleOverlayReadinessChange);
 
   app.on('browser-window-focus', () => {
+    if (shortcutConflict && Date.now() >= shortcutConflict.retryAt) {
+      void queueShortcutMutation(async () => {
+        if (!shortcutConflict || Date.now() < shortcutConflict.retryAt || modifierShortcutRecordingSessionIds.size) return;
+        const shortcut = voiceInputDataStore.getSettings().shortcut;
+        if (shortcut && shortcutConflict.key === stableVoiceInputShortcutKey(shortcut)) {
+          await setVoiceInputGlobalShortcut(shortcut);
+        }
+      }).catch(() => log.warn('voice shortcut retry failed'));
+    }
     void recoverPendingNativeShortcutRegistration();
   });
 
@@ -1419,6 +1430,7 @@ export function registerGlobalVoiceInputIpc(deps: GlobalVoiceInputIpcDeps): void
   });
 
   onQuit('voice-input-global-shortcut', () => {
+    shortcutConflict = null;
     if (registeredAccelerator) {
       globalShortcut.unregister(registeredAccelerator);
       registeredAccelerator = null;
@@ -1487,6 +1499,13 @@ async function setVoiceInputGlobalShortcut(
   const previousAccelerator = registeredAccelerator;
   const previousNativeKey = registeredNativeShortcutKey;
   const result = await applyVoiceInputGlobalShortcut(shortcut);
+  if (shortcut && !result.ok && result.errorCode === 'conflict') {
+    const key = stableVoiceInputShortcutKey(shortcut);
+    if (shortcutConflict?.key !== key) log.warn('global voice shortcut already in use');
+    shortcutConflict = { key, retryAt: Date.now() + 15_000 };
+  } else if (result.ok) {
+    shortcutConflict = null;
+  }
   if (result.ok && (previousAccelerator !== registeredAccelerator || previousNativeKey !== registeredNativeShortcutKey)) {
     notifyVoiceShortcutRegistrationChanged();
   }
@@ -1541,9 +1560,9 @@ async function applyVoiceInputGlobalShortcut(
       !globalShortcut.register(reservationAccelerator as string, () => {
       })
     ) {
-      log.warn('global shortcut reservation failed', { accelerator: reservationAccelerator });
       return {
         ok: false,
+        errorCode: 'conflict',
         error: `Global shortcut is already in use: ${reservationAccelerator}`,
       };
     }
@@ -1632,9 +1651,9 @@ async function applyVoiceInputGlobalShortcut(
       !globalShortcut.register(reservationAccelerator, () => {
       })
     ) {
-      log.warn('Windows global shortcut reservation failed', { accelerator: reservationAccelerator });
       return {
         ok: false,
+        errorCode: 'conflict',
         error: `Global shortcut is already in use: ${reservationAccelerator}`,
       };
     }
@@ -1759,9 +1778,9 @@ async function applyVoiceInputGlobalShortcut(
       })
     ) {
       if (hadSamePlainAccelerator) restorePlainShortcut();
-      log.warn('Linux X11 global shortcut reservation failed', { accelerator: reservationAccelerator });
       return {
         ok: false,
+        errorCode: 'conflict',
         error: `Global shortcut is already in use: ${reservationAccelerator}`,
       };
     }
@@ -1863,8 +1882,7 @@ async function applyVoiceInputGlobalShortcut(
       globalShortcut.register(accelerator, () => {
       });
     }
-    log.warn('global shortcut registration failed', { accelerator });
-    return { ok: false, error: `Global shortcut is already in use: ${accelerator}` };
+    return { ok: false, errorCode: 'conflict', error: `Global shortcut is already in use: ${accelerator}` };
   }
 
   if (registeredAccelerator && registeredAccelerator !== accelerator) {

@@ -26,7 +26,7 @@ export interface AuxiliaryTitleRuntimeDeps {
 }
 
 export interface AuxiliaryTitleCorePorts extends AuxiliaryTitleRuntimeDeps {
-  getEffectiveAuxiliaryModelChain: () => { source: string };
+  getEffectiveAuxiliaryModelChain: () => { source: string; refs: readonly string[] };
   getEffectiveAuxiliaryModelChainSnapshot: () => string;
   agentSupportsOneShot: (agentKind: AgentKind) => boolean;
   isAgentOneShotRouteDisabled: (agentKind: AgentKind, model?: string) => Promise<boolean>;
@@ -84,6 +84,9 @@ export function createAuxiliaryTitleOneShotCore(ports: AuxiliaryTitleCorePorts) 
     const models = [...(await deps.readModels())];
     const snapshot = JSON.stringify(models);
     const auxiliaryChain = ports.getEffectiveAuxiliaryModelChain();
+    if (auxiliaryChain.source === 'auto' && auxiliaryChain.refs?.length === 0) {
+      return { ok: false, reason: 'no-automatic-provider' };
+    }
     const auxiliaryChainSnapshot = ports.getEffectiveAuxiliaryModelChainSnapshot();
     const beforeDispatch = async () => {
       if (!isAllowed() || isAppSessionBoundaryPending()) return false;
@@ -164,6 +167,7 @@ export function createAuxiliaryTitleOneShotCore(ports: AuxiliaryTitleCorePorts) 
       runtimeOverrides,
     );
     if (!result.ok) {
+      if (result.reason === 'no-automatic-provider') return { status: 'unsupported-provider' };
       log.warn('auxiliary title model failed', { reason: result.reason });
       return { status: 'failed' };
     }

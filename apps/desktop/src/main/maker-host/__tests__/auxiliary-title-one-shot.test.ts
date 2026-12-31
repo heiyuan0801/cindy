@@ -6,6 +6,7 @@ const h = vi.hoisted(() => ({
   requestText: vi.fn(),
   oneShot: vi.fn(),
   chainSource: 'auto' as 'auto' | 'custom' | 'env',
+  refs: ['codex-gpt-5.4-mini'],
   sessionBoundaryPending: false,
   oneShotRouteDisabled: false,
 }));
@@ -29,8 +30,8 @@ vi.mock('../../appSessionState.js', () => ({
 }));
 
 vi.mock('../../utility-model/resolveAuxiliaryModelChain.js', () => ({
-  getEffectiveAuxiliaryModelChain: () => ({ source: h.chainSource, refs: [] }),
-  getEffectiveAuxiliaryModelChainSnapshot: () => JSON.stringify({ source: h.chainSource, refs: [] }),
+  getEffectiveAuxiliaryModelChain: () => ({ source: h.chainSource, refs: h.refs }),
+  getEffectiveAuxiliaryModelChainSnapshot: () => JSON.stringify({ source: h.chainSource, refs: h.refs }),
 }));
 
 import {
@@ -63,6 +64,7 @@ beforeEach(() => {
   h.models = [];
   h.ownerScope = 'local:owner-a:1';
   h.chainSource = 'auto';
+  h.refs = ['codex-gpt-5.4-mini'];
   h.sessionBoundaryPending = false;
   h.oneShotRouteDisabled = false;
   h.oneShot.mockResolvedValue('会话 Agent 命名');
@@ -81,6 +83,14 @@ beforeEach(() => {
 });
 
 describe('auxiliary task-title routing', () => {
+  it('keeps a local title without a configured automatic provider and never charges the session agent', async () => {
+    h.refs = [];
+    await expect(generateTitleWithAuxiliaryModel(CODEX_REQUEST, {}, runtimeDeps())).resolves.toBeNull();
+    await expect(generateTitleWithAuxiliaryModelResult(CODEX_REQUEST, {}, runtimeDeps())).resolves.toEqual({ status: 'unsupported-provider' });
+    expect(h.requestText).not.toHaveBeenCalled();
+    expect(h.oneShot).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['研究Deepseek Harness对比Cindy', '研究Deepseek Harness对比Cindy'],
     ['😀'.repeat(40), '😀'.repeat(40)],

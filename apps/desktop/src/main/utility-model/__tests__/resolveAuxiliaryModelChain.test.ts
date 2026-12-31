@@ -2,6 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
   models: [] as string[],
+  openMo: false,
+}));
+
+vi.mock('@cindy/maker-shared/brand-identity', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@cindy/maker-shared/brand-identity')>(),
+  get IS_OPENMO_DESKTOP() { return h.openMo; },
 }));
 
 vi.mock('../auxiliary-model-settings-store.js', () => ({
@@ -33,6 +39,7 @@ function restoreEnv(): void {
 
 describe('getEffectiveAuxiliaryModelChain', () => {
   beforeEach(() => {
+    h.openMo = false;
     h.models = [];
     restoreEnv();
   });
@@ -46,6 +53,15 @@ describe('getEffectiveAuxiliaryModelChain', () => {
       source: 'auto',
       refs: [...AUTO_AUXILIARY_MODEL_CHAIN],
     });
+  });
+
+  it('keeps OpenMo automatic work local unless the user configured a route', () => {
+    h.openMo = true;
+    expect(getEffectiveAuxiliaryModelChain()).toEqual({ source: 'auto', refs: [] });
+    vi.stubEnv('XDT_UTILITY_MODEL_PROVIDER', 'kimi-k2.6');
+    expect(getEffectiveAuxiliaryModelChain()).toEqual({ source: 'env', refs: ['litellm-kimi-k2.6'] });
+    h.models = ['codex-gpt-5.4-mini'];
+    expect(getEffectiveAuxiliaryModelChain()).toEqual({ source: 'custom', refs: h.models });
   });
 
   it('uses the user custom list and never falls back to auto or env', () => {

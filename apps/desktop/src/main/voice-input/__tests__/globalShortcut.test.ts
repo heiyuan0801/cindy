@@ -983,6 +983,36 @@ describe('voice input global shortcut registration', () => {
     expect(mocks.registeredShortcuts.size).toBe(0);
   });
 
+  it('retries an occupied Mac chord on later focus without changing the saved shortcut', async () => {
+    setPlatform('darwin');
+    const { registerGlobalVoiceInputIpc } = await import('../global.js');
+    registerGlobalVoiceInputIpc(mocks.ipcDeps);
+    const shortcut: VoiceInputShortcut = {
+      trigger: 'keyboard', code: 'Space', key: ' ',
+      modifiers: { meta: false, ctrl: false, alt: true, shift: false, fn: false },
+    };
+    mocks.setStoredShortcut(shortcut);
+    mocks.modifierSetShortcut.mockResolvedValueOnce({ ok: false, error: 'occupied', errorCode: 'conflict' });
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(100_000);
+    try {
+      const sync = mocks.handlers.get('voice-input:global-shortcut:set');
+      await expect(sync?.({}, shortcut)).resolves.toMatchObject({ ok: false, errorCode: 'conflict' });
+      const focus = mocks.appListeners.get('browser-window-focus')!;
+      focus();
+      await new Promise<void>(resolve => setImmediate(resolve));
+      expect(mocks.modifierSetShortcut).toHaveBeenCalledTimes(1);
+      clock.mockReturnValue(116_000);
+      focus();
+      focus();
+      await new Promise<void>(resolve => setImmediate(resolve));
+      expect(mocks.modifierSetShortcut).toHaveBeenCalledTimes(2);
+      expect(mocks.updateSettings).not.toHaveBeenCalled();
+      expect(mocks.inputMonitoringSnapshot).not.toHaveBeenCalled();
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('retains the previous macOS hotkey when a replacement chord is already registered', async () => {
     setPlatform('darwin');
     const { registerGlobalVoiceInputIpc } = await import('../global.js');

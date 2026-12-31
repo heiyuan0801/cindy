@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import {
   AUTO_AUXILIARY_MODEL_CHAIN,
   auxiliaryRouteRefId,
@@ -112,7 +113,7 @@ function getEffectiveAuxiliaryModelChain(custom: readonly string[] = readAuxilia
   if (envChain) {
     return { source: 'env', refs: envChain };
   }
-  return { source: 'auto', refs: [...AUTO_AUXILIARY_MODEL_CHAIN] };
+  return { source: 'auto', refs: IS_OPENMO_DESKTOP ? [] : [...AUTO_AUXILIARY_MODEL_CHAIN] };
 }
 
 function getEffectiveAuxiliaryModelChainSnapshot(): string {

@@ -285,6 +285,20 @@ describe('MacModifierShortcutListener start race', () => {
     listener.stop();
   });
 
+  it('passes through a native hotkey conflict without relying on the localized message', async () => {
+    const listener = new MacModifierShortcutListener({ registeredHotKey: true, onTrigger: vi.fn() });
+    const starting = listener.setShortcut({
+      code: 'Space', key: ' ',
+      modifiers: { meta: false, ctrl: false, alt: true, shift: false, fn: false },
+    });
+    await flush();
+    mocks.pendingCompilations[0]();
+    await flush();
+    mocks.stdoutDataHandlers[0]('{"type":"error","code":"conflict","message":"occupied"}\n');
+    await expect(starting).resolves.toEqual({ ok: false, errorCode: 'conflict', error: 'occupied' });
+    listener.stop();
+  });
+
   it('registers Option+Space without monitoring and handles repeat, tap and hold releases', async () => {
     const onTrigger = vi.fn();
     const listener = new MacModifierShortcutListener({ registeredHotKey: true, onTrigger });

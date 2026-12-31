@@ -172,11 +172,14 @@ export async function suspendVoiceInputGlobalShortcut(): Promise<{ ok: boolean; 
   return syncVoiceInputGlobalShortcut(null, { suspend: true });
 }
 
+type ShortcutBridge = typeof window.electronAPI.voiceInput.setGlobalShortcut;
+let shortcutSync: { key: string; bridge: ShortcutBridge; pending: Promise<VoiceInputGlobalResult> } | undefined;
+
 export async function syncVoiceInputGlobalShortcut(
   shortcut: VoiceInputShortcut | null,
-  options?: { suspend?: true },
-): Promise<{ ok: boolean; error?: string; errorCode?: VoiceInputGlobalErrorCode }> {
-  let setGlobalShortcut: typeof window.electronAPI.voiceInput.setGlobalShortcut | undefined;
+  options?: { suspend?: true; passive?: true },
+): Promise<VoiceInputGlobalResult> {
+  let setGlobalShortcut: ShortcutBridge | undefined;
   try {
     if (shortcut && window.electronAPI?.platform === 'linux' && window.electronAPI.voiceInput?.supportsGlobalShortcut === false) {
       return { ok: true };
@@ -188,9 +191,28 @@ export async function syncVoiceInputGlobalShortcut(
   if (!setGlobalShortcut) {
     return { ok: false, error: 'Voice input bridge unavailable' };
   }
+  const key = serializeVoiceInputShortcut(shortcut);
+  if (options?.passive && shortcutSync?.bridge === setGlobalShortcut && shortcutSync.key === key) {
+    return shortcutSync.pending;
+  }
+  shortcutSync = undefined;
+  const pending = registerShortcut(setGlobalShortcut, shortcut, options?.suspend);
+  if (!options?.suspend) shortcutSync = { key, bridge: setGlobalShortcut, pending };
+  const result = await pending;
+  if (!result.ok && result.errorCode !== 'conflict' && shortcutSync?.pending === pending) {
+    shortcutSync = undefined;
+  }
+  return result;
+}
+
+async function registerShortcut(
+  setGlobalShortcut: ShortcutBridge,
+  shortcut: VoiceInputShortcut | null,
+  suspend?: true,
+): Promise<VoiceInputGlobalResult> {
   try {
-    const result = await setGlobalShortcut(shortcut, options);
-    if (!result.ok) {
+    const result = await setGlobalShortcut(shortcut, suspend ? { suspend: true } : undefined);
+    if (!result.ok && result.errorCode !== 'conflict') {
       log.warn('global voice input shortcut sync failed:', result.error);
     }
     return result;
@@ -240,7 +262,7 @@ export function useVoiceInputSettings(): {
       .then((next) => {
         setSettings(next);
         if (!areVoiceInputShortcutsEqual(previousShortcut, next.shortcut)) {
-          void syncVoiceInputGlobalShortcut(next.shortcut);
+          void syncVoiceInputGlobalShortcut(next.shortcut, { passive: true });
         }
       })
       .catch((error) => {
@@ -432,6 +454,7 @@ export function useVoiceInputSettings(): {
       }
 
       try {
+        shortcutSync = undefined;
         const result = await window.electronAPI.voiceInput.updateShortcutSetting(shortcut);
         if (!result.ok) log.warn('voice input shortcut setting update failed:', result.error);
         return result;
@@ -448,7 +471,7 @@ export function useVoiceInputSettings(): {
   const shortcutRef = useRef(settings.shortcut);
   shortcutRef.current = settings.shortcut;
   useEffect(() => {
-    void syncVoiceInputGlobalShortcut(shortcutRef.current);
+    void syncVoiceInputGlobalShortcut(shortcutRef.current, { passive: true });
   }, [shortcutKey]);
 
   useEffect(() => subscribeVoiceInputSettings(setSettings), []);

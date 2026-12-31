@@ -22,6 +22,7 @@ on:
         type: choice
         options:
           - all
+          - windows-linux
           - macos
           - windows
           - linux
@@ -39,7 +40,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: openmo-release-${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+  group: openmo-release-${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -64,6 +65,7 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
           INPUT_DRAFT: ${{ inputs.draft }}
           INPUT_TARGETS: ${{ inputs.targets }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
@@ -79,12 +81,21 @@ jobs:
             echo "Invalid OpenMo version: $version (expected stable X.Y.Z)" >&2
             exit 1
           fi
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            status=$(curl --silent --show-error --retry 2 --max-time 30 -o /dev/null -w '%{http_code}' \
+              -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/v$version")
+            case "$status" in
+              200) echo "Release v$version already exists. Skipping tag build."; targets=none ;;
+              404) ;;
+              *) echo "Release check failed (HTTP $status)" >&2; exit 1 ;;
+            esac
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           echo "draft=$draft" >> "$GITHUB_OUTPUT"
           echo "run_macos=$([[ "$targets" == "all" || "$targets" == "macos" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "run_windows=$([[ "$targets" == "all" || "$targets" == "windows" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "run_linux=$([[ "$targets" == "all" || "$targets" == "linux" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "run_windows=$([[ "$targets" == "all" || "$targets" == "windows" || "$targets" == "windows-linux" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "run_linux=$([[ "$targets" == "all" || "$targets" == "linux" || "$targets" == "windows-linux" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
   build-macos:
     name: Build macOS (${{ matrix.arch }})
@@ -483,7 +494,10 @@ jobs:
   release:
     name: Create GitHub Release
     needs: [plan, build-macos, build-windows, build-linux]
-    if: always() && needs.plan.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    if: >-
+      always() && needs.plan.result == 'success' &&
+      (needs.build-macos.result == 'success' || needs.build-windows.result == 'success' || needs.build-linux.result == 'success') &&
+      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -539,7 +553,11 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           files=(dist/OpenMo-* dist/SHA256SUMS.txt)
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if release=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,targetCommitish); then
+            if ! jq -e --arg sha "$TARGET_SHA" '.isDraft and .targetCommitish == $sha' <<< "$release" >/dev/null; then
+              echo "Refusing to replace a published release or a draft for a different commit." >&2
+              exit 1
+            fi
             gh release upload "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "OpenMo ${VERSION}" --notes-file release-notes.md
           else

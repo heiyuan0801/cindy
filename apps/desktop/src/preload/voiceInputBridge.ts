@@ -56,6 +56,7 @@ type VoiceInputGlobalResult =
       ok: false;
       error: string;
       errorCode?:
+        | 'conflict'
         | 'empty'
         | 'unavailable'
         | 'unconfirmed'
@@ -74,7 +75,7 @@ type VoiceInputSettingsUpdateResult =
   | {
       ok: false;
       error: string;
-      errorCode?: 'empty' | 'unavailable' | 'unconfirmed' | 'permission' | 'failed' | 'superseded';
+      errorCode?: 'empty' | 'unavailable' | 'unconfirmed' | 'permission' | 'failed' | 'superseded' | 'conflict';
     };
 type VoiceInputReadinessWire = {
   ok: boolean;

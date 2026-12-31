@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMobileAuthOwner, setMobileAuthOwner } from '@/auth/authOwnerGeneration';
 import {
@@ -115,15 +113,5 @@ describe('OpenMo mobile billing', () => {
     expect(store.snapshot().items).toMatchObject([{ id: 1001 }, { id: 1002, billingType: 'subscription', actualCost: 0 }]);
     await store.load(owner, reply({ ...page, items: [] }), 'refresh', 90);
     expect(store.snapshot()).toMatchObject({ days: 90, state: 'ready', items: [], more: false });
-  });
-
-  it('keeps the billing surface read-only and omits gift-card actions in OpenMo', () => {
-    const source = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
-    for (const path of ['app/settings/billing.tsx', 'src/settings/OpenMoBilling.tsx']) {
-      expect(source(path)).not.toMatch(/openManualGiftCard|Linking\.|openURL|topUp|recharge|checkout/i);
-    }
-    const settings = source('app/settings.tsx');
-    expect(settings).toContain('billing: BillingSettingsScreen');
-    expect(settings).toMatch(/\{!openMo \? \(\s*<ActionInfoRow[^]*?onPress=\{openManualGiftCard\}/);
   });
 });

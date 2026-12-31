@@ -553,8 +553,11 @@ async function requestUtilityText(
     return { ok: false, reason: 'no_candidate', attempts: [] };
   }
 
-  const chain = ports.captureAuxiliaryHealthObserver && !opts?.bypassAuxiliaryModelHealth && !opts?.pinnedProfileId
-    ? getEffectiveAuxiliaryModelChain() : null;
+  const configuredChain = opts?.pinnedProfileId ? null : getEffectiveAuxiliaryModelChain();
+  if (configuredChain?.source === 'auto' && configuredChain.refs.length === 0) {
+    return { ok: false, reason: 'no_candidate', attempts: [] };
+  }
+  const chain = ports.captureAuxiliaryHealthObserver && !opts?.bypassAuxiliaryModelHealth ? configuredChain : null;
   const observe = opts?.bypassAuxiliaryModelHealth ? undefined : ports.captureAuxiliaryHealthObserver?.(chain ?? undefined);
   const chainBefore = chain && stableSnapshot(chain);
   const routeGuards = chain ? new Map(chain.refs.map(ref => [ref, captureAuxiliaryRoutes([ref])])) : undefined;

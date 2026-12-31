@@ -4,6 +4,8 @@ import { constants as fsConstants, promises as fs } from 'node:fs';
 import path from 'node:path';
 
 import { MEMORY_STORAGE_MIGRATION_RECEIPT, parseFilename } from '@cindy/maker-core';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { isTeammateProjectPath } from '@cindy/maker-shared/teammate-project';
 import { createSnapshotDetailed } from '../git-snapshot/gitSnapshotService.js';
 import { normalizeRecentWorkdirPath } from '../localDb/ipc/recentWorkdirsCore.js';
 import { createLogger } from '../logger.js';
@@ -187,6 +189,28 @@ async function isOwnRepository(workspace: string): Promise<boolean> {
   return fs.lstat(path.join(workspace, '.git')).then(() => true, () => false);
 }
 
+async function hasSnapshotIdentity(workspace: string, assertWritable?: () => void): Promise<boolean> {
+  try {
+    for (const identity of ['GIT_AUTHOR_IDENT', 'GIT_COMMITTER_IDENT']) {
+      await gitExec(['var', identity], workspace, {
+        timeoutMs: 10_000, repairSafeDirectory: false, extraEnv: { LC_ALL: 'C' }, assertBeforeSpawn: assertWritable,
+      });
+    }
+    return true;
+  } catch (error) {
+    if (error instanceof GitExecError && error.exitCode === 128 && !error.timedOut && !error.aborted && !error.cleanupUnconfirmed
+      && /identity unknown|unable to auto-detect|empty ident|no (?:name|email) was given/i.test(error.stderr)) return false;
+    throw error;
+  }
+}
+
+async function snapshotAuthor(workspace: string, assertWritable?: () => void) {
+  if (!IS_OPENMO_DESKTOP || !isTeammateProjectPath(path.resolve(workspace))) return;
+  if (await kindAt(workspace) !== 'dir' || await kindAt(path.join(workspace, '.git')) !== 'dir') return;
+  if (!isTeammateProjectPath(await fs.realpath(workspace)) || await hasSnapshotIdentity(workspace, assertWritable)) return;
+  return { name: 'OpenMo', email: 'noreply@openmo.dev' };
+}
+
 async function snapshotTeammateProject(botId: string, workspace: string, label: string, assertWritable?: () => void): Promise<void> {
   if (!await isOwnRepository(workspace)) return;
   if (!await isTeammateProjectIgnoreReady(workspace).catch(() => false)) {
@@ -195,7 +219,9 @@ async function snapshotTeammateProject(botId: string, workspace: string, label: 
   }
   try {
     assertWritable?.();
-    await createSnapshotDetailed(workspace, { label, meta: { sessionId: 'bot-project', kind: 'manual' }, assertCurrent: assertWritable });
+    const author = await snapshotAuthor(workspace, assertWritable);
+    assertWritable?.();
+    await createSnapshotDetailed(workspace, { label, meta: { sessionId: 'bot-project', kind: 'manual' }, author, assertCurrent: assertWritable });
   } catch (error) {
     assertWritable?.();
     log.warn('teammate project snapshot failed', { botId, error: String(error) });
@@ -285,13 +311,8 @@ export async function readWorkspaceRepositoryStatus(workspace: string): Promise<
     const state = await inspectWorkspaceRepository(workspace, false);
     if (state === 'ready' || state === 'unavailable') return state;
     if (state === 'missing') return 'not-ready';
-    for (const identity of ['GIT_AUTHOR_IDENT', 'GIT_COMMITTER_IDENT']) {
-      await gitExec(['var', identity], workspace, { timeoutMs: 10_000, repairSafeDirectory: false, extraEnv: { LC_ALL: 'C' } });
-    }
-    return 'not-ready';
-  } catch (error) {
-    if (error instanceof GitExecError && error.exitCode === 128
-      && /identity unknown|unable to auto-detect|empty ident|no (?:name|email) was given/i.test(error.stderr)) return 'needs-identity';
+    return await hasSnapshotIdentity(workspace) ? 'not-ready' : 'needs-identity';
+  } catch {
     return 'failed';
   }
 }
@@ -330,9 +351,12 @@ async function initializeWorkspaceRepository(workspace: string, assertWritable?:
 }
 
 async function createInitialWorkspaceSnapshot(workspace: string, assertWritable?: () => void): Promise<void> {
+  const author = await snapshotAuthor(workspace, assertWritable);
+  assertWritable?.();
   const snapshot = await createSnapshotDetailed(workspace, {
     label: 'Start teammate project',
     meta: { sessionId: 'bot-project', kind: 'manual' },
+    author,
     allowEmpty: true,
     assertCurrent: assertWritable,
   });

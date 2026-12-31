@@ -108,9 +108,12 @@ enum RegisteredHotKey {
       return noErr
     }, 2, &events, nil, nil)
     let identifier = EventHotKeyID(signature: 0x43494E44, id: 1)
-    guard installed == noErr,
-      RegisterEventHotKey(code, modifiers, identifier, target, UInt32(kEventHotKeyExclusive), &reference) == noErr else {
-      emitJson(["type": "error", "message": "Could not register the voice shortcut. It may be in use."])
+    let status = installed == noErr
+      ? RegisterEventHotKey(code, modifiers, identifier, target, UInt32(kEventHotKeyExclusive), &reference)
+      : installed
+    guard status == noErr else {
+      emitJson(["type": "error", "code": status == eventHotKeyExistsErr ? "conflict" : "failed",
+                "message": "Could not register the voice shortcut. It may be in use."])
       exit(3)
     }
     emitJson(["type": "ready"])

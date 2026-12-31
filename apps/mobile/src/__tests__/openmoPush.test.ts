@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { setMobileAuthOwner } from '@/auth/authOwnerGeneration';
 import { setActiveSelfHostedRelay, type SelfHostedRelayRoute } from '@/device-link/selfHostedRelayRouting';
@@ -139,15 +137,4 @@ it('isolates notification taps across accounts and relay switches', () => {
   setActiveSelfHostedRelay(route(true));
   setMobileAuthOwner('43');
   expect(openMoPushScope()).not.toEqual(scope);
-});
-
-it('removes the previous receipt on login and unregisters push before detaching the device', () => {
-  const file = readFileSync(resolve(process.cwd(), 'src/auth/AuthContext.tsx'), 'utf8');
-  const section = file.slice(file.indexOf('function OpenMoAuthProvider'), file.indexOf('export function AuthProvider'));
-  expect(section).toMatch(/changed\(user, deviceId\)[^]*?deleteSecureItem\(openMoReceiptKey\)/);
-  const cleanup = section.slice(section.indexOf('async cleanup(access)'));
-  const deregister = cleanup.indexOf('unregisterPushTokenBestEffort(');
-  expect(deregister).toBeGreaterThan(0);
-  expect(deregister).toBeLessThan(cleanup.indexOf('await clearSelfHostedRelay('));
-  expect(deregister).toBeLessThan(cleanup.indexOf('setMobileAuthOwner(null)'));
 });

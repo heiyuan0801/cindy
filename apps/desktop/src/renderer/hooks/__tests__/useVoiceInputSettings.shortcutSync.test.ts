@@ -8,7 +8,7 @@ import {
   type VoiceInputDataSnapshot,
   type VoiceInputSettings,
 } from '../../../shared/voiceInputData';
-import { useVoiceInputSettings } from '../useVoiceInputSettings';
+import { suspendVoiceInputGlobalShortcut, syncVoiceInputGlobalShortcut, useVoiceInputSettings } from '../useVoiceInputSettings';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -61,6 +61,39 @@ describe('useVoiceInputSettings global shortcut sync', () => {
 
   afterEach(() => {
     Reflect.deleteProperty(window, 'electronAPI');
+  });
+
+  it('shares startup and concurrent mounts even after a global shortcut conflict', async () => {
+    setGlobalShortcut.mockResolvedValue({ ok: false, error: 'busy', errorCode: 'conflict' });
+    const start = syncVoiceInputGlobalShortcut(shortcut);
+    const first = renderHook(() => useVoiceInputSettings());
+    renderHook(() => useVoiceInputSettings());
+    await start;
+    first.unmount();
+    renderHook(() => useVoiceInputSettings());
+    expect(setGlobalShortcut).toHaveBeenCalledTimes(1);
+    setGlobalShortcut.mockResolvedValue({ ok: true });
+    await suspendVoiceInputGlobalShortcut();
+    expect(setGlobalShortcut).toHaveBeenLastCalledWith(null, { suspend: true });
+    await expect(syncVoiceInputGlobalShortcut(shortcut)).resolves.toEqual({ ok: true });
+    renderHook(() => useVoiceInputSettings());
+    expect(setGlobalShortcut).toHaveBeenCalledTimes(3);
+  });
+
+  it('retries transient errors, permits explicit retry and never reuses a conflict for clearing the key', async () => {
+    setGlobalShortcut.mockRejectedValueOnce(new Error('transient'));
+    await syncVoiceInputGlobalShortcut(shortcut);
+    setGlobalShortcut.mockResolvedValueOnce({ ok: false, error: 'busy', errorCode: 'conflict' });
+    const { result } = renderHook(() => useVoiceInputSettings());
+    expect(setGlobalShortcut).toHaveBeenCalledTimes(2);
+    await expect(syncVoiceInputGlobalShortcut(shortcut)).resolves.toEqual({ ok: true });
+    vi.mocked(window.electronAPI.voiceInput.updateShortcutSetting).mockResolvedValue({ ok: true, settings });
+    await result.current.setShortcut(shortcut);
+    expect(window.electronAPI.voiceInput.updateShortcutSetting).toHaveBeenCalledWith(shortcut);
+    await act(async () => {
+      emitDataChanged({ settings: { ...settings, shortcut: null }, history: [] } as VoiceInputDataSnapshot);
+    });
+    expect(setGlobalShortcut).toHaveBeenLastCalledWith(null, undefined);
   });
 
   it('does not re-sync when a data broadcast carries an equal shortcut object', async () => {

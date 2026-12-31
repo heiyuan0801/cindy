@@ -39,7 +39,7 @@ type ListenerTriggerPhase = 'tap' | 'start' | 'end' | 'cancel';
 
 type ListenerStartResult =
   | { ok: true }
-  | { ok: false; error: string; superseded?: true };
+  | { ok: false; error: string; superseded?: true; errorCode?: 'conflict' };
 
 function supersededStart(): ListenerStartResult {
   return { ok: false, error: 'Modifier shortcut listener start was superseded.', superseded: true };
@@ -139,10 +139,7 @@ export class MacModifierShortcutListener {
     const result = await pending;
     if (!result.ok && result.superseded) return result;
     if (this.isReady()) return { ok: true };
-    return {
-      ok: false,
-      error: result.ok ? 'Modifier shortcut listener did not start.' : result.error,
-    };
+    return result.ok ? { ok: false, error: 'Modifier shortcut listener did not start.' } : result;
   }
 
   stopKeyCapture(): void {
@@ -357,6 +354,7 @@ export class MacModifierShortcutListener {
       settle({
         ok: false,
         error: typeof payload.message === 'string' ? payload.message : 'Modifier shortcut listener failed.',
+        ...(this.options.registeredHotKey && payload.code === 'conflict' ? { errorCode: 'conflict' as const } : {}),
       });
       return;
     }

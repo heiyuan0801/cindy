@@ -78,6 +78,7 @@ const desktopE2eInclude = [
 const mobileGuardInclude = [
   'src/__tests__/platformFileResolution.test.ts',
   'src/__tests__/mobileNativeBoundaryContracts.test.ts',
+  'src/__tests__/openmoBillingAndPush.guard.test.ts',
   'src/__tests__/messageNativeLifecycleContracts.test.ts',
   'src/__tests__/nativeE2eContracts.test.ts',
   'src/__tests__/keepScreenAwakeNativeContract.test.ts',

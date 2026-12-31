@@ -1,7 +1,13 @@
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+
+const brand = vi.hoisted(() => ({ openMo: false }));
+vi.mock('@cindy/maker-shared/brand-identity', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@cindy/maker-shared/brand-identity')>(),
+  get IS_OPENMO_DESKTOP() { return brand.openMo; },
+}));
 
 vi.mock('electron', () => ({ app: { getPath: () => os.tmpdir() }, BrowserWindow: { getAllWindows: () => [] } }));
 vi.mock('../../localDb/ipc/projectAliases.js', () => ({ listProjectAliases: async () => [], upsertProjectAlias: async () => {} }));
@@ -38,6 +44,7 @@ import { createShadowSavepoint } from '../../git-snapshot/gitSnapshotService.js'
 describe('buddy repository initialization (#10216)', () => {
   let root: string;
   const prepare = (botId: string) => prepareBotProjectWorkspace({ botId, displayName: 'Test buddy', ownerRoot: root });
+  afterEach(() => { brand.openMo = false; });
   beforeAll(async () => {
     root = await fs.mkdtemp(path.join(os.tmpdir(), 'cindy-buddy-git-'));
     const config = path.join(root, 'isolated.gitconfig');
@@ -51,6 +58,34 @@ describe('buddy repository initialization (#10216)', () => {
   afterAll(async () => {
     vi.unstubAllEnvs();
     if (root) await fs.rm(root, { recursive: true, force: true });
+  });
+
+  it.each([false, true])('uses a one-commit OpenMo identity only when needed (configured: %s)', async configured => {
+    brand.openMo = true;
+    const ownerRoot = path.join(root, 'owners', 'openmo-test');
+    const botId = configured ? 'configured' : 'unconfigured';
+    const workspace = teammateWorkspaceDir(ownerRoot, botId);
+    await fs.mkdir(workspace, { recursive: true });
+    await gitExec(['init'], workspace);
+    if (configured) {
+      await gitExec(['config', '--local', 'user.name', 'Test Author'], workspace);
+      await gitExec(['config', '--local', 'user.email', 'author@example.invalid'], workspace);
+    }
+    const configs = [path.join(root, 'isolated.gitconfig'), path.join(workspace, '.git', 'config')];
+    const before = await Promise.all(configs.map(file => fs.readFile(file)));
+    const result = await prepareBotProjectWorkspace({ botId, displayName: 'Test buddy', ownerRoot });
+    expect(result.repository).toBe('initialized');
+    expect(await readWorkspaceRepositoryStatus(workspace)).toBe('ready');
+    const ident = configured ? 'Test Author <author@example.invalid>' : 'OpenMo <noreply@openmo.dev>';
+    expect((await gitExec(['log', '-1', '--format=%an <%ae>%n%cn <%ce>'], workspace)).stdout.trim()).toBe(ident + '\n' + ident);
+    expect(await Promise.all(configs.map(file => fs.readFile(file)))).toEqual(before);
+  });
+
+  it('keeps the identity requirement outside managed OpenMo workspaces', async () => {
+    brand.openMo = true;
+    const failed = await prepare('external_identity');
+    expect(failed.repository).toBe('failed');
+    expect(await readWorkspaceRepositoryStatus(failed.workingDir)).toBe('needs-identity');
   });
 
   it('recovers after local identity is supplied, preserves user files/config, and is then idempotent', async () => {
