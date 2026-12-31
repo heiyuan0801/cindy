@@ -14,6 +14,10 @@ on:
         description: Also build iOS from this commit (never upload to TestFlight)
         type: boolean
         default: false
+      ios_check_only:
+        description: Check only an unsigned iOS archive, without uploading or changing releases
+        type: boolean
+        default: false
       draft:
         description: Keep the GitHub Release as a draft
         type: boolean
@@ -31,21 +35,23 @@ concurrency:
 
 jobs:
   ios:
-    if: github.event_name == 'workflow_dispatch' && inputs.include_ios
+    if: github.event_name == 'workflow_dispatch' && (inputs.include_ios || inputs.ios_check_only)
     permissions:
       contents: write
     uses: ./.github/workflows/openmo-mobile-ios.yml
     with:
       version: ${{ inputs.version }}
       build_number: ${{ inputs.build_number }}
+      signing_mode: ${{ inputs.ios_check_only && 'unsigned-check' || 'auto' }}
       draft: true
     secrets:
-      OPENMO_IOS_TEAM_ID: ${{ secrets.OPENMO_IOS_TEAM_ID }}
-      OPENMO_IOS_CERT_P12_BASE64: ${{ secrets.OPENMO_IOS_CERT_P12_BASE64 }}
-      OPENMO_IOS_CERT_PASSWORD: ${{ secrets.OPENMO_IOS_CERT_PASSWORD }}
-      OPENMO_IOS_PROVISIONING_PROFILES_JSON: ${{ secrets.OPENMO_IOS_PROVISIONING_PROFILES_JSON }}
+      OPENMO_IOS_TEAM_ID: ${{ !inputs.ios_check_only && secrets.OPENMO_IOS_TEAM_ID || '' }}
+      OPENMO_IOS_CERT_P12_BASE64: ${{ !inputs.ios_check_only && secrets.OPENMO_IOS_CERT_P12_BASE64 || '' }}
+      OPENMO_IOS_CERT_PASSWORD: ${{ !inputs.ios_check_only && secrets.OPENMO_IOS_CERT_PASSWORD || '' }}
+      OPENMO_IOS_PROVISIONING_PROFILES_JSON: ${{ !inputs.ios_check_only && secrets.OPENMO_IOS_PROVISIONING_PROFILES_JSON || '' }}
 
   apk:
+    if: github.event_name != 'workflow_dispatch' || !inputs.ios_check_only
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     outputs:

@@ -4,6 +4,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, write
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { prepareOpenMoPods } from './lib/openmo-ios-pods.mjs';
 import {
   assertEntitlements, assertIpaMetadata, assertProfile, BUNDLE, buildExportOptionsPlist, check,
   parseProvisioningProfiles, signingMode, validateOpenMoIosConfig,
@@ -154,6 +155,7 @@ switch (mode) {
     appendFileSync(env.GITHUB_OUTPUT, 'signing=' + signing + '\n');
     break;
   }
+  case 'prepare-pods': prepareOpenMoPods(process.cwd()); break;
   case 'configure': configure(); break;
   case 'verify-archive':
   case 'verify-ipa': verify(process.argv[3]); break;

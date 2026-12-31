@@ -82,6 +82,10 @@ iPhone 和 Android 共用 Expo 工程。手机通过 Device Link 连接在线电
 
 ## 3. 构建与分发
 
+在 `apps/mobile` 中执行 iOS 预构建后，先运行 `node scripts/openmo-ios.mjs prepare-pods`，再到 `ios` 目录执行 `pod install`。这一步与预构建使用相同的 OpenMo 环境变量。构建机优先从 ONNX Runtime 官方源获取两份固定版本的归档，下载失败时使用仓库已有的 HTTPS 备用源。只解压通过仓库固定 SHA-256 校验的文件，CocoaPods 读取生成目录内的本地依赖。下载地址不进入客户端运行配置。
+
+手动触发移动端工作流时，选择 `ios_check_only` 可单独验证 iOS 未签名归档，不会触发 Android 构建、更新发行草稿或上传 TestFlight。
+
 [Android](../.github/workflows/openmo-mobile-android.yml) 和 [iOS](../.github/workflows/openmo-mobile-ios.yml) 都可手动指定 X.Y.Z 版本，推送 openmo-mobile-vX.Y.Z 标签会触发两者。两端复用[版本和检查步骤](../.github/actions/openmo-mobile-prepare/action.yml)，按版本串行执行[发布步骤](../.github/workflows/openmo-mobile-publish.yml)。手动构建若需统一构建号，两个工作流填入相同的正整数，并确保高于已分发版本。重跑旧运行不会自动递增构建号。
 
 默认写入草稿，分别上传 SHA256SUMS-android.txt 和 SHA256SUMS-ios.txt。只有同一提交的产物可以合入同一版本。已发布的同名文件不能覆盖。正式签名且手动选择 draft=false 时才可公开，含测试 APK 的草稿不可转公开。TestFlight 上传和 GitHub 公开发布分别控制。

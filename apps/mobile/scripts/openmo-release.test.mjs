@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { downloadVerifiedPod } from './lib/openmo-ios-pods.mjs';
 import {
   assertIpaMetadata, assertProfile, BUNDLE, buildExportOptionsPlist, iosCapabilities,
   parseProvisioningProfiles, signingMode, validateOpenMoIosConfig,
@@ -8,6 +13,35 @@ import {
 import { releasePlan, versionInputs } from './lib/openmo-mobile-release.mjs';
 
 const require = createRequire(import.meta.url);
+const { openMoPods } = require('../plugins/with-onnxruntime-pod-mirror.js');
+
+test('OpenMo prefers the upstream archive and verifies a fallback after a TLS or digest failure', (t) => {
+  const temp = mkdtempSync(join(tmpdir(), 'openmo-ios-pods-'));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const file = join(temp, 'pod.zip');
+  const pod = { name: 'onnxruntime-c', archive: 'pod.zip', sha256: createHash('sha256').update('verified').digest('hex') };
+  const hosts = [];
+  downloadVerifiedPod(pod, file, (url, path) => {
+    hosts.push(new URL(url).hostname);
+    if (hosts.length === 1) throw new Error('TLS unavailable');
+    writeFileSync(path, hosts.length === 2 ? 'invalid' : 'verified');
+  });
+  assert.equal(hosts[0], 'download.onnxruntime.ai');
+  assert.equal(hosts.length, 3);
+  assert.equal(readFileSync(file, 'utf8'), 'verified');
+  assert.throws(() => downloadVerifiedPod(pod, file, (_, path) => writeFileSync(path, 'invalid')), /SHA-256 mismatch/);
+  assert.equal(existsSync(file), false);
+});
+
+test('OpenMo local pods are inserted once without adding a mirror to the app configuration', () => {
+  const input = "target 'OpenMo' do\n  use_expo_modules!\nend\n";
+  const patched = openMoPods.patchPodfile(input);
+  assert.equal(openMoPods.patchPodfile(patched), patched);
+  assert.match(patched, /pod 'onnxruntime-c', :path => '\.\/OpenMoPods\/onnxruntime-c'/);
+  assert.match(patched, /pod 'onnxruntime-objc', :path => '\.\/OpenMoPods\/onnxruntime-objc'/);
+  assert.doesNotMatch(patched, /https?:/);
+  assert.throws(() => openMoPods.patchPodfile(''), /missing use_expo_modules/);
+});
 const plist = require('@expo/plist').default;
 const team = 'ABCDEFGHIJ';
 const version = '1.2.3';

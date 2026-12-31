@@ -137,6 +137,11 @@ function prepareMirroredPodspecs(projectRoot, platformProjectRoot, env = process
 }
 
 function buildPodLines(mode) {
+  if (mode === 'openmo-local') {
+    return PINNED_PODS.map(
+      (pod) => `pod '${pod.name}', :path => './OpenMoPods/${pod.name}'`,
+    );
+  }
   if (mode === 'vendor-pods') {
     return PINNED_PODS.map(
       (pod) => `pod '${pod.name}', :path => '../vendor-pods/${pod.name}'`,
@@ -220,6 +225,13 @@ function withOnnxruntimePodMirror(config) {
 }
 
 module.exports = withOnnxruntimePodMirror;
+module.exports.openMoPods = Object.freeze({
+  getSpecs: (root) => PINNED_PODS.map(pod => ({
+    ...pod, spec: loadPinnedPodspec(root, pod),
+  })),
+  mirrors: [DEFAULT_GLOBAL_MIRROR_BASE, DEFAULT_CN_MIRROR_BASE],
+  patchPodfile: (contents) => patchPodfile(contents, 'openmo-local'),
+});
 module.exports.__testing = {
   ONNX_VERSION,
   DEFAULT_GLOBAL_MIRROR_BASE,

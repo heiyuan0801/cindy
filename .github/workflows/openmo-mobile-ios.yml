@@ -7,6 +7,9 @@ on:
         type: string
       build_number:
         type: string
+      signing_mode:
+        type: string
+        default: auto
       draft:
         type: boolean
         default: true
@@ -139,6 +142,7 @@ jobs:
         run: |
           set -euo pipefail
           pnpm exec expo prebuild --platform ios --no-install
+          node scripts/openmo-ios.mjs prepare-pods
           cd ios
           pod install
       - name: Archive and verify OpenMo
