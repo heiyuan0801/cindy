@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "podspecPath": "./OpenMoTinyAsr.podspec", "modules": ["OpenMoTinyAsrModule"] },
+  "android": { "modules": ["dev.openmo.tinyasr.OpenMoTinyAsrModule"] }
+}

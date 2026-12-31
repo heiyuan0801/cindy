@@ -1,3 +1,4 @@
+import { TinyAsrSettings } from './TinyAsrSettings';
 import { voiceInputSettings } from './VoiceInputSection.settings-search';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -50,7 +51,7 @@ export function VoiceOfflineAsrCard({
 
   const toggle = (next: boolean): void => {
     onEnabledChange(next);
-    if (next && status && (status.modelState === 'missing' || status.modelState === 'failed')) {
+    if (next && status && !status.tinyAsr && (status.modelState === 'missing' || status.modelState === 'failed')) {
       downloadModel();
     }
   };
@@ -61,13 +62,13 @@ export function VoiceOfflineAsrCard({
     <SettingsSection
       headingLevel={3}
       title={t('settings.voiceInput.sections.offlineAsr')}
-      caption={supported ? t('settings.voiceInput.offlineAsr.privacy') : undefined}
+      caption={supported && !status?.tinyAsr ? t('settings.voiceInput.offlineAsr.privacy') : undefined}
     >
       <SettingsCard>
         <SettingsRow
           title={<span id={voiceInputSettings.offlineAsrLabel.targetId}>{t(voiceInputSettings.offlineAsrLabel.titleKey)}</span>}
           hint={supported
-            ? t(voiceInputSettings.offlineAsrLabel.descriptionKey)
+            ? (status?.tinyAsr ? t('settings.voiceInput.tinyAsr.hint') : t(voiceInputSettings.offlineAsrLabel.descriptionKey))
             : t('settings.voiceInput.offlineAsr.unsupported')}
           trailing={
             <Switch data-setting-id={voiceInputSettings.offlineAsrLabel.id}
@@ -79,11 +80,15 @@ export function VoiceOfflineAsrCard({
           }
         />
 
-        {enabled && supported && status && !modelReady ? (
+        {enabled && supported && status?.tinyAsr ? (
+          <TinyAsrSettings status={status.tinyAsr}
+            run={action => runStatusAction(() => window.electronAPI.voiceInput.localAsr.tinyAsrAction(action))} />
+        ) : null}
+        {enabled && supported && status && !status.tinyAsr?.language && !modelReady ? (
           <ModelRow status={status} onDownload={downloadModel} />
         ) : null}
 
-        {enabled && supported ? (
+        {enabled && supported && !status?.tinyAsr?.language ? (
           <SettingsRow
             title={t('settings.voiceInput.offlineAsr.alwaysLocal.label')}
             hint={t('settings.voiceInput.offlineAsr.alwaysLocal.hint')}
@@ -149,6 +154,7 @@ function ModelRow({ status, onDownload }: { status: VoiceLocalAsrStatus; onDownl
           failed ? 'text-[var(--error-fg)]' : 'text-[var(--settings-section-sublabel)]',
         )}
       >
+        {status.tinyAsr ? 'SenseVoice · ' : null}
         {failed
           ? t(`settings.voiceInput.offlineAsr.model.failed.${status.downloadError ?? 'network'}`)
           : t('settings.voiceInput.offlineAsr.model.needed', { size: total })}

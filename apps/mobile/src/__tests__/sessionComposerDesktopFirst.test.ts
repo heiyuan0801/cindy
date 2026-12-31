@@ -667,14 +667,14 @@ describe('mobile session composer desktop-first surface', () => {
     expect(source).toContain('<MountOnFirstOpen open={modelSheetOpen && canConfigureSessionModel}>');
     expect(source).toContain('visible={modelSheetOpen && canConfigureSessionModel}');
     expect(source).toContain('disabled={controlBusy || !canUseRemoteSessionControls}');
-    expect(source).toContain('createMobileCindyVoiceCredential');
+    expect(source).toContain('createMobileDictationSource');
     expect(source).toContain('const prewarmedVoice = await (takePrewarmedMobileVoiceAsr(deviceId) ?? Promise.resolve(null));');
     expect(source).not.toContain('const [prewarmedVoice, localVoiceInputHistory] = await Promise.all([');
     expect(source).toContain('void getMobileVoiceInputHistoryForHost(deviceId, prewarmedVoice?.credential.settings?.voiceInputHistory)');
     expect(source).toContain('void hydrateMobileVoiceDictionary(deviceId).catch(() => undefined);');
     expect(source).not.toContain('MobileVoiceServiceMode');
     expect(source).not.toContain('LiteLlm');
-    expect(source).toContain('?? createMobileCindyVoiceCredential(deviceId);');
+    expect(source).toContain('?? createMobileDictationSource(deviceId);');
     expect(source).toContain('onPressIn={handleVoiceButtonPressIn}');
     expect(source).toContain(`prewarmMobileVoiceStart(deviceId, {
       getAccessToken: () => auth.getAccessToken(),

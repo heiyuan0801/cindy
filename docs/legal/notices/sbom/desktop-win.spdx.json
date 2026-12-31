@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "cindy-desktop-win",
-  "documentNamespace": "https://cindy.app/spdx/desktop-win/e94a9be7718537f980cf8c5f277a79d81c25d7941f902c63e249f1ae64f7b278",
+  "documentNamespace": "https://cindy.app/spdx/desktop-win/d15ee2f18e0f367b77ece07936100893f849889f665a1997c4b7229cb4ca2537",
   "creationInfo": {
-    "created": "2026-12-30T04:35:39Z",
+    "created": "2026-12-30T08:18:51Z",
     "creators": [
       "Tool: scripts/generate-third-party-notices.mjs"
     ]
@@ -53,8 +53,8 @@
     },
     {
       "name": "Cindy agent-net WebAssembly core",
-      "SPDXID": "SPDXRef-Package-47b40d3c58d11567",
-      "versionInfo": "sha256:e8997e2d977de0c23e925b65d08644528933a295ef768be2060d5ef50443c8fb",
+      "SPDXID": "SPDXRef-Package-2a18db7b28913cee",
+      "versionInfo": "sha256:53227109f4490baa1a43b05f991653f644c56c73b77dd07abd3f6d9571147b8a",
       "downloadLocation": "https://github.com/makecindy/cindy/tree/main/packages/agent-net-core",
       "filesAnalyzed": false,
       "licenseConcluded": "Apache-2.0",
@@ -242,6 +242,16 @@
       "copyrightText": "NOASSERTION"
     },
     {
+      "name": "Silero VAD (TinyASR shared detection model)",
+      "SPDXID": "SPDXRef-Package-619edca56f1a38e6",
+      "versionInfo": "sha256:4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
+      "downloadLocation": "https://github.com/snakers4/silero-vad",
+      "filesAnalyzed": false,
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
       "name": "SQLite (compiled into better-sqlite3)",
       "SPDXID": "SPDXRef-Package-58ed2a8cf5178d41",
       "versionInfo": "see better-sqlite3 package version above",
@@ -279,6 +289,16 @@
       "filesAnalyzed": false,
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "name": "TinyASR (local speech engine and optional language packs)",
+      "SPDXID": "SPDXRef-Package-0cd56bf4da927b04",
+      "versionInfo": "c2e03f26442ab2e4b9e14c3919a85eede2f86d84",
+      "downloadLocation": "https://github.com/dkaraush/tinyasr",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
       "copyrightText": "NOASSERTION"
     },
     {
@@ -24837,7 +24857,7 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-Package-47b40d3c58d11567"
+      "relatedSpdxElement": "SPDXRef-Package-2a18db7b28913cee"
     },
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
@@ -24932,6 +24952,11 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-Package-619edca56f1a38e6"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
       "relatedSpdxElement": "SPDXRef-Package-58ed2a8cf5178d41"
     },
     {
@@ -24948,6 +24973,11 @@
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
       "relatedSpdxElement": "SPDXRef-Package-c675a4f80195e3e9"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-Package-0cd56bf4da927b04"
     },
     {
       "spdxElementId": "SPDXRef-DOCUMENT",

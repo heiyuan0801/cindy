@@ -4407,6 +4407,23 @@
           }
         }
       },
+      "tinyAsr": {
+        "title": "Dictée hors ligne",
+        "language": "Pack de langue",
+        "hint": "Transcription sur cet appareil. Téléchargez uniquement les langues utiles.",
+        "installed": "Téléchargé",
+        "download": "Télécharger",
+        "use": "Utiliser sur cet appareil",
+        "active": "Actif",
+        "restore": "Revenir au service précédent",
+        "remove": "Supprimer le pack",
+        "cancel": "Annuler",
+        "error": "Vérifiez le réseau et l’espace disponible, puis réessayez.",
+        "search": "Rechercher une langue",
+        "includes": "Langues incluses",
+        "confirmRemove": "Supprimer ce pack de langue ?",
+        "missing": "Non installé"
+      },
       "offlineAsr": {
         "label": "Reconnaissance vocale hors ligne",
         "hint": "Quand le réseau ou le service vocal est indisponible, votre voix est reconnue sur cet ordinateur.",

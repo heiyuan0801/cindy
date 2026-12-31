@@ -4359,6 +4359,23 @@
           }
         }
       },
+      "tinyAsr": {
+        "title": "Offline dictation",
+        "language": "Language pack",
+        "hint": "Recognize speech on this device. Download only the languages you need.",
+        "installed": "Downloaded",
+        "download": "Download",
+        "use": "Use on this device",
+        "active": "In use",
+        "restore": "Use previous service",
+        "remove": "Remove pack",
+        "cancel": "Cancel",
+        "error": "Could not use this pack. Check your network and free space, then try again.",
+        "search": "Search languages",
+        "includes": "Includes",
+        "confirmRemove": "Remove this language pack?",
+        "missing": "Not installed"
+      },
       "offlineAsr": {
         "label": "Offline voice recognition",
         "hint": "When the network or voice service is unavailable, recognize your speech on this computer instead.",

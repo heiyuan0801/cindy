@@ -1,0 +1,534 @@
+{
+  "vad": {
+    "file": "silero_vad.onnx.gz",
+    "bytes": 1936861,
+    "blob": "a7c248644718ed29544de783889463a292995045",
+    "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
+    "expanded": 2204103
+  },
+  "packs": [
+    {
+      "file": "zh.tzf.gz",
+      "bytes": 37248441,
+      "blob": "ba43ae0609a817720c61a403bf7f7dd3039740b4",
+      "sha256": "5c381dab6ed388ac485c957835e3fe0d67edaebf00c98163b0666dabab478eea",
+      "expanded": 49852403,
+      "languages": [
+        "zh-Hans",
+        "zh-Hant"
+      ]
+    },
+    {
+      "file": "yue.tzf.gz",
+      "bytes": 39728127,
+      "blob": "072482a3ba57013df0d1028769ff7af8dfa1e42d",
+      "sha256": "8e7cce5aed5c546930259bb7f0eb5073b72194c2a403775b5b30e00c32fec29e",
+      "expanded": 44359429,
+      "languages": [
+        "yue"
+      ]
+    },
+    {
+      "file": "en-ru-uk.tzf.gz",
+      "bytes": 33400935,
+      "blob": "b3c9fc7d8f0270eaeae847dfb85d43e81450308f",
+      "sha256": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53",
+      "expanded": 38257705,
+      "languages": [
+        "en",
+        "ru",
+        "uk"
+      ]
+    },
+    {
+      "file": "ja.tzf.gz",
+      "bytes": 38764152,
+      "blob": "72c82e4d2acc91d8a00adabec8f50d2e7c1266e4",
+      "sha256": "a45ae9ceefd835f445129186d305162ee40a2c7603b2c8bd762e4a51cbb303d7",
+      "expanded": 43302166,
+      "languages": [
+        "ja",
+        "ja-Hira",
+        "ja-Kana"
+      ]
+    },
+    {
+      "file": "ko.tzf.gz",
+      "bytes": 37771646,
+      "blob": "f9bdfb76ffc02fc10a2ae16b1b759f62f5679b08",
+      "sha256": "90628502ceb88b0d06f7d47a0d01f2a2c5be7ff5df940050c8a58837396a24f0",
+      "expanded": 42241406,
+      "languages": [
+        "ko"
+      ]
+    },
+    {
+      "file": "en-es-it-pt.tzf.gz",
+      "bytes": 32201841,
+      "blob": "fa7fd4dd5521159511303a93b307cef17dfbd7b7",
+      "sha256": "7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20",
+      "expanded": 36923569,
+      "languages": [
+        "es",
+        "it",
+        "pt"
+      ]
+    },
+    {
+      "file": "uz.tzf.gz",
+      "bytes": 34192850,
+      "blob": "c401f86636f691edb358866ac1deafed68cc812f",
+      "sha256": "525696fb30a35ca5adb5615faec55553f451b9c2aa5401b33fa15bec2ae833b6",
+      "expanded": 39151265,
+      "languages": [
+        "uz-Latn",
+        "uz-Latin-Russian",
+        "uz-Cyrl"
+      ]
+    },
+    {
+      "file": "fa.tzf.gz",
+      "bytes": 35815700,
+      "blob": "548616f1c77cf1bc24e23b851b1d4f83310f2871",
+      "sha256": "aaec798b1752cac92070a21f76ade1eb5773d118990345006f92891978a81514",
+      "expanded": 40114515,
+      "languages": [
+        "fa"
+      ]
+    },
+    {
+      "file": "en-km.tzf.gz",
+      "bytes": 30127841,
+      "blob": "d27d2c9df9ecf6fdb60a7a4f5a08e22a402c2264",
+      "sha256": "3c967ecf85208ef859f8610084df306b844f01a82f072aeda1413f960774d590",
+      "expanded": 34618350,
+      "languages": [
+        "km"
+      ]
+    },
+    {
+      "file": "ar.tzf.gz",
+      "bytes": 31288207,
+      "blob": "e5b5af55e1ffcb6a8810ac80c3f84070c519e02d",
+      "sha256": "5fe1ead077de58c3ad899b9ca8f25bf64797872ca8f8a380d41a8ed927e8cbb4",
+      "expanded": 47732701,
+      "languages": [
+        "ar",
+        "ar-EG",
+        "ar-Levantine",
+        "ar-Gulf",
+        "ar-IQ",
+        "ar-MA",
+        "ar-DZ",
+        "ar-TN",
+        "ar-LY",
+        "ar-SD",
+        "ar-YE",
+        "ar-MR"
+      ]
+    },
+    {
+      "file": "id-ms.tzf.gz",
+      "bytes": 31307751,
+      "blob": "e62b09365ba24bfeb475a8704dd6c37104669bf6",
+      "sha256": "6182c427226c7ac59e92690fb86cde8414eba8ecb41af1d048bfb19d0e552756",
+      "expanded": 37020915,
+      "languages": [
+        "id",
+        "ms"
+      ]
+    },
+    {
+      "file": "fr-de.tzf.gz",
+      "bytes": 32274593,
+      "blob": "12ade73014b8d33d2b7b12fa23b8e8fd5e9180e0",
+      "sha256": "bad824503ae2250abab9004e36e863746e540209e01200a2294314e185a6b226",
+      "expanded": 37013290,
+      "languages": [
+        "fr",
+        "de"
+      ]
+    },
+    {
+      "file": "tr-az.tzf.gz",
+      "bytes": 31313514,
+      "blob": "1aaa2c366bd33dc6d269f126d5704a2b4aecc2c7",
+      "sha256": "84120b4649fa4d0d44888ef149d03cac9e4cdfd895d3dd17739f07cc63c85f67",
+      "expanded": 37020527,
+      "languages": [
+        "tr",
+        "az"
+      ]
+    },
+    {
+      "file": "hi-mr-ur.tzf.gz",
+      "bytes": 31845599,
+      "blob": "27176a4e7ca0cb5f1b4fe709a5c60c257c372aeb",
+      "sha256": "5f537351717b1770462a9d5b5c073e02a8f861b7610afcf517f7b7127cff3840",
+      "expanded": 42916681,
+      "languages": [
+        "hi",
+        "hi-Deva",
+        "mr",
+        "mr-Deva",
+        "ur"
+      ]
+    },
+    {
+      "file": "pl-cs-sk.tzf.gz",
+      "bytes": 31813790,
+      "blob": "793fdfaa21522e330f0e2d62b8bd8154be4d40df",
+      "sha256": "571550b959e5214de3d8426db75cf108eda63bb532795200c32f0838fbb91849",
+      "expanded": 39697123,
+      "languages": [
+        "pl",
+        "cs",
+        "sk"
+      ]
+    },
+    {
+      "file": "bg-sr-hr-bs-sl-mk.tzf.gz",
+      "bytes": 36792926,
+      "blob": "b9ac452fb4267758da0232cb4420d6fa2fa7e804",
+      "sha256": "633afa5ce0d5f8395bf340c40d74135e8c688e9039d7a29b2f3793ceb1fe55a9",
+      "expanded": 41178617,
+      "languages": [
+        "bg",
+        "sr",
+        "sr_latn",
+        "hr",
+        "bs",
+        "sl",
+        "mk"
+      ]
+    },
+    {
+      "file": "vi.tzf.gz",
+      "bytes": 36794081,
+      "blob": "eeb9ddeb0ea627bf6e808eb1381d3c5a2d6fd790",
+      "sha256": "3181dd5e2382c447fb09e204b90dd43f5cf93d44dab32ee20bb2b162cee139bb",
+      "expanded": 41179177,
+      "languages": [
+        "vi"
+      ]
+    },
+    {
+      "file": "nl-sv-no-da-is-af.tzf.gz",
+      "bytes": 38278216,
+      "blob": "3899856af968762647f00c6d296a93497e87b93b",
+      "sha256": "f3953e13b986071c11fc333ae6d9ca973fc0a67e9364fb5203e4ac7082e8d234",
+      "expanded": 42774575,
+      "languages": [
+        "nl",
+        "sv",
+        "no-Bokmål",
+        "no-Nynorsk",
+        "da",
+        "is",
+        "af"
+      ]
+    },
+    {
+      "file": "he.tzf.gz",
+      "bytes": 37799563,
+      "blob": "31950e1a4d12af7f8964f91aefaf7d0b8449eb45",
+      "sha256": "dcda824d137c690816796803af6dfccaab82beb3a1d9387e446803b12aa2d365",
+      "expanded": 42249722,
+      "languages": [
+        "he"
+      ]
+    },
+    {
+      "file": "kk-ky.tzf.gz",
+      "bytes": 37766871,
+      "blob": "2c7ee4f5d434a94861f4b47bc2fa406a59605ee1",
+      "sha256": "8cebf29c2f128fbbeed46a93681f47303dc80d0418a723671ba56fe2c2da1f06",
+      "expanded": 42249763,
+      "languages": [
+        "kk",
+        "ky"
+      ]
+    },
+    {
+      "file": "th-lo.tzf.gz",
+      "bytes": 36804890,
+      "blob": "63c26a1290c918b402e7cb198f3a9e934bc73ff5",
+      "sha256": "eb8454822468b5d6b84846cd51ad92b1714278d435cefb818f8b43de68916e5c",
+      "expanded": 41183271,
+      "languages": [
+        "th",
+        "lo"
+      ]
+    },
+    {
+      "file": "my.tzf.gz",
+      "bytes": 35838550,
+      "blob": "43675ed1906ef782fd3e6638925d9512b7a50d9a",
+      "sha256": "d0deec7b8c745e5f66424c3b98e745d300b0c5f881372a040216dfcbdffda7ce",
+      "expanded": 40117529,
+      "languages": [
+        "my"
+      ]
+    },
+    {
+      "file": "gu-bn-pa-si-or-as.tzf.gz",
+      "bytes": 38290793,
+      "blob": "55dd275c1bdfaf5ed1d01f5681bac8d145a0c1f2",
+      "sha256": "5199fb8981ed019731d7baa1b078043607814b9c10ee76f0ef741a4583d9c83d",
+      "expanded": 42788832,
+      "languages": [
+        "gu",
+        "pa",
+        "si",
+        "or",
+        "as"
+      ]
+    },
+    {
+      "file": "ta-te-kn-ml.tzf.gz",
+      "bytes": 38749394,
+      "blob": "023013fca051f4992c716fc187a42eb3ffd15deb",
+      "sha256": "650a602c38c3472f0edc7aed79419fa059dc1b8887dc2e49e2333503add04853",
+      "expanded": 43324246,
+      "languages": [
+        "ta",
+        "te",
+        "kn",
+        "ml"
+      ]
+    },
+    {
+      "file": "hu-fi-et.tzf.gz",
+      "bytes": 37774766,
+      "blob": "06470ed242f8447ce4fbd9ff5474ab6a1bc18161",
+      "sha256": "1a9748a89206e1dd0d34111d36e9c26e6ce81118da9258287601adcaaebca353",
+      "expanded": 42240304,
+      "languages": [
+        "hu",
+        "fi",
+        "et"
+      ]
+    },
+    {
+      "file": "ro-sq.tzf.gz",
+      "bytes": 36809390,
+      "blob": "46092b338d97dc2892daa5025f33ea5ce5cccf6c",
+      "sha256": "3ded1e7a2330cf38ebabbf1521d90f91ab6f3c32fbf01be009910fc190546d91",
+      "expanded": 41175750,
+      "languages": [
+        "ro",
+        "sq"
+      ]
+    },
+    {
+      "file": "el.tzf.gz",
+      "bytes": 35845004,
+      "blob": "5818dac493899ecc51719473660717419e3ff072",
+      "sha256": "d3f8672c1908d2bcc34c92ee33b32ea89deea0c0e94559b923d5b4a7f3cc2361",
+      "expanded": 40113843,
+      "languages": [
+        "el"
+      ]
+    },
+    {
+      "file": "ka-hy.tzf.gz",
+      "bytes": 36813389,
+      "blob": "912d07579523bce90740b97f6c34507873ecd3dd",
+      "sha256": "28977ea8f4dae34968e1bc8f717dc8c34773fdbad97e5991c4fa369e22e5d73b",
+      "expanded": 41183471,
+      "languages": [
+        "ka",
+        "hy"
+      ]
+    },
+    {
+      "file": "lt-lv.tzf.gz",
+      "bytes": 36807639,
+      "blob": "86b59bf69fd4cba0d93dbf651f8c6f20320f57d8",
+      "sha256": "908d833e27a77289c20ff114b9567e45836d33eb7b79af037df649906b7d6991",
+      "expanded": 41175992,
+      "languages": [
+        "lt",
+        "lv"
+      ]
+    },
+    {
+      "file": "ku.tzf.gz",
+      "bytes": 36787172,
+      "blob": "de6b8d4792a4e1aaaba0ccf8cc228ff0fa72f65a",
+      "sha256": "9036cad19914bbdef6e57e75632c397bfea8a38fa2c247ac07098deb73e4b04a",
+      "expanded": 41178347,
+      "languages": [
+        "ku-Kurmanji",
+        "ku-Sorani"
+      ]
+    },
+    {
+      "file": "tt-ba.tzf.gz",
+      "bytes": 37754690,
+      "blob": "a1416247f9cfb009222f5ae4fe6ee2463b132fdb",
+      "sha256": "ef115fb5378a2dfed47504c39383fb64a57561fdc417044e1732a2959b7feb7c",
+      "expanded": 42248672,
+      "languages": [
+        "tt",
+        "ba"
+      ]
+    },
+    {
+      "file": "mn.tzf.gz",
+      "bytes": 36715471,
+      "blob": "a41a44c3da359041fa0ba9e0a9220cd4bd11a799",
+      "sha256": "4ad0c074a4996f2e7de27a96504b5967fb53dc218b1c701c7c7b34d87f50f295",
+      "expanded": 41184009,
+      "languages": [
+        "mn"
+      ]
+    },
+    {
+      "file": "tg.tzf.gz",
+      "bytes": 36742404,
+      "blob": "4890e8659d226ac50c34392eb592f522c1387aa7",
+      "sha256": "33eaf337b15c98673606e8865be06aa5847c329aed16fd623ac80cdf46592785",
+      "expanded": 41182427,
+      "languages": [
+        "tg"
+      ]
+    },
+    {
+      "file": "tk.tzf.gz",
+      "bytes": 36778359,
+      "blob": "4747052681da3087fc354083ac8924fad98e2e24",
+      "sha256": "17c8a03f92f6a80f3d20536fea81b685b8fe801f7b2226c767cf0f27fb27c967",
+      "expanded": 41178490,
+      "languages": [
+        "tk"
+      ]
+    },
+    {
+      "file": "am.tzf.gz",
+      "bytes": 36730123,
+      "blob": "16a7dd25be899759c681947841406842d7687f32",
+      "sha256": "51a75b6df8bdc1b1d220015c5a9849499dfe63b8e1c59b7e9d4fa5777f6bb827",
+      "expanded": 41182851,
+      "languages": [
+        "am"
+      ]
+    },
+    {
+      "file": "be.tzf.gz",
+      "bytes": 36771925,
+      "blob": "4511fad2161cfce94c09f848f9a7ce9930f0c2af",
+      "sha256": "550c75a2e67f7d9a8f9a294a30d174ea3d4e6823035ce7905581f034c406f744",
+      "expanded": 41182431,
+      "languages": [
+        "be"
+      ]
+    },
+    {
+      "file": "bn.tzf.gz",
+      "bytes": 35834382,
+      "blob": "ee34ebaeaf5d2688142e9a1fb9daab21744f19a0",
+      "sha256": "acf676cdf33b97072f83224a5af7af105f1a4d86d7e448b6a4afc5d387cba791",
+      "expanded": 40115488,
+      "languages": [
+        "bn"
+      ]
+    }
+  ],
+  "nativeNames": {
+    "zh-Hans": "中文（简体）",
+    "zh-Hant": "中文（繁體）",
+    "yue": "粵語",
+    "en": "English",
+    "ru": "русский",
+    "uk": "українська",
+    "ja": "日本語",
+    "ja-Hira": "日本語 (ひらがな)",
+    "ja-Kana": "日本語 (カタカナ)",
+    "ko": "한국어",
+    "es": "español",
+    "it": "italiano",
+    "pt": "português",
+    "uz-Latn": "o‘zbek (lotin)",
+    "uz-Latin-Russian": "O‘zbek + Русский",
+    "uz-Cyrl": "o‘zbek (kirill)",
+    "fa": "فارسی",
+    "km": "ខ្មែរ",
+    "ar": "العربية",
+    "ar-EG": "العربية (مصر)",
+    "ar-Gulf": "العربية الخليجية",
+    "ar-IQ": "العربية (العراق)",
+    "ar-MA": "العربية (المغرب)",
+    "ar-DZ": "العربية (الجزائر)",
+    "ar-TN": "العربية (تونس)",
+    "ar-LY": "العربية (ليبيا)",
+    "ar-SD": "العربية (السودان)",
+    "ar-YE": "العربية (اليمن)",
+    "ar-MR": "العربية (موريتانيا)",
+    "id": "Indonesia",
+    "ms": "Melayu",
+    "fr": "français",
+    "de": "Deutsch",
+    "tr": "Türkçe",
+    "az": "azərbaycan",
+    "hi": "हिन्दी",
+    "hi-Deva": "हिन्दी (देवनागरी)",
+    "mr": "मराठी",
+    "mr-Deva": "मराठी (देवनागरी)",
+    "ur": "اردو",
+    "pl": "polski",
+    "cs": "čeština",
+    "sk": "slovenčina",
+    "bg": "български",
+    "sr": "српски",
+    "sr_latn": "српски (латиница)",
+    "hr": "hrvatski",
+    "bs": "bosanski",
+    "sl": "slovenščina",
+    "mk": "македонски",
+    "vi": "Tiếng Việt",
+    "nl": "Nederlands",
+    "sv": "svenska",
+    "no-Nynorsk": "Norsk nynorsk",
+    "da": "dansk",
+    "is": "íslenska",
+    "af": "Afrikaans",
+    "he": "עברית",
+    "kk": "қазақ тілі",
+    "ky": "кыргызча",
+    "th": "ไทย",
+    "lo": "ລາວ",
+    "my": "မြန်မာ",
+    "gu": "ગુજરાતી",
+    "pa": "ਪੰਜਾਬੀ",
+    "si": "සිංහල",
+    "or": "ଓଡ଼ିଆ",
+    "as": "অসমীয়া",
+    "ta": "தமிழ்",
+    "te": "తెలుగు",
+    "kn": "ಕನ್ನಡ",
+    "ml": "മലയാളം",
+    "hu": "magyar",
+    "fi": "suomi",
+    "et": "eesti",
+    "ro": "română",
+    "sq": "shqip",
+    "el": "Ελληνικά",
+    "ka": "ქართული",
+    "hy": "հայերեն",
+    "lt": "lietuvių",
+    "lv": "latviešu",
+    "ku-Kurmanji": "Kurmancî",
+    "ku-Sorani": "سۆرانی",
+    "tt": "татар",
+    "ba": "башҡорт",
+    "mn": "монгол",
+    "tg": "тоҷикӣ",
+    "tk": "türkmen dili",
+    "am": "አማርኛ",
+    "be": "беларуская",
+    "bn": "বাংলা",
+    "ar-Levantine": "العربية الشامية",
+    "no-Bokmål": "Norsk bokmål"
+  }
+}

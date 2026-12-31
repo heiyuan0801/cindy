@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(openmo_tinyasr LANGUAGES CXX)
+add_library(tinyasr STATIC IMPORTED)
+set_target_properties(tinyasr PROPERTIES IMPORTED_LOCATION "${CMAKE_CURRENT_SOURCE_DIR}/../dist/android/${ANDROID_ABI}/libtinyasr.a")
+add_library(openmo_tinyasr SHARED bridge.cpp ../ios/OurTinyAsr.cpp)
+target_compile_features(openmo_tinyasr PRIVATE cxx_std_17)
+target_link_libraries(openmo_tinyasr PRIVATE tinyasr z log android dl m)
+target_link_options(openmo_tinyasr PRIVATE -Wl,-z,max-page-size=16384)

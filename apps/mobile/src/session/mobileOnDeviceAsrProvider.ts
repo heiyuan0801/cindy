@@ -1,5 +1,6 @@
 import { requireOptionalNativeModule, type EventSubscription } from 'expo-modules-core';
 import type { AsrEvent, AsrProvider, AudioTrace } from '@cindy/voice-input-core';
+import { usingMobileTinyAsr } from './mobileTinyAsr';
 
 type NativePcmTranscriptEvent = {
   sessionId: string;
@@ -98,6 +99,7 @@ export async function checkOnDeviceSpeechAvailability(
 }
 
 export function warmOnDeviceSpeechAssets(locale: string): void {
+  if (usingMobileTinyAsr()) return;
   const normalized = locale.trim();
   if (!normalized || assetWarmupRequested.has(normalized)) return;
   const mod = getNativeHoldToTalkModule();
@@ -151,7 +153,7 @@ export function createMobileOnDeviceAsrProvider(options: {
   allowDownload?: boolean;
   finishTimeoutMs?: number;
 }): AsrProvider | null {
-  if (!isNativeOnDevicePcmSpeechSupported()) return null;
+  if (usingMobileTinyAsr() || !isNativeOnDevicePcmSpeechSupported()) return null;
   const mod = getNativeHoldToTalkModule();
   if (!mod) return null;
   return new MobileOnDeviceAsrProvider(mod, options);

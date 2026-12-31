@@ -2290,6 +2290,7 @@ interface ElectronAPI {
     };
     /** 离线语音识别：模型由 Cindy 下载，推理在本机完成，音频不离开这台电脑。 */
     localAsr: {
+      tinyAsrAction: (action: import('@cindy/voice-input-core').TinyAsrAction) => Promise<VoiceLocalAsrStatusData>;
       getStatus: () => Promise<VoiceLocalAsrStatusData>;
       downloadModel: () => Promise<VoiceLocalAsrStatusData>;
       cancelDownload: () => Promise<VoiceLocalAsrStatusData>;

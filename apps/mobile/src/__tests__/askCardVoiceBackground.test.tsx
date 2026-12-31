@@ -64,7 +64,7 @@ vi.mock('@/session/mobileOnDeviceAsrProvider', () => ({
 vi.mock('@/session/mobileCindyVoiceSession', () => ({
   CINDY_MANAGED_REFINER_PROVIDER: 'auto',
   MobileCindyVoiceRunContext: class {},
-  createMobileCindyVoiceCredential: (hostDeviceId: string) => ({
+  createMobileDictationSource: (hostDeviceId: string) => ({
     hostDeviceId,
     asr: { provider: 'litellm-gpt-realtime-whisper', pcmSampleRate: 16000 },
     settings: { refinementEnabled: false, playInteractionSound: false },

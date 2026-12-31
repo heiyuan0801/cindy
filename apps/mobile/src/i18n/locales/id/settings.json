@@ -1,4 +1,21 @@
 {
+  "tinyAsr": {
+    "title": "Dikte luring",
+    "language": "Paket bahasa",
+    "hint": "Ubah ucapan menjadi teks di perangkat ini. Unduh hanya bahasa yang diperlukan.",
+    "installed": "Diunduh",
+    "download": "Unduh",
+    "use": "Gunakan di perangkat ini",
+    "active": "Digunakan",
+    "restore": "Kembali ke layanan sebelumnya",
+    "remove": "Hapus paket",
+    "cancel": "Batal",
+    "error": "Periksa jaringan dan ruang penyimpanan lalu coba lagi.",
+    "search": "Cari bahasa",
+    "includes": "Termasuk",
+    "confirmRemove": "Hapus paket bahasa ini?",
+    "missing": "Belum terpasang"
+  },
   "openmoPush": {
     "privacy": "Terima notifikasi saat tugas selesai, gagal, atau perlu perhatian. Isi percakapan tidak disertakan.",
     "pending": "Relay belum mengonfirmasi dukungan pengiriman. Notifikasi latar belakang mungkin tidak masuk."

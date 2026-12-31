@@ -1,4 +1,21 @@
 {
+  "tinyAsr": {
+    "title": "Dictée hors ligne",
+    "language": "Pack de langue",
+    "hint": "Transcription sur cet appareil. Téléchargez uniquement les langues utiles.",
+    "installed": "Téléchargé",
+    "download": "Télécharger",
+    "use": "Utiliser sur cet appareil",
+    "active": "Actif",
+    "restore": "Revenir au service précédent",
+    "remove": "Supprimer le pack",
+    "cancel": "Annuler",
+    "error": "Vérifiez le réseau et l’espace disponible, puis réessayez.",
+    "search": "Rechercher une langue",
+    "includes": "Langues incluses",
+    "confirmRemove": "Supprimer ce pack de langue ?",
+    "missing": "Non installé"
+  },
   "openmoPush": {
     "privacy": "Recevez une alerte de fin, d’erreur ou de confirmation, sans le contenu des conversations.",
     "pending": "Le relais n’a pas confirmé la prise en charge des alertes. Les notifications en arrière-plan peuvent ne pas arriver."

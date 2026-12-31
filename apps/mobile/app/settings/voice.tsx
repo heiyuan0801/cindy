@@ -65,6 +65,7 @@ import {
   useThemedStyles,
   type ThemeColors,
 } from '@/theme';
+import { TinyAsrSettings } from '@/settings/TinyAsrSettings';
 import { SettingsSubpage } from '@/settings/SettingsSubpage';
 import {
   buildSelectionForModel,
@@ -1318,6 +1319,7 @@ export default function VoiceSettingsScreen() {
       testID="settings.voice"
       title={t('settings.voice.screenTitle')}
     >
+      <TinyAsrSettings />
       {desktopDevices.length > 1 ? (
         <SettingsGroup
           title={t('settings.voice.hostSection')}

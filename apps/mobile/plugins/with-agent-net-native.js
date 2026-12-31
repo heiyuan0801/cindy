@@ -13,6 +13,9 @@ module.exports = function withAgentNetNative(config) {
     const script = path.resolve(config.modRequest.projectRoot, '../../packages/agent-net-native/build-ios.mjs');
     const result = spawnSync(process.execPath, [script], { stdio: 'inherit', env: process.env });
     if (result.error || result.status !== 0) throw new Error('AGENT_NET_NATIVE_IOS_BUILD_FAILED');
+    const speech = path.resolve(config.modRequest.projectRoot, 'modules/openmo-tinyasr/build.mjs');
+    const built = spawnSync(process.execPath, [speech, 'ios'], { stdio: 'inherit', env: process.env });
+    if (built.error || built.status !== 0) throw new Error('TINY_ASR_IOS_BUILD_FAILED');
     return config;
   }]);
 };

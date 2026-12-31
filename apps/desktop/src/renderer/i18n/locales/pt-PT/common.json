@@ -4407,6 +4407,23 @@
           }
         }
       },
+      "tinyAsr": {
+        "title": "Ditado offline",
+        "language": "Pacote de idioma",
+        "hint": "Transcreva neste dispositivo. Transfira apenas os idiomas necessários.",
+        "installed": "Transferido",
+        "download": "Transferir",
+        "use": "Usar neste dispositivo",
+        "active": "Em utilização",
+        "restore": "Voltar ao serviço anterior",
+        "remove": "Remover pacote",
+        "cancel": "Cancelar",
+        "error": "Verifique a rede e o espaço disponível e tente novamente.",
+        "search": "Pesquisar idiomas",
+        "includes": "Inclui",
+        "confirmRemove": "Remover este pacote de idioma?",
+        "missing": "Não instalado"
+      },
       "offlineAsr": {
         "label": "Reconhecimento de voz offline",
         "hint": "Quando a rede ou o serviço de voz não estiverem disponíveis, a sua fala é reconhecida neste computador.",

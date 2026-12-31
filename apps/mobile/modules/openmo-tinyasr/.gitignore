@@ -1,0 +1,4 @@
+.native/
+dist/
+android/.cxx/
+android/build/

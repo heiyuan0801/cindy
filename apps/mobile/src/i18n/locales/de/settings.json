@@ -1,4 +1,21 @@
 {
+  "tinyAsr": {
+    "title": "Lokales Diktat",
+    "language": "Sprachpaket",
+    "hint": "Sprache auf diesem Gerät erkennen und nur benötigte Sprachen laden.",
+    "installed": "Heruntergeladen",
+    "download": "Herunterladen",
+    "use": "Auf diesem Gerät verwenden",
+    "active": "Aktiv",
+    "restore": "Vorherigen Dienst verwenden",
+    "remove": "Paket entfernen",
+    "cancel": "Abbrechen",
+    "error": "Netzwerk und freien Speicher prüfen und erneut versuchen.",
+    "search": "Sprachen suchen",
+    "includes": "Enthalten",
+    "confirmRemove": "Dieses Sprachpaket entfernen?",
+    "missing": "Nicht installiert"
+  },
   "openmoPush": {
     "privacy": "Benachrichtigungen bei Abschluss, Fehlern oder Rückfragen enthalten keine Gesprächsinhalte.",
     "pending": "Dieses Relay hat die Zustellung noch nicht bestätigt. Benachrichtigungen im Hintergrund können ausbleiben."

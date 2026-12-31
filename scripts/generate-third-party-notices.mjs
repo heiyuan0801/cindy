@@ -1056,6 +1056,20 @@ function readBundledLicense(relativePath) {
 function buildSpeakerModelEntries(apacheText) {
   return [
     bundledComponent({
+      name: "TinyASR (local speech engine and optional language packs)",
+      version: "c2e03f26442ab2e4b9e14c3919a85eede2f86d84",
+      license: "Apache-2.0",
+      url: "https://github.com/dkaraush/tinyasr",
+      licenseText: readBundledLicense("apps/mobile/modules/openmo-tinyasr/vendor/LICENSE"),
+    }),
+    bundledComponent({
+      name: "Silero VAD (TinyASR shared detection model)",
+      version: "sha256:4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
+      license: "MIT",
+      url: "https://github.com/snakers4/silero-vad",
+      licenseText: MIT_TEXT("Copyright (c) 2020-present Silero Team"),
+    }),
+    bundledComponent({
       name: "Silero VAD (runtime-downloaded model)",
       version: "sha256:9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
       license: "MIT",
@@ -1926,6 +1940,7 @@ function assertTrackedBinariesRegistered() {
     "apps/desktop/native/cindy-updater-runtime/arm64/cindy-updater-runtime/vcruntime140_1.dll",
     "apps/desktop/resources/system-skills/cindy-plugin-creator/references/examples/interactive-pages/host-ui/assets/JetBrainsMono-Regular.ttf",
     "packages/agent-net-core/prebuilt/core.wasm",
+    "apps/desktop/src/main/voice-input/local-asr/tinyasr/tinyasr.wasm",
   ]);
   const files = execFileSync("git", ["ls-files", "-z"], {
     cwd: REPO_ROOT,

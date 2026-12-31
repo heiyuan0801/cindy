@@ -20,6 +20,7 @@ import {
   assertMobileVoiceCredentialShape,
   type StoredMobileVoiceCredential,
 } from '@/session/mobileVoiceCredentialStore';
+import { mobileTinyAsrSelection } from '@/session/mobileTinyAsr';
 import { resolveMobileVoiceAsrLanguage } from '@/session/mobileVoiceLanguage';
 import { resolveMobileVoiceInteractionSound } from '@/session/mobileVoiceInteractionSoundStore';
 
@@ -236,6 +237,29 @@ const CINDY_MANAGED_REFINER_CHAIN = [
     endpointPath: '/v1/chat/completions',
   },
 ] as const satisfies readonly MobileVoiceCredentialSyncRefiner[];
+
+export type MobileDictationSource = StoredMobileVoiceCredential | {
+  tiny: NonNullable<ReturnType<typeof mobileTinyAsrSelection>>;
+  hostDeviceId: string;
+  asr: { provider: 'tinyasr'; pcmSampleRate: 16000 };
+  settings: NonNullable<StoredMobileVoiceCredential['settings']>;
+  proxyApiKey?: never;
+};
+
+export function createMobileDictationSource(hostDeviceId: string): MobileDictationSource {
+  const tiny = mobileTinyAsrSelection();
+  if (!tiny) return createMobileCindyVoiceCredential(hostDeviceId);
+  return {
+    hostDeviceId,
+    tiny,
+    asr: { provider: 'tinyasr', pcmSampleRate: 16_000 },
+    settings: {
+      language: tiny.language,
+      refinementEnabled: false,
+      playInteractionSound: resolveMobileVoiceInteractionSound(hostDeviceId),
+    },
+  };
+}
 
 export function createMobileCindyVoiceCredential(
   hostDeviceId: string,

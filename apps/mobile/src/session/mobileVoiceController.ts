@@ -32,10 +32,12 @@ import { mobileDebugEnabled } from '@/debug/mobileDebugLog';
 import { recordMobileHealth } from '@/debug/structuredDiagnosticEvents';
 import type { StoredMobileVoiceCredential } from '@/session/mobileVoiceCredentialStore';
 import { redactMobileVoiceCredentialText } from '@/session/mobileVoiceCredentialRedaction';
+import { TinyAsrProvider } from './TinyAsrProvider';
 import { createMobileAsrProvider } from '@/session/mobileRealtimeAsrProvider';
 import {
   CINDY_MANAGED_REFINER_PROVIDER,
   type MobileCindyVoiceAsrConnection,
+  type MobileDictationSource,
 } from '@/session/mobileCindyVoiceSession';
 import {
   appendVoiceTranscriptDraftWithRange,
@@ -93,7 +95,7 @@ export type MobileVoiceControllerSession = {
 };
 
 type MobileVoiceControllerOptions = {
-  credential: StoredMobileVoiceCredential;
+  credential: MobileDictationSource;
   initialDraft: string;
   initialSelection?: MobileVoiceSelection;
   refinementContext?: DictationRefinementContext;
@@ -152,6 +154,9 @@ const MAX_DIAGNOSTIC_SAMPLE_RATE = 192_000;
 export function createMobileVoiceControllerSession(
   options: MobileVoiceControllerOptions,
 ): MobileVoiceControllerSession {
+  const source = options.credential;
+  const local = 'tiny' in source;
+  if (local) void options.asr?.stop().catch(() => undefined);
   const enableStartCue = options.credential.settings?.playInteractionSound === true;
   const startAudio = options.startAudio ?? (async (input) => {
     if (input.signal?.aborted) return async () => undefined;
@@ -174,17 +179,18 @@ export function createMobileVoiceControllerSession(
     options.credential.hostDeviceId,
     options.localVoiceInputHistory,
   );
-  const cloudAsr = options.asr ?? createMobileAsrProvider(options.credential, {
-    connectionProvider: options.connectionProvider,
-    recognitionHints,
-  });
-  const bufferedCloud = new BufferedAsrProvider(cloudAsr, ASR_NETWORK_RECOVERY_MAX_ATTEMPTS);
-  const onDeviceAsr = options.onDeviceAsr ?? null;
+  const primaryAsr: AsrProvider = local
+    ? new TinyAsrProvider(source.tiny)
+    : new BufferedAsrProvider(options.asr ?? createMobileAsrProvider(source, {
+      connectionProvider: options.connectionProvider,
+      recognitionHints,
+    }), ASR_NETWORK_RECOVERY_MAX_ATTEMPTS);
+  const onDeviceAsr = local ? null : options.onDeviceAsr ?? null;
   let startedSuccessfully = false;
   let managedRefinerWarmed = false;
   const hybridAsr = onDeviceAsr
     ? new HybridAsrProvider({
-      cloud: bufferedCloud,
+      cloud: primaryAsr,
       local: onDeviceAsr,
       cloudFlushBudgetMs: options.cloudFlushBudgetMs,
       onStatusChanged: (status) => {
@@ -196,9 +202,9 @@ export function createMobileVoiceControllerSession(
       onCloudTranscriptObserved: options.onCloudTranscriptObserved,
     })
     : null;
-  const asr = hybridAsr ?? bufferedCloud;
-  const refiner = options.refiner === undefined
-    ? createMobileRefiner(options.credential, {
+  const asr = hybridAsr ?? primaryAsr;
+  const refiner = local ? undefined : options.refiner === undefined
+    ? createMobileRefiner(source, {
       refinementContext: options.refinementContext,
       localVoiceInputHistory: options.localVoiceInputHistory,
       refinerTargetProvider: options.refinerTargetProvider,
@@ -558,7 +564,7 @@ export function createMobileVoiceControllerSession(
         maybeWarmManagedRefinerPromptCache();
         const trimmed = text.trim();
         const status = hybridAsr?.getStatus();
-        const activeSource = status ? status.activeSource : 'cloud';
+        const activeSource = local ? 'local' : status?.activeSource ?? 'cloud';
         const provisionalLocal = Boolean(status && activeSource === 'local' && !status.cloudFailed);
         if (source !== 'partial' && !provisionalLocal) {
           lastStableLiveText = trimmed;
@@ -575,10 +581,10 @@ export function createMobileVoiceControllerSession(
       },
       onSubmitted(text, segment) {
         const range = publishText(text, [segment.id], 'immediate');
-        const activeSource = hybridAsr ? hybridAsr.getStatus().activeSource : 'cloud';
+        const activeSource = local ? 'local' : hybridAsr?.getStatus().activeSource ?? 'cloud';
         lastStableLiveText = text.trim();
         options.onLiveTranscript?.({ settled: lastStableLiveText, pending: '', source: activeSource });
-        if (!hybridAsr && text.trim()) {
+        if (!local && !hybridAsr && text.trim()) {
           options.onCloudTranscriptObserved?.(text);
         }
         if (range) {
@@ -995,7 +1001,7 @@ function logMobileVoiceFailure(message: string, stage: 'microphone' | 'asr', err
   });
 }
 
-function redactMobileVoiceError(error: unknown, credential: StoredMobileVoiceCredential): Error {
+function redactMobileVoiceError(error: unknown, credential: MobileDictationSource): Error {
   const rateLimitMessage = mobileVoiceRateLimitMessage(error);
   if (rateLimitMessage) return new Error(rateLimitMessage);
   const message = redactMobileVoiceCredentialText(
@@ -1007,7 +1013,7 @@ function redactMobileVoiceError(error: unknown, credential: StoredMobileVoiceCre
   return redacted;
 }
 
-function mobileRefinerPromptCacheScope(credential: StoredMobileVoiceCredential): string {
+function mobileRefinerPromptCacheScope(credential: MobileDictationSource): string {
   return `mobile-voice:${credential.hostDeviceId}`;
 }
 

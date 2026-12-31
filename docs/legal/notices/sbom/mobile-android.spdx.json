@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "cindy-mobile-android",
-  "documentNamespace": "https://cindy.app/spdx/mobile-android/897d0e95b1f28a6a2cdd46b8fa1a185cbbd34a52b327e3697b7bce6b131480ff",
+  "documentNamespace": "https://cindy.app/spdx/mobile-android/e749f08d505239f6fc8febc78e2675fe69870071d13a3cabb16c195b815b51da",
   "creationInfo": {
-    "created": "2026-12-30T04:35:39Z",
+    "created": "2026-12-30T08:18:51Z",
     "creators": [
       "Tool: scripts/generate-third-party-notices.mjs"
     ]
@@ -109,6 +109,26 @@
       "filesAnalyzed": false,
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "name": "Silero VAD (TinyASR shared detection model)",
+      "SPDXID": "SPDXRef-Package-619edca56f1a38e6",
+      "versionInfo": "sha256:4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
+      "downloadLocation": "https://github.com/snakers4/silero-vad",
+      "filesAnalyzed": false,
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "name": "TinyASR (local speech engine and optional language packs)",
+      "SPDXID": "SPDXRef-Package-0cd56bf4da927b04",
+      "versionInfo": "c2e03f26442ab2e4b9e14c3919a85eede2f86d84",
+      "downloadLocation": "https://github.com/dkaraush/tinyasr",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
       "copyrightText": "NOASSERTION"
     },
     {
@@ -10821,6 +10841,16 @@
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
       "relatedSpdxElement": "SPDXRef-Package-1d15b57c9978e089"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-Package-619edca56f1a38e6"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-Package-0cd56bf4da927b04"
     },
     {
       "spdxElementId": "SPDXRef-DOCUMENT",

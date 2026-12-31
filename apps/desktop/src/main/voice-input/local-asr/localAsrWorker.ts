@@ -1,5 +1,7 @@
 import { createRequire } from 'node:module';
 import os from 'node:os';
+import path from 'node:path';
+import { createTinyAsrDecoder } from './tinyasr/decoder.js';
 
 import { joinDecodedPieces, planDecodeSegments } from './localAsrSegments.js';
 import {
@@ -32,6 +34,7 @@ if (!port) throw new Error('Local ASR must run in an Electron utility process.')
 let sherpa: SherpaModule | null = null;
 let recognizer: SherpaOfflineRecognizer | null = null;
 let loadedKey = '';
+let tiny: ReturnType<typeof createTinyAsrDecoder> | undefined;
 
 function loadSherpa(): SherpaModule {
   if (!sherpa) {
@@ -48,7 +51,7 @@ function normalizeLanguageHint(language: string | undefined): string {
   return base;
 }
 
-function buildRecognizerConfig(spec: LocalAsrModelSpec, language?: string): Record<string, unknown> {
+function buildRecognizerConfig(spec: Extract<LocalAsrModelSpec, { tokens: string }>, language?: string): Record<string, unknown> {
   const numThreads = Math.max(1, Math.min(4, os.cpus().length || 2));
   const normalizedLang = normalizeLanguageHint(language);
   return {
@@ -95,16 +98,23 @@ function handle(request: LocalAsrWorkerRequest): LocalAsrWorkerResponse {
   switch (request.op) {
     case 'init': {
       const nextKey = localAsrModelSpecKey(request.spec, normalizeLanguageHint(request.language));
-      if (recognizer && loadedKey === nextKey) {
+      if ((recognizer || tiny) && loadedKey === nextKey) {
         return { id: request.id, ok: true };
       }
-      const mod = loadSherpa();
-      recognizer = new mod.OfflineRecognizer(buildRecognizerConfig(request.spec, request.language));
+      tiny?.dispose();
+      tiny = undefined;
+      recognizer = null;
+      if ('tinyLanguage' in request.spec) {
+        tiny = createTinyAsrDecoder(path.join(__dirname, 'tinyasr.wasm'), request.spec);
+      } else {
+        const mod = loadSherpa();
+        recognizer = new mod.OfflineRecognizer(buildRecognizerConfig(request.spec, request.language));
+      }
       loadedKey = nextKey;
       return { id: request.id, ok: true };
     }
     case 'transcribe': {
-      const text = decodeSamples(request.samples, request.sampleRate);
+      const text = tiny ? tiny.decode(request.samples, request.sampleRate) : decodeSamples(request.samples, request.sampleRate);
       return { id: request.id, ok: true, text };
     }
   }

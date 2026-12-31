@@ -2,6 +2,7 @@ import type { DownloadProgress } from './downloadProgress';
 
 export const VOICE_LOCAL_ASR_CHANNELS = {
   getStatus: 'voice-input:local-asr:get-status',
+  tinyAsrAction: 'voice-input:local-asr:tiny-asr-action',
   downloadModel: 'voice-input:local-asr:download-model',
   cancelDownload: 'voice-input:local-asr:cancel-download',
   statusChanged: 'voice-input:local-asr:status-changed',
@@ -48,6 +49,7 @@ export function voiceLocalAsrModelLocalName(asset: VoiceLocalAsrModelAsset): str
 export type VoiceLocalAsrModelState = 'missing' | 'downloading' | 'ready' | 'failed';
 
 export type VoiceLocalAsrStatus = {
+  tinyAsr?: import('@cindy/voice-input-core').TinyAsrStatus;
   supported: boolean;
   modelState: VoiceLocalAsrModelState;
   downloadedBytes: number;

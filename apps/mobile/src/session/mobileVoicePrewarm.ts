@@ -1,3 +1,4 @@
+import { usingMobileTinyAsr } from './mobileTinyAsr';
 import {
   buildAsrRecognitionHints,
   hasAsrRecognitionHints,
@@ -36,6 +37,7 @@ type PendingPrewarm = {
 
 const PREWARM_MAX_AGE_MS = 15_000;
 
+
 let pendingPrewarm: PendingPrewarm | null = null;
 
 export function prewarmMobileVoiceStart(
@@ -47,6 +49,10 @@ export function prewarmMobileVoiceStart(
   },
 ): void {
   prewarmMobileRealtimeAudio();
+  if (usingMobileTinyAsr()) {
+    discardPendingPrewarm();
+    return;
+  }
   if (
     pendingPrewarm
     && pendingPrewarm.deviceId === deviceId
@@ -72,6 +78,10 @@ export function prewarmMobileVoiceStart(
 export function takePrewarmedMobileVoiceAsr(
   deviceId: string,
 ): Promise<PrewarmedMobileVoiceAsr | null> | null {
+  if (usingMobileTinyAsr()) {
+    discardPendingPrewarm();
+    return null;
+  }
   const entry = pendingPrewarm;
   if (!entry || entry.claimed || entry.deviceId !== deviceId || Date.now() - entry.createdAt >= PREWARM_MAX_AGE_MS) {
     return null;

@@ -1,4 +1,21 @@
 {
+  "tinyAsr": {
+    "title": "Dictado sin conexión",
+    "language": "Paquete de idioma",
+    "hint": "Transcribe en este dispositivo. Descarga solo los idiomas que necesites.",
+    "installed": "Descargado",
+    "download": "Descargar",
+    "use": "Usar en este dispositivo",
+    "active": "En uso",
+    "restore": "Volver al servicio anterior",
+    "remove": "Eliminar paquete",
+    "cancel": "Cancelar",
+    "error": "Comprueba la conexión y el espacio libre y vuelve a intentarlo.",
+    "search": "Buscar idiomas",
+    "includes": "Incluye",
+    "confirmRemove": "¿Eliminar este paquete de idioma?",
+    "missing": "Sin instalar"
+  },
   "openmoPush": {
     "privacy": "Recibe avisos cuando una tarea termine, falle o requiera atención. No incluyen el contenido de la conversación.",
     "pending": "El retransmisor aún no ha confirmado la entrega. Los avisos en segundo plano podrían no llegar."

@@ -4407,6 +4407,23 @@
           }
         }
       },
+      "tinyAsr": {
+        "title": "Dictado sin conexión",
+        "language": "Paquete de idioma",
+        "hint": "Transcribe en este dispositivo. Descarga solo los idiomas que necesites.",
+        "installed": "Descargado",
+        "download": "Descargar",
+        "use": "Usar en este dispositivo",
+        "active": "En uso",
+        "restore": "Volver al servicio anterior",
+        "remove": "Eliminar paquete",
+        "cancel": "Cancelar",
+        "error": "Comprueba la conexión y el espacio libre y vuelve a intentarlo.",
+        "search": "Buscar idiomas",
+        "includes": "Incluye",
+        "confirmRemove": "¿Eliminar este paquete de idioma?",
+        "missing": "Sin instalar"
+      },
       "offlineAsr": {
         "label": "Reconocimiento de voz sin conexión",
         "hint": "Cuando la red o el servicio de voz no están disponibles, tu voz se reconoce en este ordenador.",

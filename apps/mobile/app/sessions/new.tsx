@@ -479,7 +479,7 @@ import {
 } from '@/session/mobileVoiceStartup';
 import {
   CINDY_MANAGED_REFINER_PROVIDER,
-  createMobileCindyVoiceCredential,
+  createMobileDictationSource,
   MobileCindyVoiceRunContext,
 } from '@/session/mobileCindyVoiceSession';
 import {
@@ -4240,7 +4240,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
       void hydrateMobileVoiceDictionary(selectedDeviceId).catch(() => undefined);
       claimedPrewarm = prewarmedVoice;
       const rawCredential = prewarmedVoice?.credential
-        ?? createMobileCindyVoiceCredential(selectedDeviceId);
+        ?? createMobileDictationSource(selectedDeviceId);
       const credential = applyMobileVoiceInteractionSoundToCredential(rawCredential, selectedDeviceId);
       const voiceContext = prewarmedVoice
         ? prewarmedVoice.voiceContext
@@ -4401,7 +4401,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     clearVoiceSpeakerFiltered();
     setVoiceState('submitting');
     try {
-      const credential = createMobileCindyVoiceCredential(selectedDeviceId);
+      const credential = createMobileDictationSource(selectedDeviceId);
       const voiceContext = new MobileCindyVoiceRunContext(
         () => auth.getAccessToken(),
         () => auth.refreshAccessToken(),

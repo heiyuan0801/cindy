@@ -7,7 +7,7 @@ import { i18n } from '@/i18n';
 import type { AskCardAuth } from '@/session/askCardAuth';
 import {
   CINDY_MANAGED_REFINER_PROVIDER,
-  createMobileCindyVoiceCredential,
+  createMobileDictationSource,
   MobileCindyVoiceRunContext,
 } from '@/session/mobileCindyVoiceSession';
 import {
@@ -114,7 +114,7 @@ export async function startAskCardDictation(input: {
   });
   if (input.signal?.aborted) throw new AskCardVoiceCancelledError();
   warmOnDeviceSpeechAssets(onDeviceSpeechLocale);
-  const credential = createMobileCindyVoiceCredential(input.deviceId);
+  const credential = createMobileDictationSource(input.deviceId);
   const voiceContext = new MobileCindyVoiceRunContext(
     input.getAccessToken,
     input.refreshAccessToken,
@@ -185,7 +185,7 @@ export async function replayAskCardDictation(input: {
   getSelection: () => MobileVoiceSelection;
   onError: (message: string) => void;
 }): Promise<void> {
-  const credential = createMobileCindyVoiceCredential(input.deviceId);
+  const credential = createMobileDictationSource(input.deviceId);
   const voiceContext = new MobileCindyVoiceRunContext(
     input.getAccessToken,
     input.refreshAccessToken,

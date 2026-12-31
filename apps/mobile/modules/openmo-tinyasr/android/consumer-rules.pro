@@ -1,0 +1,2 @@
+-keep class dev.openmo.tinyasr.OpenMoTinyAsrModule { *; }
+-keep class dev.openmo.tinyasr.LocalSpeechEngine { *; }

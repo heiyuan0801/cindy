@@ -4359,6 +4359,23 @@
           }
         }
       },
+      "tinyAsr": {
+        "title": "Lokales Diktat",
+        "language": "Sprachpaket",
+        "hint": "Sprache auf diesem Gerät erkennen und nur benötigte Sprachen laden.",
+        "installed": "Heruntergeladen",
+        "download": "Herunterladen",
+        "use": "Auf diesem Gerät verwenden",
+        "active": "Aktiv",
+        "restore": "Vorherigen Dienst verwenden",
+        "remove": "Paket entfernen",
+        "cancel": "Abbrechen",
+        "error": "Netzwerk und freien Speicher prüfen und erneut versuchen.",
+        "search": "Sprachen suchen",
+        "includes": "Enthalten",
+        "confirmRemove": "Dieses Sprachpaket entfernen?",
+        "missing": "Nicht installiert"
+      },
       "offlineAsr": {
         "label": "Offline-Spracherkennung",
         "hint": "Wenn Netzwerk oder Sprachdienst nicht verfügbar sind, wird deine Sprache auf diesem Computer erkannt.",

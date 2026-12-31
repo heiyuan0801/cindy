@@ -8,7 +8,7 @@ import { classifySyncErrorCode } from '@/debug/syncErrorCode';
 import { i18n } from '@/i18n';
 import {
   CINDY_MANAGED_REFINER_PROVIDER,
-  createMobileCindyVoiceCredential,
+  createMobileDictationSource,
   MobileCindyVoiceRunContext,
 } from '@/session/mobileCindyVoiceSession';
 import { isMobileRealtimeAudioAvailable } from '@/session/mobileRealtimeAudio';
@@ -258,7 +258,7 @@ export function createMobileHybridHoldToTalkDriver(
         }, () => undefined);
 
         const credential = applyMobileVoiceInteractionSoundToCredential(
-          prewarmedVoice?.credential ?? createMobileCindyVoiceCredential(deviceId),
+          prewarmedVoice?.credential ?? createMobileDictationSource(deviceId),
           deviceId,
         );
         const defaultEndCue = credential.settings?.playInteractionSound === true;

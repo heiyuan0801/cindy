@@ -4321,6 +4321,23 @@
           }
         }
       },
+      "tinyAsr": {
+        "title": "本機聽寫",
+        "language": "語言包",
+        "hint": "在本機將語音轉成文字，只下載需要的語言包。",
+        "installed": "已下載",
+        "download": "下載",
+        "use": "在本機使用",
+        "active": "使用中",
+        "restore": "切回原語音服務",
+        "remove": "刪除語言包",
+        "cancel": "取消",
+        "error": "語言包暫時無法使用，請檢查網路和可用空間後重試。",
+        "search": "搜尋語言",
+        "includes": "包含",
+        "confirmRemove": "刪除這個語言包？",
+        "missing": "未安裝"
+      },
       "offlineAsr": {
         "label": "離線語音辨識",
         "hint": "網路中斷或語音服務無法使用時，改用這台電腦辨識你說的話。",

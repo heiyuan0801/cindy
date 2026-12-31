@@ -1828,6 +1828,7 @@ function resolveOfflineVoiceInputMode(): 'off' | 'fallback' | 'always' | 'blocke
   const settings = voiceInputDataStore.getSettings();
   const localAsr = getLocalAsrService();
   if (!settings.offlineAsrEnabled || !localAsr.supported) return 'off';
+  if (localAsr.tinySelected) return localAsr.isReady() ? 'always' : 'blocked';
   if (settings.offlineAsrAlwaysLocal && !localAsr.isReady()) return 'blocked';
   if (!localAsr.isReady()) return 'off';
   return settings.offlineAsrAlwaysLocal ? 'always' : 'fallback';
@@ -2797,7 +2798,8 @@ export function registerVoiceInputIpc(): void {
       ? 'always'
       : modeAfterReadiness;
     const alwaysLocal = offlineMode === 'always';
-    const shouldRefine = payload?.refinementEnabled !== false && !(alwaysLocal && useCindyVoiceService);
+    const shouldRefine = payload?.refinementEnabled !== false &&
+      !(alwaysLocal && (useCindyVoiceService || getLocalAsrService().tinySelected));
     const [
       {
         refinerChainProfiles,

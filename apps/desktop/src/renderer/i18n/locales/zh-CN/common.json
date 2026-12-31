@@ -4321,6 +4321,23 @@
           }
         }
       },
+      "tinyAsr": {
+        "title": "本机听写",
+        "language": "语言包",
+        "hint": "在本机转写语音，只下载需要的语言包。",
+        "installed": "已下载",
+        "download": "下载",
+        "use": "在本机使用",
+        "active": "使用中",
+        "restore": "切回原语音服务",
+        "remove": "删除语言包",
+        "cancel": "取消",
+        "error": "语言包暂不可用，请检查网络和剩余空间后重试。",
+        "search": "搜索语言",
+        "includes": "包含",
+        "confirmRemove": "删除这个语言包？",
+        "missing": "未安装"
+      },
       "offlineAsr": {
         "label": "离线语音识别",
         "hint": "网络断开或语音服务不可用时，改用这台电脑识别你说的话。",

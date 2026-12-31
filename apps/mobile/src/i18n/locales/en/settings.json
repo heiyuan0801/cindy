@@ -1,4 +1,21 @@
 {
+  "tinyAsr": {
+    "title": "Offline dictation",
+    "language": "Language pack",
+    "hint": "Recognize speech on this device. Download only the languages you need.",
+    "installed": "Downloaded",
+    "download": "Download",
+    "use": "Use on this device",
+    "active": "In use",
+    "restore": "Use previous service",
+    "remove": "Remove pack",
+    "cancel": "Cancel",
+    "error": "Could not use this pack. Check your network and free space, then try again.",
+    "search": "Search languages",
+    "includes": "Includes",
+    "confirmRemove": "Remove this language pack?",
+    "missing": "Not installed"
+  },
   "openmoPush": {
     "privacy": "Get alerts when a task finishes, fails or needs your attention. Alerts omit conversation content.",
     "pending": "This relay has not confirmed delivery support. Background alerts may not arrive."

@@ -1,4 +1,21 @@
 {
+  "tinyAsr": {
+    "title": "Ditado offline",
+    "language": "Pacote de idioma",
+    "hint": "Transcreva neste dispositivo. Baixe apenas os idiomas necessários.",
+    "installed": "Baixado",
+    "download": "Baixar",
+    "use": "Usar neste dispositivo",
+    "active": "Em uso",
+    "restore": "Voltar ao serviço anterior",
+    "remove": "Remover pacote",
+    "cancel": "Cancelar",
+    "error": "Verifique a rede e o espaço disponível e tente novamente.",
+    "search": "Buscar idiomas",
+    "includes": "Inclui",
+    "confirmRemove": "Remover este pacote de idioma?",
+    "missing": "Não instalado"
+  },
   "openmoPush": {
     "privacy": "Receba avisos quando uma tarefa terminar, falhar ou precisar de atenção. A conversa não é incluída.",
     "pending": "O retransmissor ainda não confirmou o envio. Os avisos em segundo plano podem não chegar."

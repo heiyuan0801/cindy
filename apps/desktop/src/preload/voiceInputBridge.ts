@@ -334,6 +334,8 @@ export function createVoiceInputBridge() {
       onStatusChanged: fanOutVoiceSpeakerStatusChanged,
     },
     localAsr: {
+      tinyAsrAction: (action: import('@cindy/voice-input-core').TinyAsrAction): Promise<VoiceLocalAsrStatus> =>
+        ipcRenderer.invoke(VOICE_LOCAL_ASR_CHANNELS.tinyAsrAction, action),
       getStatus: (): Promise<VoiceLocalAsrStatus> =>
         ipcRenderer.invoke(VOICE_LOCAL_ASR_CHANNELS.getStatus),
       downloadModel: (): Promise<VoiceLocalAsrStatus> =>

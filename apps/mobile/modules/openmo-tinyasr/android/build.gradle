@@ -1,0 +1,26 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dev.openmo.tinyasr'
+version = '0.1.0'
+def abis = (project.findProperty('reactNativeArchitectures') ?: 'armeabi-v7a,arm64-v8a,x86,x86_64').toString()
+
+android {
+  namespace 'dev.openmo.tinyasr'
+  defaultConfig {
+    minSdkVersion 24
+    ndk { abiFilters(*abis.split(',')) }
+    consumerProguardFiles 'consumer-rules.pro'
+  }
+  externalNativeBuild { cmake { path 'CMakeLists.txt' } }
+}
+
+def buildTinyAsr = tasks.register('buildTinyAsrRust', Exec) {
+  workingDir file('..')
+  commandLine (System.getenv('NODE_BINARY') ?: 'node'), 'build.mjs', 'android', abis
+}
+tasks.configureEach {
+  if (name == 'preBuild' || name.startsWith('configureCMake')) dependsOn buildTinyAsr
+}

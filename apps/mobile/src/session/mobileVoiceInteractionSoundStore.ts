@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { StoredMobileVoiceCredential } from '@/session/mobileVoiceCredentialStore';
+import type { MobileDictationSource } from '@/session/mobileCindyVoiceSession';
 
 const STORAGE_KEY_PREFIX = 'xdt.mobileVoiceInteractionSound.v1';
 const STORAGE_SCOPES_KEY = `${STORAGE_KEY_PREFIX}.scopes`;
@@ -42,10 +42,10 @@ export function resolveMobileVoiceInteractionSound(hostDeviceId: string): boolea
   return readCachedMobileVoiceInteractionSound(hostDeviceId) ?? true;
 }
 
-export function applyMobileVoiceInteractionSoundToCredential(
-  credential: StoredMobileVoiceCredential,
+export function applyMobileVoiceInteractionSoundToCredential<T extends MobileDictationSource>(
+  credential: T,
   hostDeviceId: string,
-): StoredMobileVoiceCredential {
+): T {
   const playInteractionSound = resolveMobileVoiceInteractionSound(hostDeviceId);
   if (credential.settings?.playInteractionSound === playInteractionSound) {
     return credential;

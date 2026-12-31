@@ -1,6 +1,9 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
 import path from 'node:path';
 
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { requestResponse } from '../../downloader/http.js';
+import { desktopTinyAsrStore, parseTinyAsrAction } from './tinyAsrStoreCore.js';
 import { getClientEndpoint } from '../../clientEndpointsService.js';
 import { createLogger } from '../../logger.js';
 import { assertTrustedAppRendererEvent, isTrustedAppRendererWindow } from '../../security/trustedAppRenderer.js';
@@ -34,9 +37,32 @@ class LocalAsrService {
     onChange: () => this.notifyChanged(),
     logger: log,
   });
-  private readonly engine = new LocalAsrEngineHost(() => this.store.getModelSpec());
+  private readonly tiny = IS_OPENMO_DESKTOP && this.supported ? desktopTinyAsrStore(
+    path.join(app.getPath('userData'), MODEL_DIR, 'tinyasr'), () => this.notifyChanged(),
+    async (url, init) => ({ response: await requestResponse(url, init) }),
+  ) : null;
+  private readonly engine = new LocalAsrEngineHost(() => this.tiny?.manager.language
+    ? this.tiny.spec()
+    : this.store.getModelSpec());
+
+  get tinySelected(): boolean {
+    return Boolean(this.tiny?.manager.language);
+  }
+
+  runTinyAction(input: unknown): VoiceLocalAsrStatus {
+    if (!this.tiny) throw new Error('TINY_ASR_UNSUPPORTED');
+    const action = parseTinyAsrAction(input);
+    try {
+      this.tiny.manager.run(action);
+      if (action.type === 'select') this.releaseEngine('model_changed');
+      return this.getStatus();
+    } catch {
+      throw new Error('TINY_ASR_ACTION_FAILED');
+    }
+  }
   private readonly changeListeners = new Set<() => void>();
   private lastReady: boolean | null = null;
+  private lastLanguage?: string | null;
 
   onReadyChanged(listener: () => void): () => void {
     this.changeListeners.add(listener);
@@ -47,10 +73,11 @@ class LocalAsrService {
     if (!this.supported) {
       return { supported: false, modelState: 'missing', downloadedBytes: 0, totalBytes: 0 };
     }
-    return { supported: true, ...this.store.getState() };
+    return { supported: true, ...this.store.getState(), ...(this.tiny ? { tinyAsr: this.tiny.manager.status() } : {}) };
   }
 
   isReady(): boolean {
+    if (this.tiny?.manager.language) return this.tiny.manager.ready;
     return this.supported && this.store.getModelSpec() !== null;
   }
 
@@ -71,6 +98,11 @@ class LocalAsrService {
 
   cancelDownload(): void {
     this.store.cancelDownload();
+    this.tiny?.manager.run({ type: 'cancel' });
+  }
+
+  cancelSenseVoiceDownload(): void {
+    this.store.cancelDownload();
   }
 
   releaseEngine(reason: string): void {
@@ -78,13 +110,15 @@ class LocalAsrService {
   }
 
   shutdown(): void {
+    this.cancelDownload();
     this.engine.shutdown('quit');
   }
 
   private notifyChanged(): void {
     const status = this.getStatus();
-    const ready = status.modelState === 'ready';
-    if (this.lastReady !== ready) {
+    const ready = this.isReady();
+    if (this.lastReady !== ready || this.lastLanguage !== this.tiny?.manager.language) {
+      this.lastLanguage = this.tiny?.manager.language;
       this.lastReady = ready;
       for (const listener of this.changeListeners) {
         try {
@@ -122,6 +156,11 @@ export function registerVoiceLocalAsrIpc(onReadyChanged?: () => void): void {
     return getLocalAsrService().getStatus();
   });
 
+  ipcMain.handle(channels.tinyAsrAction, (event, action: unknown): VoiceLocalAsrStatus => {
+    assertTrustedAppRendererEvent(event);
+    return getLocalAsrService().runTinyAction(action);
+  });
+
   ipcMain.handle(channels.downloadModel, (event): VoiceLocalAsrStatus => {
     assertTrustedAppRendererEvent(event);
     const local = getLocalAsrService();
@@ -132,7 +171,7 @@ export function registerVoiceLocalAsrIpc(onReadyChanged?: () => void): void {
   ipcMain.handle(channels.cancelDownload, (event): VoiceLocalAsrStatus => {
     assertTrustedAppRendererEvent(event);
     const local = getLocalAsrService();
-    local.cancelDownload();
+    local.cancelSenseVoiceDownload();
     return local.getStatus();
   });
 

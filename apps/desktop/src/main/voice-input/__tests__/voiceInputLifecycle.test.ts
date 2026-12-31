@@ -28,7 +28,7 @@ const m = vi.hoisted(() => {
   }
   return {
     deferred, plan, plans, providers, Provider, owner: 'owner-a', boundary: false, muted: false,
-    offlineEnabled: false, offlineAlwaysLocal: false, offlineReady: false, offlineSupported: true, cloud: true, serviceReady: true,
+    tinySelected: false, offlineEnabled: false, offlineAlwaysLocal: false, offlineReady: false, offlineSupported: true, cloud: true, serviceReady: true,
     localEngine: null as null | { warm: ReturnType<typeof vi.fn>; transcribe: ReturnType<typeof vi.fn> },
     warmOffline: vi.fn(async () => {}),
     refinerReadinessGate: null as null | { entered: ReturnType<typeof deferred>; release: ReturnType<typeof deferred> },
@@ -142,6 +142,7 @@ vi.mock('../local-asr/index.js', () => ({
   registerVoiceLocalAsrIpc: vi.fn(),
   getLocalAsrService: () => ({
     supported: m.offlineSupported,
+    tinySelected: m.tinySelected,
     isReady: () => m.offlineSupported && m.offlineReady,
     warm: m.warmOffline,
     cancelDownload: m.cancelOfflineDownload,
@@ -223,6 +224,7 @@ beforeEach(() => {
   m.serviceReady = true;
   m.offlineEnabled = false;
   m.offlineAlwaysLocal = false;
+  m.tinySelected = false;
   m.offlineReady = false;
   m.offlineSupported = true;
   m.localEngine = null;
@@ -1047,6 +1049,28 @@ describe('dictation that must stay on this computer', () => {
     expect(prewarmLiteLlmRefinerEndpoint).not.toHaveBeenCalled();
     expect(prewarmCodexResponsesEndpoint).not.toHaveBeenCalled();
     expect(prewarmRealtimeAsrWebSocketSession).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('keeps TinyASR local even with a configured provider (cloud=%s)', async (cloud) => {
+    m.offlineAlwaysLocal = false;
+    m.tinySelected = true;
+    m.cloud = cloud;
+    m.offlineReady = true;
+    const event = windowEvent();
+    const local = plan();
+    local.connect.resolve();
+    local.disposed.resolve();
+    await invoke('press-prewarm', event, { refinementEnabled: true });
+    await expect(invoke('start', event, { refinementEnabled: true })).resolves.toMatchObject({ ok: true });
+    expect(m.providers).toHaveLength(1);
+    expect(m.providers[0].candidates?.map(({ kind }) => kind)).toEqual(['local-sherpa-onnx']);
+    expect(m.outboundFetch).not.toHaveBeenCalled();
+    expect(prewarmLiteLlmRefinerEndpoint).not.toHaveBeenCalled();
+    expect(prewarmRealtimeAsrWebSocketSession).not.toHaveBeenCalled();
+    await invoke('cancel', event);
+    m.offlineReady = false;
+    await expect(start(event)).resolves.toMatchObject({ ok: false, error: VOICE_INPUT_LOCAL_MODEL_UNAVAILABLE_MESSAGE });
+    expect(m.outboundFetch).not.toHaveBeenCalled();
   });
 
   it('stops before connecting when the model disappears after a ready check', async () => {
