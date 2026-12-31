@@ -243,7 +243,7 @@ function bundleNativeDeps(buildPath: string, targetPlatform: string, targetArch:
     parcelWatcherPlatformPkg(targetPlatform, targetArch),
     ...sharpPlatformPkgs(targetPlatform, targetArch),
     ...reviewPdfRuntimePackages(targetPlatform, targetArch),
-    ...(targetPlatform === 'win32' ? ['koffi', `@koromix/koffi-win32-${targetArch}`] : []),
+    ...(['win32', 'darwin'].includes(targetPlatform) ? ['koffi', `@koromix/koffi-${targetPlatform}-${targetArch}`] : []),
     ...sherpaOnnxRuntimePackages(targetPlatform, targetArch),
   ];
   const nodePtyDir = resolvePackageDir('node-pty');
@@ -1906,7 +1906,7 @@ const config: ForgeConfig = {
     ...(process.env.OPENMO_ELECTRON_ZIP_DIR ? { electronZipDir: process.env.OPENMO_ELECTRON_ZIP_DIR } : {}),
     asar: {
       unpack:
-        '**/{@img/{sharp-libvips-*,sharp-win32-*},@koromix/koffi-win32-*,native/sqlite-vec,node-pty,sherpa-onnx-{darwin,win,linux}-*}/**',
+        '**/{@img/{sharp-libvips-*,sharp-win32-*},@koromix/koffi-{win32,darwin}-*,native/sqlite-vec,node-pty,sherpa-onnx-{darwin,win,linux}-*}/**',
     },
     name: CINDY_EXE,
     executableName: CINDY_EXE,
@@ -2240,6 +2240,11 @@ const config: ForgeConfig = {
           target: 'preload',
         },
         {
+          entry: 'src/main/releaseVerifyWorker.ts',
+          config: 'vite.node-worker.config.ts',
+          target: 'preload',
+        },
+        {
           entry: 'src/main/maker-host/claudeCliStatusWorker.ts',
           config: 'vite.node-worker.config.ts',
           target: 'preload',
@@ -2261,6 +2266,11 @@ const config: ForgeConfig = {
         },
         {
           entry: 'src/main/mcp-integrations/forgeIconConversionProcess.ts',
+          config: 'vite.forge-icon-conversion-process.config.ts',
+          target: 'preload',
+        },
+        {
+          entry: 'src/main/cindy-media/largeImageProcess.ts',
           config: 'vite.forge-icon-conversion-process.config.ts',
           target: 'preload',
         },

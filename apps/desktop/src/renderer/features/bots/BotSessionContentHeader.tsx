@@ -33,6 +33,9 @@ import { preloadBotSettingsDrawer } from './botRoutePreload';
 import { useBotProfiles } from './botStore';
 import { useCompanionCloud } from './companionCloudStore';
 import { botTopicUnreadCount } from './botTopicUnread';
+import { BotDmPinnedTopics } from './BotDmPinnedTopics';
+import type { BotDmPinnedTopicsValue } from './pinnedDmTopicSource';
+import { useRemoteTopicUnreadCount } from './remoteBotsSnapshot';
 import { useBotDmThreads } from './botDmThreadsContext';
 import { localCompanionAvatarActivity } from './teammateRosterStatus';
 import { PartnerTaskDoneVisit } from './PartnerTaskDoneVisit';
@@ -73,7 +76,8 @@ function BotSessionActions({
   const openSettings = useOpenBotSettings();
   const cloud = useCompanionCloud();
   const profile = useBotProfiles().find((candidate) => candidate.id === bot.id);
-  const topicUnread = toggleIndex && !bot.deviceId && profile ? botTopicUnreadCount(profile) : 0;
+  const remoteTopicUnread = useRemoteTopicUnreadCount(bot.deviceId, bot.id) ?? 0;
+  const topicUnread = !toggleIndex ? 0 : bot.deviceId ? remoteTopicUnread : profile ? botTopicUnreadCount(profile) : 0;
   const topicsLabel = t('bots.groupChat.server.thread.openIndex');
   const homeKnown =
     cloud.enabled &&
@@ -128,11 +132,15 @@ export function BotSessionContentHeader({
   bot,
   showActions = true,
   toggleIndex,
+  pinned,
+  openRootClientId,
   rightSidebarHost,
 }: {
   bot: BotChatIdentity;
   showActions?: boolean;
   toggleIndex?: () => void;
+  pinned?: BotDmPinnedTopicsValue;
+  openRootClientId?: string | null;
   rightSidebarHost?: RightSidebarHostBridge | null;
 }) {
   const { t } = useTranslation();
@@ -235,6 +243,7 @@ export function BotSessionContentHeader({
         )}
         <span className="min-w-0 truncate">{effectiveBot.name}</span>
       </button>
+      {pinned && pinned.topics.length > 0 && <BotDmPinnedTopics pinned={pinned} openRootClientId={openRootClientId} />}
       {showActions && <BotSessionActions bot={effectiveBot} toggleIndex={toggleIndex} rightSidebarHost={rightSidebarHost} />}
     </div>
   );
@@ -242,7 +251,10 @@ export function BotSessionContentHeader({
 
 export function BotSessionContentHeaderRegistration(props: { bot: BotChatIdentity }) {
   const { bot } = props;
-  const toggleIndex = useBotDmThreads()?.toggleIndex;
+  const threads = useBotDmThreads();
+  const toggleIndex = threads?.toggleIndex;
+  const pinned = threads?.pinned;
+  const openRootClientId = threads?.openRootClientId;
   const rightSidebarHost = useRightSidebarHost();
   const actionsInContent = window.electronAPI?.platform === 'win32';
   useRegisterContentHeader(useMemo(
@@ -251,10 +263,12 @@ export function BotSessionContentHeaderRegistration(props: { bot: BotChatIdentit
         bot={bot}
         showActions={!actionsInContent}
         toggleIndex={toggleIndex}
+        pinned={pinned}
+        openRootClientId={openRootClientId}
         rightSidebarHost={rightSidebarHost}
       />
     ),
-    [bot, actionsInContent, rightSidebarHost, toggleIndex],
+    [bot, actionsInContent, openRootClientId, pinned, rightSidebarHost, toggleIndex],
   ));
   return <>
     <PartnerTaskDoneVisit bot={bot} />

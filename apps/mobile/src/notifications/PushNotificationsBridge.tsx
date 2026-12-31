@@ -20,6 +20,7 @@ import { handleNotificationActionResponse } from './notificationActionRunner';
 import {
   captureActivePushTokenRead,
   configureForegroundNotificationBehavior,
+  invalidateRotatedPushRegistration,
   registerNotificationActionCategories,
   isPushSupported,
   readPushEnabled,
@@ -159,6 +160,7 @@ export function PushNotificationsBridge() {
         if (!enabled) { if (lastToken === token) lastToken = undefined; return; }
         if (openMo ? !openMoPushScope() : mobileAgentNetPushSelected() && !mobileAgentNetPushScope()) {
           if (lastToken === token) lastToken = undefined;
+          await invalidateRotatedPushRegistration(deviceToken.data);
           return;
         }
         await syncPushRegistration({ enabled, apiFetch: apiFetchRef.current, deviceToken, tokenRead });

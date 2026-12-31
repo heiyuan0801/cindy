@@ -19,6 +19,7 @@ export interface PlatformAsset {
   file: string;
   sha256: string;
   size: number;
+  managedHost?: true;
 }
 
 export interface AppManifest {

@@ -158,6 +158,7 @@ export default defineConfig(({ command, mode }) => {
     Object.prototype.hasOwnProperty.call(process.env, key)
       ? (process.env[key] ?? '')
       : (allEnv[key] ?? '');
+  const managedHost = managedHostBuild(process.env.CINDY_FORGE_HANDOVER);
   return {
     esbuild: production ? { charset: 'ascii', supported: { 'template-literal': false } } : undefined,
     plugins: [
@@ -179,7 +180,8 @@ export default defineConfig(({ command, mode }) => {
     define: {
       __OPENMO_DESKTOP__: true,
       __OPENMO_ENGINE_MIRROR__: JSON.stringify(openMoMirrorUrl(process.env.OPENMO_ENGINE_MIRROR)),
-      __CINDY_MANAGED_RELEASE__: JSON.stringify(managedHostBuild(process.env.CINDY_FORGE_HANDOVER)?.pin ?? null),
+      __CINDY_MANAGED_RELEASE__: JSON.stringify(managedHost?.pin ?? null),
+      __CINDY_PACKAGED_HANDOVER__: JSON.stringify(managedHost?.handover ?? null),
       'import.meta.env.VITE_CINDY_ORCA_TEAM_MODE': JSON.stringify(readMainEnv('VITE_CINDY_ORCA_TEAM_MODE')),
       'import.meta.env.VITE_CINDY_AUTH_REGION': JSON.stringify(
         readViteEnv('VITE_CINDY_AUTH_REGION'),

@@ -1,4 +1,5 @@
 import { openMo } from '@/config/openmo';
+import { isBotGroupPluginCard } from '@cindy/maker-shared/botGroupChat';
 import { randomUUID } from 'expo-crypto';
 import { createConversationListState } from '@cindy/maker-shared/chatConversationList';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -1681,7 +1682,9 @@ export function useChatServerGroup(groupId: string, enabled: boolean, threadRoot
     const readyAttachments = (input.attachments as RemoteSerializedAttachment[] | undefined) ?? [];
     const pendingUploads = (input.pendingUploads as PreparedOutboxAttachment[] | undefined) ?? [];
     const onUploadsCommitted = input.onUploadsCommitted as ((adopt?: MobileAttachmentHandoffReleaseOptions['adopt']) => void) | undefined;
+    if (input.pluginCard !== undefined && (latest.page.snapshot.room.kind === 'direct' || !isBotGroupPluginCard(input.pluginCard))) throw new Error('INVALID_PARAMS');
     const sendInput = {
+      ...(isBotGroupPluginCard(input.pluginCard) ? { pluginCard: input.pluginCard } : {}),
       ...(latest.page.snapshot.room.kind === 'direct' ? { conversationKind: 'direct' as const } : {}),
       clientId: String(input.clientId), text: String(input.text), ...(title ? { title } : {}), threadRootId,
       ...(threadRootId && !topicMode && input.alsoSendToMain === true ? { alsoSendToMain: true as const } : {}),

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { requestResponse } from '../../downloader/http.js';
 import { desktopTinyAsrStore, parseTinyAsrAction } from './tinyAsrStoreCore.js';
+import { resolveBusinessUserDataDir } from '../../attachedClientDataCore.js';
 import { getClientEndpoint } from '../../clientEndpointsService.js';
 import { createLogger } from '../../logger.js';
 import { assertTrustedAppRendererEvent, isTrustedAppRendererWindow } from '../../security/trustedAppRenderer.js';
@@ -27,6 +28,11 @@ class LocalAsrService {
   readonly supported = isLocalAsrPlatformSupported();
   private readonly store = new LocalAsrModelStore({
     dir: () => path.join(app.getPath('userData'), MODEL_DIR),
+    fallbackDirs: () => {
+      const current = app.getPath('userData');
+      const business = resolveBusinessUserDataDir(current);
+      return business !== current ? [path.join(business, MODEL_DIR)] : [];
+    },
     cdnBaseUrl: () => {
       try {
         return getClientEndpoint('cdnBaseUrl');

@@ -31,6 +31,7 @@ import { useSettingsSearchNavigation } from './SettingsSearchNavigation';
 import { useRemoteConnectionV2 } from '@/features/remote-connection-v2/useRemoteConnectionV2';
 import { NetworkProtocolCard, networkProtocolErrorMessage } from '@/features/remote-connection-v2/NetworkProtocolCard';
 import { RemoteConnectionV2Section } from '@/features/remote-connection-v2/RemoteConnectionV2Section';
+import { DeviceSharePanel } from '@/features/device-link/DeviceSharePanel';
 import { usePeerLinks } from '@/features/remote-connection-v2/usePeerLinks';
 import { forgetSeenDevice } from '@/features/remote-device/deviceSeenRegistry';
 import { toast } from '@/lib/toast';
@@ -89,7 +90,7 @@ function sshSummary(
 export function RemoteControlSection({ children }: { children?: ReactNode }) {
   const { entry, activation } = useSettingsSearchNavigation();
   const { t } = useTranslation();
-  const { mode, dataOwnerId, isAuthenticated, ownerBoundaryPending } = useAuth();
+  const { mode, dataOwnerId, dataOwnerGeneration, isAuthenticated, ownerBoundaryPending } = useAuth();
   const account = useOpenMoAccount();
   const deviceLinkAvailable = IS_OPENMO_DESKTOP ? !!account.profile && !!dataOwnerId : mode === 'cloud';
   const relay = useSelfHostedRelayState(deviceLinkAvailable);
@@ -266,6 +267,9 @@ export function RemoteControlSection({ children }: { children?: ReactNode }) {
               )}
             </CloudDeviceDirectory>
             {v2.enabled ? <RemoteConnectionV2Section s={s} relay={relay} peerLinks={peerLinks} deepLink={topologyDeepLink} /> : null}
+            {isAuthenticated && !ownerBoundaryPending && dataOwnerId && window.electronAPI?.deviceShare && (
+              <DeviceSharePanel key={dataOwnerGeneration} />
+            )}
             <section id={remoteControlSettings.relay.targetId} className="flex flex-col gap-3">
               <div className="flex flex-col gap-0.5">
                 <h3 className={SETTINGS_SECTION_TITLE_CLASS}>

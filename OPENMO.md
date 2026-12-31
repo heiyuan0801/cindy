@@ -1,6 +1,6 @@
 # OpenMo Desktop
 
-[OpenMo Desktop](https://github.com/heiyuan0801/cindy/tree/feat/openmo-desktop) 是 [Cindy](https://github.com/makecindy/cindy) 的独立桌面客户端分支，基于上游提交 `35bbfc46`。沿用 Apache-2.0 许可证，变更说明见 [NOTICE](NOTICE)。OpenMo 提供模型 API。客户端不包含 Sub2API 后台，也不会自动创建账号或密钥。
+[OpenMo Desktop](https://github.com/heiyuan0801/cindy/tree/feat/openmo-desktop) 是 [Cindy](https://github.com/makecindy/cindy) 的独立桌面客户端分支，已同步到上游 [v0.1.219-beta](https://github.com/makecindy/cindy/releases/tag/v0.1.219-beta)（`2b2ad105`）。沿用 Apache-2.0 许可证，变更说明见 [NOTICE](NOTICE)。OpenMo 提供模型 API。客户端不包含 Sub2API 后台，也不会自动创建账号或密钥。
 
 ## 浏览器授权
 

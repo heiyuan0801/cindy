@@ -430,7 +430,7 @@ export function MyPluginsPage({
   }, [cache, ownerKey, ownerMatches, query, filter, page, detail, selectedRelease, collapsed, versionPage, installationRead]);
 
   const refresh = useCallback(
-    async (cursor?: string, keepHistory = false) => {
+    async (cursor?: string, keepHistory = false, retryFeedbackNow = false) => {
       if (!contributor || !ownerMatches) return;
       if (!selectedId && publicListHiddenRef.current) {
         publicListSkipped.current = true;
@@ -486,7 +486,7 @@ export function MyPluginsPage({
           );
         }
         lastRefresh.current = Date.now();
-        void reviewUpdates.refresh();
+        void reviewUpdates.refresh(retryFeedbackNow);
         setFailure(null);
       } catch (error) {
         if (mounted.current && request.current === id && currentOwner.current === owner) {
@@ -590,8 +590,8 @@ export function MyPluginsPage({
       snapshotRequest.current++;
     };
   }, [loadVersions, submissionRevision]);
-  const refreshAll = useCallback(async (keepHistory = false) => {
-    await Promise.all([refresh(undefined, keepHistory), loadVersions(undefined, keepHistory)]);
+  const refreshAll = useCallback(async (keepHistory = false, retryFeedbackNow = false) => {
+    await Promise.all([refresh(undefined, keepHistory, retryFeedbackNow), loadVersions(undefined, keepHistory)]);
   }, [refresh, loadVersions]);
   const refreshAllRef = useRef(refreshAll);
   refreshAllRef.current = refreshAll;
@@ -934,7 +934,7 @@ export function MyPluginsPage({
         disabled={!contributor}
         onClick={() => {
           if (isOrg && !isDetail) setTeamRefresh((value) => value + 1);
-          void refreshAll();
+          void refreshAll(false, true);
         }}
       >
         <RotateCw size={16} />

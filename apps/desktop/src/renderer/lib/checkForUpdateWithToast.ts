@@ -53,6 +53,7 @@ export function checkForUpdateWithToast(
 
   let latestVersion = options?.version;
   let announcedDownloading = false;
+  let supersedingTargetVersion: string | undefined;
   let settled = false;
 
   const run = (async () => {
@@ -76,7 +77,12 @@ export function checkForUpdateWithToast(
         announcedDownloading = true;
         releaseManifestLock();
         requestUpdateBannerReveal();
-        const downloadingVersion = payload.status === 'downloading' ? latestVersion : undefined;
+        if (payload.status === 'superseding') {
+          supersedingTargetVersion = payload.downloadingVersion;
+        }
+        const downloadingVersion =
+          payload.downloadingVersion ??
+          (payload.status === 'downloading' ? latestVersion : undefined);
         toast.info(formatDownloadingMessage(t, downloadingVersion), {
           duration: INFO_TOAST_DURATION_MS,
         });
@@ -115,8 +121,16 @@ export function checkForUpdateWithToast(
             toast.warning(t(warningKey));
             break;
           }
-          const readyVersion = latestVersion
-            ?? (snapshot?.status === 'ready' ? snapshot.version : undefined);
+          const readyVersion =
+            (snapshot?.status === 'ready' ? snapshot.version : undefined) ?? latestVersion;
+          if (
+            supersedingTargetVersion &&
+            readyVersion &&
+            readyVersion !== supersedingTargetVersion
+          ) {
+            toast.error(t('titleBar.updateCheckToast.downloadFailed'));
+            break;
+          }
           toast.success(formatReadyMessage(t, readyVersion), {
             duration: INFO_TOAST_DURATION_MS,
           });

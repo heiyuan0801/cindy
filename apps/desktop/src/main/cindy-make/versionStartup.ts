@@ -4,12 +4,16 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { isHostProfileAdopted } from '@cindy/maker-core/handover-gate';
 import { resolveClientEndpointsStrict } from '@cindy/maker-shared/client-endpoints';
 import { CINDY_MAKE_ENABLED } from '@cindy/maker-shared/cindy-make-feature';
 import { CURRENT_CINDY_REGION } from '../../shared/brandRegion.js';
+import { resolveBusinessUserDataDir } from '../attachedClientDataCore.js';
+import { desktopRuntimeKind } from '../hostDelegationEnv.js';
 import { createLogger } from '../logger.js';
 import { t } from '../i18n.desktop.js';
 import { observeDesktopStartupResult } from '../devStartupStatus.js';
+import { hasManagedRetirement } from '../profileHandoverLauncher.js';
 import { spawnCommandPty } from '../terminal/ptyFactory.js';
 import { makeTestEnvironment } from './testRunner.js';
 import { getMakeRuntimeSourceIdentity } from './runtimeVersion.js';
@@ -394,9 +398,18 @@ export async function rememberOriginalVersion(node?: string): Promise<OriginalVe
   recordCindyVersionActive();
   return original;
 }
+function isPersonalVersionBlockedByHost(profile: string): boolean {
+  const businessProfile = resolveBusinessUserDataDir(profile);
+  return (
+    hasManagedRetirement() ||
+    desktopRuntimeKind(process.env) === 'client' ||
+    isHostProfileAdopted(businessProfile)
+  );
+}
+
 export function recordCindyVersionActive(): void {
   const profile = app.getPath('userData');
-  if (helper || !fs.existsSync(versionsRoot(profile))) return;
+  if (helper || isPersonalVersionBlockedByHost(profile) || !fs.existsSync(versionsRoot(profile))) return;
   assertVersionDirectory(profile, versionsRoot(profile));
   const scope =
     getCindyVersionLockScope() ??
@@ -408,9 +421,12 @@ export function recordCindyVersionActive(): void {
   });
 }
 export function finishCindyVersionStartup(): void {
-  recordCindyVersionActive();
-  if (helper) return;
   const profile = app.getPath('userData');
+  if (helper || isPersonalVersionBlockedByHost(profile)) {
+    deferredSelection = undefined;
+    return;
+  }
+  recordCindyVersionActive();
   const selection = deferredSelection;
   deferredSelection = undefined;
   void (async () => {
@@ -434,6 +450,9 @@ export async function startVersionHandoff(
 ): Promise<void> {
   if (switching) throw versionError('busy');
   const profile = currentVersionProfile();
+  if (targetId !== 'original' && isPersonalVersionBlockedByHost(profile.userData)) {
+    throw versionError('incompatible');
+  }
   const original =
     currentId === 'original' ? describeOriginalVersion() : readOriginalVersion(profile.userData);
   if (!original) throw versionError('unavailable');
@@ -687,6 +706,7 @@ export async function dispatchCindyVersionStartup(): Promise<boolean> {
     return true;
   }
   const profile = app.getPath('userData');
+  if (isPersonalVersionBlockedByHost(profile)) return false;
   const restoreOriginal = !CINDY_MAKE_ENABLED || process.argv.includes(RESTORE_ORIGINAL_FLAG);
   if (restoreOriginal && fs.existsSync(versionsRoot(profile))) deferredSelection = 'original';
   if (fs.existsSync(versionsRoot(profile))) {
