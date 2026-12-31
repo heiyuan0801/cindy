@@ -1,4 +1,16 @@
+import { normalizeAndroidCertificateSha256, readAndroidCertificateSha256FromPemOutput } from './android-local.mjs';
+
 export const tagPrefix = 'openmo-mobile-v';
+
+export function verifyOpenMoApkSigner(output, expected) {
+  if (output.match(/-----BEGIN CERTIFICATE-----/g)?.length !== 1) {
+    throw new Error('Expected exactly one APK signing certificate');
+  }
+  const actual = readAndroidCertificateSha256FromPemOutput(output, 'OpenMo APK');
+  if (actual !== normalizeAndroidCertificateSha256(expected)) {
+    throw new Error('APK signer does not match the OpenMo release keystore');
+  }
+}
 
 export function versionInputs(env) {
   const pushed = env.GITHUB_EVENT_NAME === 'push';

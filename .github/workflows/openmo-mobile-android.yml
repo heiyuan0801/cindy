@@ -142,18 +142,25 @@ jobs:
           JS
           (cd android && ./gradlew --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a,x86_64 :app:assembleRelease)
           apk=android/app/build/outputs/apk/release/app-release.apk
-          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
-          "$tools/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/verified.txt"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify --verbose --print-certs-pem "$apk" > "$RUNNER_TEMP/verified.txt"
           if [[ "$signing" == release ]]; then
             expected=$(keytool -exportcert -keystore "$XDT_ANDROID_KEYSTORE_PATH" -storepass:env XDT_ANDROID_KEYSTORE_PASSWORD -alias "$XDT_ANDROID_KEY_ALIAS" | sha256sum | cut -d' ' -f1)
-            grep -Fq "Signer #1 certificate SHA-256 digest: $expected" "$RUNNER_TEMP/verified.txt"
+            node --input-type=module - "$RUNNER_TEMP/verified.txt" "$expected" <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { verifyOpenMoApkSigner } from './scripts/lib/openmo-mobile-release.mjs';
+          verifyOpenMoApkSigner(readFileSync(process.argv[2], 'utf8'), process.argv[3]);
+          JS
           fi
           if [[ -x "$tools/aapt2" ]]; then
             "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
           else
             "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
           fi
-          grep -Fq "package: name='dev.openmo.mobile' versionCode='$OPENMO_MOBILE_BUILD' versionName='$OPENMO_MOBILE_VERSION'" "$RUNNER_TEMP/badging.txt"
+          grep -Fq "package: name='dev.openmo.mobile' versionCode='$OPENMO_MOBILE_BUILD' versionName='$OPENMO_MOBILE_VERSION'" "$RUNNER_TEMP/badging.txt" || {
+            echo "::error::APK package name, version code or version name did not match the requested OpenMo build"
+            exit 1
+          }
           mkdir -p "$GITHUB_WORKSPACE/apks"
           cp "$apk" "$GITHUB_WORKSPACE/apks/OpenMo-$OPENMO_MOBILE_VERSION-android-$signing.apk"
           (cd "$GITHUB_WORKSPACE/apks" && sha256sum *.apk > SHA256SUMS-android.txt)

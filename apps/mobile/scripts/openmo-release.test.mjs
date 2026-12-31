@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { createHash } from 'node:crypto';
+import { createHash, X509Certificate } from 'node:crypto';
+import { rootCertificates } from 'node:tls';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,10 +11,22 @@ import {
   assertIpaMetadata, assertProfile, BUNDLE, buildExportOptionsPlist, iosCapabilities,
   parseProvisioningProfiles, signingMode, validateOpenMoIosConfig,
 } from './lib/openmo-ios-release.mjs';
-import { releasePlan, versionInputs } from './lib/openmo-mobile-release.mjs';
+import { releasePlan, verifyOpenMoApkSigner, versionInputs } from './lib/openmo-mobile-release.mjs';
 
 const require = createRequire(import.meta.url);
 const { openMoPods } = require('../plugins/with-onnxruntime-pod-mirror.js');
+
+test('OpenMo verifies the actual APK signer across Android Build Tools 36 and 37', () => {
+  const [pem, other] = rootCertificates;
+  const expected = createHash('sha256').update(new X509Certificate(pem).raw).digest('hex');
+  for (const label of ['Signer #1', 'V3.0 Signer:']) {
+    const summary = `${label} certificate SHA-256 digest: ${expected}\n`;
+    verifyOpenMoApkSigner(summary + pem, expected);
+    assert.throws(() => verifyOpenMoApkSigner(summary, expected), /exactly one/);
+    assert.throws(() => verifyOpenMoApkSigner(summary + other, expected), /does not match/);
+    assert.throws(() => verifyOpenMoApkSigner(summary + pem + '\n' + other, expected), /exactly one/);
+  }
+});
 
 test('OpenMo prefers the upstream archive and verifies a fallback after a TLS or digest failure', (t) => {
   const temp = mkdtempSync(join(tmpdir(), 'openmo-ios-pods-'));
