@@ -83,10 +83,14 @@ test('provisioning matches precisely the enabled extension targets', () => {
 });
 
 test('export options preserve versions and escape profile names', () => {
-  const profilesByBundleId = { [BUNDLE]: 'OpenMo A&B <store>' };
+  const profilesByBundleId = {
+    [BUNDLE]: 'OpenMo A&B <store>',
+    [BUNDLE + '.expo-sharing-extension']: 'OpenMo "Share" & Export',
+  };
   for (const method of ['app-store-connect', 'ad-hoc']) {
     const options = plist.parse(buildExportOptionsPlist({ method, teamId: team, profilesByBundleId }));
-    assert.deepEqual(options.provisioningProfiles, profilesByBundleId);
+    assert.deepEqual({ ...options.provisioningProfiles }, profilesByBundleId);
+    assert.equal(options.teamID, team);
     assert.equal(options.signingStyle, 'manual');
     assert.equal(options.method, method);
     assert.equal(options.manageAppVersionAndBuildNumber, false);

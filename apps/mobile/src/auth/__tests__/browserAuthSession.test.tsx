@@ -340,6 +340,7 @@ describe('browser auth session lifecycle (real AuthProvider, mocked native/netwo
     const relay = 'https://relay.openmo.dev';
     vi.spyOn(build, 'openMo', 'get').mockReturnValue({
       origin: 'https://openmo.dev', relay, agentNet: false, push: false, chat: false, voice: false, remoteDesktop: false,
+      appleSignIn: false,
     });
     const network = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({
       token_type: 'Bearer', access_token: 'temporary', refresh_token: 'rotating', expires_in: 900, refresh_expires_in: 3600,
