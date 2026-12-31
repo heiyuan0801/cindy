@@ -483,7 +483,7 @@
     "skippedMore_many": "{{count}} autres éléments non listés."
   },
   "sharedTask": {
-    "officialRelayNote": "Les partages Agent-Net utilisent le relais de l’invitation ; les anciens partages utilisent toujours le relais Cindy.",
+    "officialRelayNote": "Les partages Agent-Net utilisent le relais indiqué dans l’invitation. Le relais officiel OpenMo relie les appareils du même compte.",
     "selfJoin": "Vous avez lancé cette tâche partagée, vous n'avez donc pas besoin de la rejoindre. Ouvrez-la depuis « Partagées par moi ».",
     "manageSharing": "Gérer le partage",
     "manageMembers": "Gérer les membres…",
@@ -592,7 +592,7 @@
     "guestDelegationLoadError": "Impossible de charger ce réglage. Réessayez."
   },
   "providerShare": {
-    "officialRelayNote": "Les partages Agent-Net utilisent le relais de l’invitation ; les anciens partages utilisent toujours le relais Cindy.",
+    "officialRelayNote": "Les partages Agent-Net utilisent le relais indiqué dans l’invitation. Le relais officiel OpenMo relie les appareils du même compte.",
     "owned": {
       "title": "Fournisseurs que je partage"
     },
@@ -7852,16 +7852,16 @@
     "remoteControl": {
       "relay": {
         "summary": {
-          "official": "Relais Cindy"
+          "official": "Relais OpenMo"
         },
-        "description": "Par défaut, le contrôle à distance entre vos appareils passe par le relais Cindy. Vous pouvez aussi déployer un relais sur votre propre serveur, en faire tourner un sur cet ordinateur ou rejoindre le relais d'un autre de vos ordinateurs. La connexion, les modèles et les autres services ne sont pas concernés.",
+        "description": "Les appareils connectés au même compte OpenMo se détectent automatiquement via relay.openmo.dev. Activez le contrôle à distance sur l’ordinateur pour autoriser l’accès. Vous pouvez aussi déployer ou rejoindre un relais personnalisé.",
         "current": "Utilisé",
         "ownerName": "Cet ordinateur",
-        "unavailable": "Pour utiliser votre propre relais, connectez-vous à Cindy et vérifiez que le trousseau du système est disponible.",
-        "limits": "Les partages Agent-Net utilisent le relais indiqué dans l’invitation. Les notifications système nécessitent un service de notifications push configuré sur ce relais. Les anciens partages utilisent toujours le relais Cindy.",
+        "unavailable": "Pour utiliser votre propre relais, connectez-vous à OpenMo et vérifiez que le trousseau du système est disponible.",
+        "limits": "Les partages Agent-Net utilisent le relais indiqué dans l’invitation. Les notifications système nécessitent un service de notifications push configuré sur ce relais. Le relais officiel OpenMo relie les appareils du même compte.",
         "actions": {
           "join": "Rejoindre un autre relais",
-          "useOfficial": "Revenir au relais Cindy",
+          "useOfficial": "Revenir au relais OpenMo",
           "editHost": "Modifier les paramètres",
           "deploy": "Déployer sur mon serveur"
         },
@@ -7905,7 +7905,7 @@
           "calloutIsolation": "L’autre personne ne peut joindre que ses propres appareils et ne voit pas les vôtres. Pour qu’elle utilise vos Agents ou modèles, partagez-les séparément.",
           "calloutPrivacy": "Les connexions sont chiffrées de bout en bout : vous ne voyez pas leur contenu. En tant que propriétaire du relais, vous voyez quand ses appareils communiquent et quel volume de données ils utilisent.",
           "calloutOwnDevices": "Vos propres appareils n’ont pas besoin de ce lien : une fois connectés au même compte, ils voient ce relais dans leur liste d’itinéraires.",
-          "calloutOwnFallback": "Les appareils connectés à votre compte voient généralement ce relais dans la liste sans lien. Utilisez ce lien quand le service de compte Cindy est injoignable.",
+          "calloutOwnFallback": "Les appareils connectés à votre compte voient généralement ce relais dans la liste sans lien. Utilisez ce lien quand le service de compte OpenMo est injoignable.",
           "done": "Terminé",
           "regenerate": "Créer un nouveau lien",
           "regenerated": "Nouveau lien créé"
@@ -7953,7 +7953,7 @@
         },
         "join": {
           "title": "Rejoindre un autre relais",
-          "hint": "Collez le lien de partage que vous avez reçu. Cindy bascule dès que la demande est approuvée.",
+          "hint": "Collez le lien de partage que vous avez reçu. OpenMo bascule dès que la demande est approuvée.",
           "placeholder": "Collez le lien de partage",
           "submit": "Rejoindre",
           "connecting": "Connexion au relais…",
@@ -7963,32 +7963,32 @@
         "issue": {
           "removed": "Cet ordinateur a été retiré du relais, ou le relais a été arrêté.",
           "unauthorized": "Le relais n'accepte plus l'identifiant de cet ordinateur.",
-          "next": "Rejoignez-le à nouveau, ou revenez au relais Cindy."
+          "next": "Rejoignez-le à nouveau, ou revenez au relais OpenMo."
         },
         "confirm": {
           "ownerTitle": "Arrêter le relais sur cet ordinateur ?",
-          "ownerDescription": "Les appareils qui l'ont rejoint seront déconnectés et prévenus que le relais a été arrêté. Cet ordinateur revient au relais Cindy.",
-          "memberTitle": "Revenir au relais Cindy ?",
-          "memberDescription": "Cet ordinateur quitte « {{name}} » et utilise le relais Cindy. Pour le rejoindre à nouveau, demandez un nouveau lien de partage.",
-          "sharedOwnerTitle": "Revenir au relais Cindy ?",
-          "sharedOwnerDescription": "Cet ordinateur quitte « {{name}} » et utilise le relais Cindy ; vos appareils qui l’ont rejoint par son intermédiaire sont aussi déconnectés. Pour l’utiliser à nouveau, demandez un nouveau partage.",
-          "serverTitle": "Revenir au relais Cindy ?",
+          "ownerDescription": "Les appareils qui l'ont rejoint seront déconnectés et prévenus que le relais a été arrêté. Cet ordinateur revient au relais OpenMo.",
+          "memberTitle": "Revenir au relais OpenMo ?",
+          "memberDescription": "Cet ordinateur quitte « {{name}} » et utilise le relais OpenMo. Pour le rejoindre à nouveau, demandez un nouveau lien de partage.",
+          "sharedOwnerTitle": "Revenir au relais OpenMo ?",
+          "sharedOwnerDescription": "Cet ordinateur quitte « {{name}} » et utilise le relais OpenMo ; vos appareils qui l’ont rejoint par son intermédiaire sont aussi déconnectés. Pour l’utiliser à nouveau, demandez un nouveau partage.",
+          "serverTitle": "Revenir au relais OpenMo ?",
           "serverDescription": "Le relais « {{name}} » continue de fonctionner sur votre serveur, et les appareils qui l'ont rejoint peuvent toujours communiquer par son intermédiaire. Vous pouvez y rebasculer cet ordinateur à tout moment."
         },
         "errors": {
           "INVALID_LINK": "Le lien de partage ou l'adresse n'est pas valide.",
           "UNREACHABLE": "Impossible de joindre ce relais. Vérifiez que cet ordinateur peut ouvrir l'adresse du lien.",
-          "NOT_A_RELAY": "Cette adresse n'est pas un relais Cindy.",
+          "NOT_A_RELAY": "Cette adresse n'est pas un relais OpenMo.",
           "INCOMPATIBLE": "La version de ce relais n'est pas compatible. Mettez à jour OpenMo sur les deux ordinateurs.",
-          "ACCOUNT_MISMATCH": "Ce relais appartient à un autre compte Cindy.",
+          "ACCOUNT_MISMATCH": "Ce relais appartient à un autre compte OpenMo.",
           "CODE_INVALID": "Ce lien de partage a expiré ou a déjà été utilisé. Demandez-en un nouveau.",
           "RATE_LIMITED": "Trop de tentatives. Réessayez dans quelques minutes.",
           "REJECTED": "La demande a été refusée.",
           "EXPIRED": "Délai d'approbation dépassé. Rejoignez de nouveau le relais.",
           "CANCELLED": "Annulé.",
           "FAILED": "L'action n'a pas abouti.",
-          "HOSTING": "Cet ordinateur fait tourner un relais. Revenez au relais Cindy avant d'en rejoindre un autre.",
-          "NOT_SIGNED_IN": "Connectez-vous d'abord à Cindy.",
+          "HOSTING": "Cet ordinateur fait tourner un relais. Revenez au relais OpenMo avant d'en rejoindre un autre.",
+          "NOT_SIGNED_IN": "Connectez-vous d'abord à OpenMo.",
           "SECURE_STORAGE_UNAVAILABLE": "Le trousseau du système n'est pas disponible : l'identifiant du relais ne peut pas être stocké en sécurité.",
           "PORT_IN_USE": "Le port {{port}} est déjà utilisé. Choisissez-en un autre.",
           "START_FAILED": "Le relais n'a pas pu démarrer. Essayez un autre port.",
@@ -8018,7 +8018,7 @@
           "OWNER_MISMATCH": "Le relais a renvoyé un certificat qui n'a pas été émis par le propriétaire indiqué dans le lien de partage. Vous êtes peut-être connecté à un faux relais : la connexion a donc été interrompue.",
           "OWNER_UNAVAILABLE": "« {{device}} » n’a pas répondu. Vérifiez que OpenMo y est ouvert et en ligne, ou demandez un lien de partage.",
           "RELAY_UNAVAILABLE": "« {{device}} » n’utilise plus ce relais.",
-          "ACCOUNT_DIRECTORY_UNAVAILABLE": "Le service de compte Cindy est injoignable : impossible de charger les relais de votre compte. Vous pouvez demander un lien de partage.",
+          "ACCOUNT_DIRECTORY_UNAVAILABLE": "Le service de compte OpenMo est injoignable : impossible de charger les relais de votre compte. Vous pouvez demander un lien de partage.",
           "SHARE_UNSUPPORTED": "Ce relais appartient à un autre compte et ne peut pas encore être partagé avec d’autres comptes. Demandez à la personne d’activer Agent-Net (un relais sur son serveur doit aussi passer à la dernière version), puis de le partager à nouveau."
         },
         "deploy": {
@@ -8047,7 +8047,7 @@
           "check": {
             "checking": "Vérification du serveur…",
             "checkingHint": "Connexion au serveur pour vérifier son système, ses ports et les services existants.",
-            "idle": "Une fois le serveur choisi, Cindy vérifie s'il est possible d'y déployer le relais.",
+            "idle": "Une fois le serveur choisi, OpenMo vérifie s'il est possible d'y déployer le relais.",
             "ready": "Prêt à déployer",
             "blocked": "Déploiement automatique impossible",
             "recheck": "Vérifier à nouveau",
@@ -8137,7 +8137,7 @@
           "switchFromMember": "Cet ordinateur quitte {{name}}. Pour le rejoindre plus tard, son propriétaire devra créer un nouveau lien de partage.",
           "switchFromShared": "Cet ordinateur quitte « {{name}} », et vos appareils qui l’ont rejoint par son intermédiaire sont aussi déconnectés. Pour l’utiliser à nouveau, demandez un nouveau partage.",
           "switchConfirm": "Basculer",
-          "switchFromOfficial": "Le contrôle à distance entre appareils passera par « {{name}} ». Les partages Agent-Net utilisent le relais de l’invitation ; les anciens partages utilisent toujours le relais Cindy.",
+          "switchFromOfficial": "Le contrôle à distance entre appareils passera par « {{name}} ». Les partages Agent-Net utilisent le relais indiqué dans l’invitation. Le relais officiel OpenMo relie les appareils du même compte.",
           "switchToAccount": "Ce relais appartient à votre compte. « {{device}} » autorise automatiquement cet ordinateur, sans lien de partage.",
           "accountJoining": "Connexion en cours, en attente de l’accord de « {{device}} »…",
           "accountManagedOn": "Géré sur « {{device}} »",
@@ -8956,7 +8956,7 @@
             "officialShort": "Officiel",
             "selfHostedShort": "Auto-hébergé",
             "sharerRelayShort": "Relais du partageur",
-            "officialFull": "Relais officiel Cindy",
+            "officialFull": "Relais officiel OpenMo",
             "selfHostedFull": "Relais auto-hébergé",
             "sharerRelayFull": "Relais auto-hébergé du partageur"
           },
@@ -30265,6 +30265,21 @@
     "saveFailed": "Le réglage est peut-être enregistré, mais certaines tâches en cours n'ont pas confirmé la vitesse standard. Vérifiez la connexion et réessayez."
   },
   "usageCost": {
+    "openmo": {
+      "pending": "Calcul en cours",
+      "unavailable": "Facture indisponible",
+      "account": "Compte OpenMo",
+      "key": "Clé API OpenMo",
+      "charged": "Débité",
+      "original": "Coût de base",
+      "multiplier": "Taux final",
+      "cacheRead": "Lecture du cache hors taux",
+      "cacheWrite": "Écriture hors taux",
+      "balance": "Solde OpenMo",
+      "remaining": "Quota restant de la clé",
+      "used": "Quota utilisé",
+      "subscription": "Abonnement OpenMo"
+    },
     "title": "Détail des coûts",
     "conversation": "Conversation",
     "additional": "Frais supplémentaires",

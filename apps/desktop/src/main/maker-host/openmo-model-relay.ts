@@ -1,3 +1,4 @@
+import { isOpenMoRequestId } from '../../shared/openmoBilling.js';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -69,7 +70,9 @@ export async function openOpenMoModelRelay(
       void upstream.body.cancel().catch(() => undefined);
       return fail(response, 502);
     }
-    response.writeHead(upstream.status, { 'content-type': type, 'cache-control': 'no-store' });
+    const id = upstream.headers.get('x-client-request-id');
+    response.writeHead(upstream.status, { 'content-type': type, 'cache-control': 'no-store',
+      ...(isOpenMoRequestId(id) && { 'x-client-request-id': id }) });
     const reader = upstream.body.getReader();
     for (;;) {
       const chunk = await reader.read();

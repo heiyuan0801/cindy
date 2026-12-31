@@ -1,3 +1,5 @@
+import { openMoRequests } from '../usage/openmoTurnRequestTracker.js';
+import { recordOpenMoTurn } from './openmoTurnUsageCore.js';
 import { companyModelTokens, takeCompanyTurn } from '../usage/companyTokenFacts.js';
 import { captureTurnUsageContext, sshTokenAttribution, tokenAttribution, turnBillingSource, type TurnUsageContext } from './turnUsageContextCore.js';
 import { isOpenAiSubscriptionProviderId } from './turnUsagePorts.js';
@@ -101,6 +103,7 @@ export function recordSessionClaudeTurnUsage(
   if (event.type === 'done' && event.source === 'claude-code') {
     let capacityBooking: Promise<void> | undefined;
     const turnContext = deps.turnUsageContextBySession.get(session.id) ?? captureTurnUsageContext(session.id, undefined, 'claude-code', session.model);
+    const openmo = openMoRequests.seal(session, turnContext.providerId, 'claude-code');
     deps.turnUsageContextBySession.delete(session.id);
     const modelPromise =
       deps.turnModelPromiseBySession.get(session.id) ?? deps.readSessionModelForUsage(session.id);
@@ -330,7 +333,7 @@ export function recordSessionClaudeTurnUsage(
         const billing = turnBillingSource(turnContext, billingRoute);
         const resolvedUsageDeltas: ModelUsageDeltaEntry[] = perModel.map((item) => ({
           model: item.model,
-          costUsdDelta: item.money?.kind === 'actual-cost' ? item.money.amount : 0,
+          costUsdDelta: !openmo && item.money?.kind === 'actual-cost' ? item.money.amount : 0,
           inputTokensDelta: item.deltas.inputTokens,
           outputTokensDelta: item.deltas.outputTokens,
           cacheReadTokensDelta: item.deltas.cacheReadTokens,
@@ -384,12 +387,11 @@ export function recordSessionClaudeTurnUsage(
           }
           if (isSubscriptionValueRow)
             hasSubscriptionValueRow = true;
-          const modelRowMoney =
-            m.money?.kind === 'actual-cost'
-              ? m.money
-              : isSubscriptionValueRow
-                ? (subscriptionEstimate ?? deps.unpricedSubscriptionValueMarker(subscriptionQuote?.currency))
-                : null;
+          const modelRowMoney = openmo ? null
+            : m.money?.kind === 'actual-cost' ? m.money
+            : isSubscriptionValueRow
+              ? (subscriptionEstimate ?? deps.unpricedSubscriptionValueMarker(subscriptionQuote?.currency))
+              : null;
           modelUsageWrites.push(
             recordModelTurnUsage({
               sessionId: session.id,
@@ -422,11 +424,18 @@ export function recordSessionClaudeTurnUsage(
               providerId: directBridge ? null : (sessionProviderForBilling ?? 'anthropic'),
               model: m.model,
               billingRoute: isSubscriptionValueRow ? 'subscription' : 'provider-api',
-              money: m.money,
+              money: openmo ? null : m.money,
               tokens: m.deltas,
               atMs: recordedAt,
             });
           }
+        }
+        if (openmo) {
+          await Promise.allSettled(modelUsageWrites);
+          const details = buildClaudeTurnUsageDetails(doneData?.usage, resolvedUsageDeltas, selectedModel,
+            perModel, claudeGenerationDurationMs, claudeTurnDurationMs, billing, doneData?.generationTrace);
+          await recordOpenMoTurn(session, event, turnAssistantPersistId, openmo, details);
+          return;
         }
         if ((hasSubscriptionValueRow || estimatedTurnMoney) && !turnMoney) {
           void Promise.allSettled(modelUsageWrites).then(() => rebroadcastTodaySpend());
@@ -491,6 +500,10 @@ export function recordSessionClaudeTurnUsage(
           }
         }
       })();
+    } else if (openmo) {
+      const details = buildClaudeTurnUsageDetails(doneData?.usage, undefined, session.model || 'unknown',
+        undefined, claudeGenerationDurationMs, claudeTurnDurationMs, turnBillingSource(turnContext, 'provider-api'), doneData?.generationTrace);
+      capacityBooking = recordOpenMoTurn(session, event, turnAssistantPersistId, openmo, details);
     } else if (typeof cumulative === 'number' && cumulative >= 0) {
       const rawDelta =
         prevReportedCost === undefined ? 0 : Math.max(0, cumulative - prevReportedCost);

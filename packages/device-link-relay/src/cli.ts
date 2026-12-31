@@ -14,7 +14,7 @@ import { manageNginx } from './nginx';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 
-const BOOLEAN_FLAGS = new Set(['trust-proxy', 'ipv6', 'existing-certificate', 'tls-at-ingress']);
+const BOOLEAN_FLAGS = new Set(['trust-proxy', 'ipv6', 'existing-certificate', 'tls-at-ingress', 'openmo-official']);
 const ACME_RETRY_DELAYS_MS = [60_000, 5 * 60_000, 15 * 60_000, 30 * 60_000, 60 * 60_000];
 const ACME_NETWORK_RETRY_DELAYS_MS = [15_000, 30_000, 60_000, 2 * 60_000, 5 * 60_000];
 const RENEWAL_CHECK_MS = 60 * 60 * 1000;
@@ -178,6 +178,7 @@ async function main(): Promise<void> {
       port,
       tls: material && !flags.has('tls-at-ingress') ? { cert: material.cert, key: material.key } : certPath && keyPath ? await readTlsFiles(certPath, keyPath) : undefined,
       publicUrl: flags.get('public-url'),
+      openMoOfficial: flags.has('openmo-official'),
       turnUrl,
       turnReady: turn ? async id => {
         try { return (await readFile('/opt/cindy-relay/paired-turn.ready', 'utf8')).trim() === id; }

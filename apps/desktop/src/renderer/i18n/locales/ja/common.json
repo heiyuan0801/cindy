@@ -477,7 +477,7 @@
     "estimateTooManyFiles": "プロジェクトのファイルが {{limit, number}} 個を超えているため移動できません。"
   },
   "sharedTask": {
-    "officialRelayNote": "Agent-Net の共有は招待で指定されたリレーを使用します。旧方式の共有は引き続き Cindy リレーを使用します。",
+    "officialRelayNote": "Agent-Net の共有は招待で指定されたリレーを使用します。OpenMo 公式リレーは同じアカウントの端末同士を接続します。",
     "selfJoin": "これは自分が開始した共有タスクのため、参加する必要はありません。「自分が共有中」から開いてください。",
     "manageSharing": "共有管理",
     "manageMembers": "メンバーを管理…",
@@ -586,7 +586,7 @@
     "guestDelegationLoadError": "この設定を読み込めませんでした。もう一度お試しください。"
   },
   "providerShare": {
-    "officialRelayNote": "Agent-Net の共有は招待で指定されたリレーを使用します。旧方式の共有は引き続き Cindy リレーを使用します。",
+    "officialRelayNote": "Agent-Net の共有は招待で指定されたリレーを使用します。OpenMo 公式リレーは同じアカウントの端末同士を接続します。",
     "owned": {
       "title": "自分が共有したプロバイダー"
     },
@@ -7711,13 +7711,13 @@
     "remoteControl": {
       "relay": {
         "summary": {
-          "official": "Cindy 公式リレー"
+          "official": "OpenMo 公式リレー"
         },
-        "description": "デバイス間のリモート操作は、既定では Cindy 公式リレーを経由します。リレーを自分のサーバーにデプロイしたり、このコンピュータをリレーにしたり、自分の別のコンピュータ上のリレーに参加したりすることもできます。サインインやモデルなど他のサービスには影響しません。",
+        "description": "同じ OpenMo アカウントでログインした端末は relay.openmo.dev 経由で自動的に検出されます。リモート操作はパソコン側で有効にしてください。独自のリレーを構築したり、別のリレーに参加したりすることもできます。",
         "current": "使用中",
         "ownerName": "このコンピュータ",
-        "unavailable": "自分のリレーを使うには、Cindy にサインインし、システムのキーチェーンが使える必要があります。",
-        "limits": "Agent-Net の共有は招待で指定されたリレーを使用します。システム通知には、そのリレーでプッシュ配信の設定が必要です。旧方式の共有は引き続き Cindy リレーを使用します。",
+        "unavailable": "自分のリレーを使うには、OpenMo にサインインし、システムのキーチェーンが使える必要があります。",
+        "limits": "Agent-Net の共有は招待で指定されたリレーを使用します。システム通知には、そのリレーでプッシュ配信の設定が必要です。OpenMo 公式リレーは同じアカウントの端末同士を接続します。",
         "actions": {
           "join": "別のリレーに参加",
           "useOfficial": "公式リレーに戻す",
@@ -7764,7 +7764,7 @@
           "calloutIsolation": "相手が接続できるのは自分のデバイスだけで、あなたのデバイスは見えません。あなたの Agent やモデルを使ってもらうには、別途共有が必要です。",
           "calloutPrivacy": "通信はエンドツーエンドで暗号化され、内容はあなたにも見えません。リレーの所有者として、相手のデバイスがいつ通信し、どれだけデータを使ったかは見えます。",
           "calloutOwnDevices": "自分のデバイスにこのリンクは不要です。同じアカウントでサインインすると、経路の一覧にこのリレーが表示されます。",
-          "calloutOwnFallback": "同じアカウントでサインインしたデバイスには通常、リンクなしでこのリレーが表示されます。Cindy のアカウントサービスに接続できないときにこのリンクを使ってください。",
+          "calloutOwnFallback": "同じアカウントでサインインしたデバイスには通常、リンクなしでこのリレーが表示されます。OpenMo のアカウントサービスに接続できないときにこのリンクを使ってください。",
           "done": "完了",
           "regenerate": "リンクを再作成",
           "regenerated": "新しいリンクを作成しました"
@@ -7824,20 +7824,20 @@
         },
         "confirm": {
           "ownerTitle": "このコンピュータのリレーを停止しますか？",
-          "ownerDescription": "参加しているデバイスは切断され、リレーが停止されたと表示されます。このコンピュータは Cindy 公式リレーに戻ります。",
+          "ownerDescription": "参加しているデバイスは切断され、リレーが停止されたと表示されます。このコンピュータは OpenMo 公式リレーに戻ります。",
           "memberTitle": "公式リレーに戻しますか？",
-          "memberDescription": "このコンピュータは「{{name}}」から抜け、Cindy 公式リレーを使います。再参加するには新しい共有リンクが必要です。",
+          "memberDescription": "このコンピュータは「{{name}}」から抜け、OpenMo 公式リレーを使います。再参加するには新しい共有リンクが必要です。",
           "sharedOwnerTitle": "公式リレーに戻しますか？",
-          "sharedOwnerDescription": "このパソコンは「{{name}}」から抜けて Cindy 公式リレーを使います。これを経由して参加したあなたのデバイスも切断されます。再び使うには、相手にもう一度共有してもらってください。",
+          "sharedOwnerDescription": "このパソコンは「{{name}}」から抜けて OpenMo 公式リレーを使います。これを経由して参加したあなたのデバイスも切断されます。再び使うには、相手にもう一度共有してもらってください。",
           "serverTitle": "公式リレーに戻しますか？",
           "serverDescription": "サーバー上のリレー「{{name}}」は動作し続け、参加済みの他のデバイスは引き続き互いに接続できます。このコンピュータはいつでも戻せます。"
         },
         "errors": {
           "INVALID_LINK": "共有リンクまたはアドレスの形式が正しくありません。",
           "UNREACHABLE": "このリレーに接続できません。このコンピュータからリンク内のアドレスにアクセスできるか確認してください。",
-          "NOT_A_RELAY": "このアドレスは Cindy リレーではありません。",
+          "NOT_A_RELAY": "このアドレスは OpenMo リレーではありません。",
           "INCOMPATIBLE": "このリレーのバージョンは互換性がありません。両方の OpenMo を最新版に更新してください。",
-          "ACCOUNT_MISMATCH": "このリレーは別の Cindy アカウントのものです。",
+          "ACCOUNT_MISMATCH": "このリレーは別の OpenMo アカウントのものです。",
           "CODE_INVALID": "共有リンクの有効期限が切れたか、すでに使われています。新しいリンクを作ってもらってください。",
           "RATE_LIMITED": "試行回数が多すぎます。数分後にもう一度お試しください。",
           "REJECTED": "参加が拒否されました。",
@@ -7845,7 +7845,7 @@
           "CANCELLED": "キャンセルしました。",
           "FAILED": "操作を完了できませんでした。",
           "HOSTING": "このコンピュータはリレーを稼働中です。別のリレーに参加するには、先に公式リレーに戻してください。",
-          "NOT_SIGNED_IN": "先に Cindy にサインインしてください。",
+          "NOT_SIGNED_IN": "先に OpenMo にサインインしてください。",
           "SECURE_STORAGE_UNAVAILABLE": "システムのキーチェーンが使えないため、リレーの認証情報を安全に保存できません。",
           "PORT_IN_USE": "ポート {{port}} はすでに使われています。別のポートを選んでください。",
           "START_FAILED": "リレーを開始できませんでした。別のポートでお試しください。",
@@ -7875,7 +7875,7 @@
           "OWNER_MISMATCH": "リレーから返された証明書は、共有リンクの所有者が発行したものではありません。偽のリレーに接続している可能性があるため、参加を中止しました。",
           "OWNER_UNAVAILABLE": "「{{device}}」から応答がありません。そのコンピュータで OpenMo が起動していてオンラインか確認するか、共有リンクを送ってもらってください。",
           "RELAY_UNAVAILABLE": "「{{device}}」はこのリレーをもう使っていません。",
-          "ACCOUNT_DIRECTORY_UNAVAILABLE": "Cindy のアカウントサービスに接続できないため、アカウントのリレーを読み込めません。代わりに共有リンクを送ってもらってください。",
+          "ACCOUNT_DIRECTORY_UNAVAILABLE": "OpenMo のアカウントサービスに接続できないため、アカウントのリレーを読み込めません。代わりに共有リンクを送ってもらってください。",
           "SHARE_UNSUPPORTED": "このリレーはほかのアカウントのもので、まだほかのアカウントとは共有できません。相手に Agent-Net をオンにして（サーバー上のリレーは最新版に更新して）から、もう一度共有してもらってください。"
         },
         "deploy": {
@@ -7994,7 +7994,7 @@
           "switchFromMember": "このコンピュータは「{{name}}」から退出します。再参加するには、相手に新しい共有リンクを作ってもらう必要があります。",
           "switchFromShared": "このパソコンは「{{name}}」から抜け、これを経由して参加したあなたのデバイスも切断されます。再び使うには、相手にもう一度共有してもらってください。",
           "switchConfirm": "切り替える",
-          "switchFromOfficial": "デバイス間のリモート操作は「{{name}}」を経由します。Agent-Net の共有は招待のリレーを、旧方式の共有は引き続き Cindy リレーを使用します。",
+          "switchFromOfficial": "デバイス間のリモート操作は「{{name}}」を経由します。Agent-Net の共有は招待で指定されたリレーを使用します。OpenMo 公式リレーは同じアカウントの端末同士を接続します。",
           "switchToAccount": "あなたのアカウントのリレーです。「{{device}}」が自動で承認するので、共有リンクなしでこのコンピュータが参加できます。",
           "accountJoining": "参加しています。「{{device}}」の承認を待っています…",
           "accountManagedOn": "「{{device}}」で管理",
@@ -8803,7 +8803,7 @@
             "officialShort": "公式",
             "selfHostedShort": "自前",
             "sharerRelayShort": "共有元リレー",
-            "officialFull": "Cindy 公式リレー",
+            "officialFull": "OpenMo 公式リレー",
             "selfHostedFull": "自前リレー",
             "sharerRelayFull": "共有元の自前リレー"
           },
@@ -29682,6 +29682,21 @@
     "saveFailed": "設定は保存された可能性がありますが、一部の実行中タスクが通常速度への切り替えを確認していません。接続を確認して再試行してください。"
   },
   "usageCost": {
+    "openmo": {
+      "pending": "精算中",
+      "unavailable": "請求情報を取得できません",
+      "account": "OpenMo 公式サイト認証",
+      "key": "OpenMo API キー",
+      "charged": "請求額",
+      "original": "基本料金",
+      "multiplier": "適用倍率",
+      "cacheRead": "キャッシュ読込基本料",
+      "cacheWrite": "書込基本料",
+      "balance": "OpenMo 残高",
+      "remaining": "キーの残り枠",
+      "used": "使用済み",
+      "subscription": "OpenMo サブスクリプション"
+    },
     "title": "費用の内訳",
     "conversation": "チャット",
     "additional": "追加費用",

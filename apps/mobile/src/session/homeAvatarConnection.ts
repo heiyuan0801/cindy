@@ -14,16 +14,19 @@ export function resolveHomeAvatarConnection(
   computers: readonly { canOpen: boolean; device: { deviceId: string } }[],
   getPresenceAvailability: (deviceId: string) => boolean | null,
   getConnectionState?: (deviceId: string) => Pick<DeviceLinkConnectionState, 'status' | 'usingRetainedDirect'>,
+  connectedType?: string,
 ): AvatarConnection {
-  if (networkUnavailable) return 'offline';
+  if (networkUnavailable && (!connectedType || status === 'stopped' || isHardOfflineIssue(issue))) return 'offline';
   const connected = computers.some(({ canOpen, device }) => {
     if (!canOpen) return false;
     const route = getConnectionState?.(device.deviceId);
     const available = getPresenceAvailability(device.deviceId);
+    if (networkUnavailable) return route?.status === 'online' && available === true;
     return (route?.status ?? status) === 'online'
       && (available === true || (available !== false && route?.usingRetainedDirect === true));
   });
   if (connected) return 'connected';
+  if (networkUnavailable) return 'offline';
   if (status === 'online') return 'waiting';
   if (status === 'stopped' || isHardOfflineIssue(issue)) return 'offline';
   return 'connecting';

@@ -483,7 +483,7 @@
     "skippedMore_many": "Mais {{count}} não listados."
   },
   "sharedTask": {
-    "officialRelayNote": "O Agent-Net usa o relay indicado no convite; os compartilhamentos antigos continuam usando o relay da Cindy.",
+    "officialRelayNote": "Os compartilhamentos do Agent-Net usam o retransmissor indicado no convite. O retransmissor oficial da OpenMo conecta dispositivos da mesma conta.",
     "selfJoin": "Você iniciou esta tarefa compartilhada, então não precisa entrar. Abra-a em “Compartilhadas por mim”.",
     "manageSharing": "Gerenciar compartilhamento",
     "manageMembers": "Gerenciar membros…",
@@ -592,7 +592,7 @@
     "guestDelegationLoadError": "Não foi possível carregar esta configuração. Tente novamente."
   },
   "providerShare": {
-    "officialRelayNote": "O Agent-Net usa o relay indicado no convite; os compartilhamentos antigos continuam usando o relay da Cindy.",
+    "officialRelayNote": "Os compartilhamentos do Agent-Net usam o retransmissor indicado no convite. O retransmissor oficial da OpenMo conecta dispositivos da mesma conta.",
     "owned": {
       "title": "Provedores que compartilho"
     },
@@ -7852,16 +7852,16 @@
     "remoteControl": {
       "relay": {
         "summary": {
-          "official": "Retransmissor Cindy"
+          "official": "Retransmissor OpenMo"
         },
-        "description": "Por padrão, o controle remoto entre seus dispositivos passa pelo retransmissor Cindy. Você pode implantar um retransmissor no seu próprio servidor, executar um neste computador ou conectar-se a um retransmissor em outro computador seu. O login, os modelos e os outros serviços não são afetados.",
+        "description": "Os dispositivos com a mesma conta OpenMo se encontram automaticamente por meio de relay.openmo.dev. Ative o controle remoto no computador para permitir o acesso. Você também pode configurar ou usar um retransmissor personalizado.",
         "current": "Em uso",
         "ownerName": "Este computador",
-        "unavailable": "Para usar seu próprio retransmissor, entre no Cindy e verifique se o chaveiro do sistema está disponível.",
-        "limits": "Os compartilhamentos do Agent-Net usam o retransmissor indicado no convite. As notificações do sistema exigem um provedor de push configurado nesse retransmissor. Os compartilhamentos antigos continuam usando o retransmissor Cindy.",
+        "unavailable": "Para usar seu próprio retransmissor, entre no OpenMo e verifique se o chaveiro do sistema está disponível.",
+        "limits": "Os compartilhamentos do Agent-Net usam o retransmissor indicado no convite. As notificações do sistema exigem um provedor de push configurado nesse retransmissor. O retransmissor oficial da OpenMo conecta dispositivos da mesma conta.",
         "actions": {
           "join": "Conectar-se a outro retransmissor",
-          "useOfficial": "Voltar ao retransmissor Cindy",
+          "useOfficial": "Voltar ao retransmissor OpenMo",
           "editHost": "Alterar configurações",
           "deploy": "Implantar no meu servidor"
         },
@@ -7905,7 +7905,7 @@
           "calloutIsolation": "A outra pessoa só alcança os próprios dispositivos e não vê os seus. Para que ela use seus Agents ou modelos, compartilhe-os separadamente.",
           "calloutPrivacy": "As conexões têm criptografia de ponta a ponta, então você não vê o conteúdo. Como dono do retransmissor, você vê quando os dispositivos dela se comunicam e quantos dados usam.",
           "calloutOwnDevices": "Seus próprios dispositivos não precisam deste link: ao entrar com a mesma conta, eles veem este retransmissor na lista de rotas.",
-          "calloutOwnFallback": "Dispositivos conectados à sua conta costumam ver este retransmissor na lista sem link. Use este link quando o serviço de contas do Cindy estiver inacessível.",
+          "calloutOwnFallback": "Dispositivos conectados à sua conta costumam ver este retransmissor na lista sem link. Use este link quando o serviço de contas do OpenMo estiver inacessível.",
           "done": "Concluído",
           "regenerate": "Criar novo link",
           "regenerated": "Novo link criado"
@@ -7953,7 +7953,7 @@
         },
         "join": {
           "title": "Conectar-se a outro retransmissor",
-          "hint": "Cole o link de compartilhamento que você recebeu. O Cindy muda a conexão após a aprovação.",
+          "hint": "Cole o link de compartilhamento que você recebeu. O OpenMo muda a conexão após a aprovação.",
           "placeholder": "Cole o link de compartilhamento",
           "submit": "Entrar",
           "connecting": "Conectando ao retransmissor…",
@@ -7963,32 +7963,32 @@
         "issue": {
           "removed": "Este computador foi removido do retransmissor ou o retransmissor foi interrompido.",
           "unauthorized": "O retransmissor não aceita mais a credencial deste computador.",
-          "next": "Conecte-se novamente ou volte ao retransmissor Cindy."
+          "next": "Conecte-se novamente ou volte ao retransmissor OpenMo."
         },
         "confirm": {
           "ownerTitle": "Interromper o retransmissor neste computador?",
-          "ownerDescription": "Os dispositivos conectados serão desconectados e informados de que o retransmissor foi interrompido. Este computador volta ao retransmissor Cindy.",
-          "memberTitle": "Voltar ao retransmissor Cindy?",
-          "memberDescription": "Este computador sai de “{{name}}” e usa o retransmissor Cindy. Para se conectar novamente, solicite um novo link de compartilhamento.",
-          "sharedOwnerTitle": "Voltar ao retransmissor Cindy?",
-          "sharedOwnerDescription": "Este computador sai de “{{name}}” e usa o retransmissor Cindy; seus dispositivos que entraram por ele também são desconectados. Para usar de novo, peça um novo compartilhamento.",
-          "serverTitle": "Voltar ao retransmissor Cindy?",
+          "ownerDescription": "Os dispositivos conectados serão desconectados e informados de que o retransmissor foi interrompido. Este computador volta ao retransmissor OpenMo.",
+          "memberTitle": "Voltar ao retransmissor OpenMo?",
+          "memberDescription": "Este computador sai de “{{name}}” e usa o retransmissor OpenMo. Para se conectar novamente, solicite um novo link de compartilhamento.",
+          "sharedOwnerTitle": "Voltar ao retransmissor OpenMo?",
+          "sharedOwnerDescription": "Este computador sai de “{{name}}” e usa o retransmissor OpenMo; seus dispositivos que entraram por ele também são desconectados. Para usar de novo, peça um novo compartilhamento.",
+          "serverTitle": "Voltar ao retransmissor OpenMo?",
           "serverDescription": "O retransmissor “{{name}}” continua em execução no seu servidor, e os dispositivos conectados ainda podem se comunicar por ele. Você pode conectar este computador novamente a qualquer momento."
         },
         "errors": {
           "INVALID_LINK": "O link de compartilhamento ou o endereço é inválido.",
           "UNREACHABLE": "Não foi possível acessar este retransmissor. Verifique se este computador consegue abrir o endereço do link.",
-          "NOT_A_RELAY": "Este endereço não é um retransmissor Cindy.",
+          "NOT_A_RELAY": "Este endereço não é um retransmissor OpenMo.",
           "INCOMPATIBLE": "A versão deste retransmissor não é compatível. Atualize o OpenMo nos dois computadores.",
-          "ACCOUNT_MISMATCH": "Este retransmissor pertence a outra conta Cindy.",
+          "ACCOUNT_MISMATCH": "Este retransmissor pertence a outra conta OpenMo.",
           "CODE_INVALID": "Este link de compartilhamento expirou ou já foi usado. Solicite um novo.",
           "RATE_LIMITED": "Muitas tentativas. Tente novamente em alguns minutos.",
           "REJECTED": "A solicitação foi recusada.",
           "EXPIRED": "O tempo de espera pela aprovação esgotou. Conecte-se novamente.",
           "CANCELLED": "Cancelado.",
           "FAILED": "A ação não foi concluída.",
-          "HOSTING": "Este computador está executando um retransmissor. Volte ao retransmissor Cindy antes de se conectar a outro.",
-          "NOT_SIGNED_IN": "Entre no Cindy primeiro.",
+          "HOSTING": "Este computador está executando um retransmissor. Volte ao retransmissor OpenMo antes de se conectar a outro.",
+          "NOT_SIGNED_IN": "Entre no OpenMo primeiro.",
           "SECURE_STORAGE_UNAVAILABLE": "O chaveiro do sistema não está disponível, então não é possível armazenar a credencial do retransmissor com segurança.",
           "PORT_IN_USE": "A porta {{port}} já está em uso. Escolha outra porta.",
           "START_FAILED": "Não foi possível iniciar o retransmissor. Tente outra porta.",
@@ -8018,7 +8018,7 @@
           "OWNER_MISMATCH": "O retransmissor retornou um certificado que não foi emitido pelo proprietário indicado no link de compartilhamento. Você pode estar conectado a um retransmissor falso, então a conexão foi interrompida.",
           "OWNER_UNAVAILABLE": "“{{device}}” não respondeu. Verifique se o OpenMo está aberto e online lá ou peça um link de compartilhamento.",
           "RELAY_UNAVAILABLE": "“{{device}}” não usa mais este retransmissor.",
-          "ACCOUNT_DIRECTORY_UNAVAILABLE": "Não foi possível acessar o serviço de contas do Cindy, então os retransmissores da sua conta não foram carregados. Você pode pedir um link de compartilhamento.",
+          "ACCOUNT_DIRECTORY_UNAVAILABLE": "Não foi possível acessar o serviço de contas do OpenMo, então os retransmissores da sua conta não foram carregados. Você pode pedir um link de compartilhamento.",
           "SHARE_UNSUPPORTED": "Este retransmissor pertence a outra conta e ainda não pode ser compartilhado com outras contas. Peça que ativem o Agent-Net (um retransmissor no servidor também precisa da versão mais recente) e compartilhem de novo."
         },
         "deploy": {
@@ -8047,7 +8047,7 @@
           "check": {
             "checking": "Verificando o servidor…",
             "checkingHint": "Conectando ao servidor para verificar o sistema, as portas e os serviços existentes.",
-            "idle": "Escolha um servidor para o Cindy verificar se dá para implantar nele.",
+            "idle": "Escolha um servidor para o OpenMo verificar se dá para implantar nele.",
             "ready": "Pronto para implantar",
             "blocked": "Não é possível implantar automaticamente",
             "recheck": "Verificar novamente",
@@ -8137,7 +8137,7 @@
           "switchFromMember": "Este computador sai de {{name}}. Para se conectar novamente mais tarde, o proprietário precisará criar um novo link de compartilhamento.",
           "switchFromShared": "Este computador sai de “{{name}}”, e seus dispositivos que entraram por ele também são desconectados. Para usar de novo, peça um novo compartilhamento.",
           "switchConfirm": "Trocar",
-          "switchFromOfficial": "O controle remoto entre dispositivos usará “{{name}}”. Os compartilhamentos do Agent-Net usam o retransmissor do convite; os compartilhamentos antigos continuam usando o retransmissor Cindy.",
+          "switchFromOfficial": "O controle remoto entre dispositivos usará “{{name}}”. Os compartilhamentos do Agent-Net usam o retransmissor indicado no convite. O retransmissor oficial da OpenMo conecta dispositivos da mesma conta.",
           "switchToAccount": "Este retransmissor é da sua conta. “{{device}}” libera este computador automaticamente, sem link de compartilhamento.",
           "accountJoining": "Entrando, aguardando “{{device}}” liberar…",
           "accountManagedOn": "Gerenciado em “{{device}}”",
@@ -8956,7 +8956,7 @@
             "officialShort": "Oficial",
             "selfHostedShort": "Próprio",
             "sharerRelayShort": "Relay compartilhado",
-            "officialFull": "Relay oficial da Cindy",
+            "officialFull": "Relay oficial da OpenMo",
             "selfHostedFull": "Meu relay próprio",
             "sharerRelayFull": "Relay próprio de quem compartilhou"
           },
@@ -30266,6 +30266,21 @@
     "saveFailed": "A configuração pode ter sido salva, mas algumas tarefas em execução não confirmaram a velocidade padrão. Verifique a conexão e tente novamente."
   },
   "usageCost": {
+    "openmo": {
+      "pending": "Calculando",
+      "unavailable": "Fatura indisponível",
+      "account": "Conta OpenMo",
+      "key": "Chave de API OpenMo",
+      "charged": "Cobrado",
+      "original": "Preço base",
+      "multiplier": "Fator final",
+      "cacheRead": "Leitura do cache sem fator",
+      "cacheWrite": "Gravação sem fator",
+      "balance": "Saldo OpenMo",
+      "remaining": "Cota restante da chave",
+      "used": "Cota usada",
+      "subscription": "Assinatura OpenMo"
+    },
     "title": "Detalhes dos custos",
     "conversation": "Conversa",
     "additional": "Custos adicionais",

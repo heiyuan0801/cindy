@@ -1,5 +1,6 @@
 import { parseChatInvitationShareId, parseChatInvitationToken, parseGroupPublicAddress } from '@cindy/device-link';
 import { useSyncExternalStore } from 'react';
+import { openMo } from '@/config/openmo';
 
 export interface ChatInviteIntent {
   readonly id: number;
@@ -44,6 +45,7 @@ export const getChatInviteSequence = () => sequence;
 
 export function receiveChatInviteLink(path: string): boolean {
   if (!isChatInviteLinkPath(path)) return false;
+  if (openMo && !openMo.chat) return true;
   const link = invitationLink(path) ?? 'cindy://chat-invite/';
   if (current) {
     if (!sameInvitation(current.link ?? current.manualLink, link) && !sameInvitation(current.manualSourceLink, link) && !current.hasOtherInvitation) {
@@ -58,7 +60,7 @@ export function receiveChatInviteLink(path: string): boolean {
 }
 
 export function openManualChatInvite(): void {
-  if (current) return;
+  if (current || (openMo && !openMo.chat)) return;
   current = { id: ++sequence, hasOtherInvitation: false };
   notify();
 }

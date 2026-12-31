@@ -48,6 +48,7 @@ describe('maker:event hot path ordering', () => {
       pendingSessionContextWindowBudgetReconciles,
       lastReportedCostUsdBySession: new Map(), lastReportedModelUsageBySession: new Map(),
       turnModelPromiseBySession: new Map(), turnUsageContextBySession: new Map(),
+      openMoRequests: { discard: vi.fn() },
       clearLocalCapacityTurnInFlight: vi.fn(),
       productTurnWallClockTracker: { clear: cleared }, productTurnUsageTargetTracker: { clear: vi.fn() },
       claudeOutputLagTimingGuard: { clear: vi.fn() }, clearClaudeSessionBackgroundActivity: vi.fn(),
@@ -64,6 +65,7 @@ describe('maker:event hot path ordering', () => {
     expect(pendingSessionContextWindowBudgetReconciles.has('departing-task')).toBe(false);
     expect(deps.clearSessionPersistState).toHaveBeenCalledWith('departing-task');
     expect(deps.clearLocalCapacityTurnInFlight).toHaveBeenCalledWith('departing-task');
+    expect(deps.openMoRequests.discard).toHaveBeenCalledWith('departing-task');
     expect(dropRetained).toHaveBeenCalledWith('departing-task');
     expect(deps.handleAgentIslandSessionClosedAfterCleanup).toHaveBeenCalledWith('departing-task', 'process-closed');
   });

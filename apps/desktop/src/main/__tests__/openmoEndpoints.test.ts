@@ -35,8 +35,15 @@ it('starts packaged OpenMo without fetching configuration, including both sessio
       expect(loaded).toEqual(service.getResolvedClientEndpoints());
       expect(loaded.cdnBaseUrl).toMatch(/^https:\/\//);
       expect(loaded.pluginApiBaseUrl).toMatch(/^https:\/\//);
+      expect(loaded.githubApiBaseUrl).toMatch(/^https:\/\//);
+      expect(loaded.chatApiBaseUrl).toBe('');
       service.activateClientEndpointRealm(region);
+      expect(service.getClientEndpoint('chatApiBaseUrl')).toBe('');
+      expect(service.getBuildClientEndpoint('chatApiBaseUrl')).toBe('');
+      const { getDesktopChatServerEndpoint } = await import('../maker-ipc/chatServerEndpoint.desktop');
+      expect(getDesktopChatServerEndpoint()).toBe('');
       expect(service.getClientEndpoint('websiteUrl')).toBe('https://openmo.dev');
+      expect(service.getClientEndpoint('deviceLinkApiBaseUrl')).toBe('https://relay.openmo.dev');
     }
     expect(netRequest).not.toHaveBeenCalled();
     expect(showMessageBoxSync).not.toHaveBeenCalled();

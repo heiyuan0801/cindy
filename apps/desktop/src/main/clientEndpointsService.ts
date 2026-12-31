@@ -1,6 +1,7 @@
 import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { OPENMO_ORIGIN } from '../shared/openmo';
+import { OPENMO_RELAY_ORIGIN } from '@cindy/device-link';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getInstanceConfig } from './instance-runtime/config.js';
@@ -709,7 +710,9 @@ function initOpenMoEndpoints(): boolean {
   const endpoints = Object.freeze({
     ...bundled.endpoints,
     websiteUrl: OPENMO_ORIGIN,
+    deviceLinkApiBaseUrl: OPENMO_RELAY_ORIGIN,
     cloudInstanceApiBaseUrl: '',
+    chatApiBaseUrl: '',
   });
   resolvedEndpoints = endpoints;
   resolvedRegion = BUILD_AUTH_REGION;
@@ -763,7 +766,7 @@ export async function initClientEndpoints(recovery?: StartupRecovery): Promise<b
     value: Extract<ParseClientEndpointManifestResult, { ok: true }> | null;
     fromCache: boolean;
   } = { value: null, fromCache: false };
-  const endpoints = await resolveClientEndpointsBlocking({
+  const discoveredEndpoints = await resolveClientEndpointsBlocking({
     fetchManifest: versionSnapshot
       ? () => Promise.resolve({ ok: true as const, text: versionSnapshot.manifestText })
       : source.kind === 'cdn'
@@ -794,7 +797,8 @@ export async function initClientEndpoints(recovery?: StartupRecovery): Promise<b
       log.info('endpoint discovery source=%s region=%s', origin, BUILD_AUTH_REGION);
     },
   });
-  if (endpoints === null) return false;
+  if (discoveredEndpoints === null) return false;
+  const endpoints = IS_OPENMO_DESKTOP ? { ...discoveredEndpoints, chatApiBaseUrl: '' } : discoveredEndpoints;
   const resolvedManifest = resolvedManifestBox.value;
   startedFromCachedManifest = resolvedManifestBox.fromCache;
   resolvedEndpoints = endpoints;
@@ -923,8 +927,9 @@ export async function loadClientEndpointsForRealm(
   );
   if (!result.ok) throw new Error(result.reason);
   log.info('realm endpoint discovery source=%s region=%s', result.source, region);
-  if (cacheMode === 'read-write') realmEndpointCache.set(region, result.parsed.endpoints);
-  return result.parsed.endpoints;
+  const endpoints = IS_OPENMO_DESKTOP ? { ...result.parsed.endpoints, chatApiBaseUrl: '' } : result.parsed.endpoints;
+  if (cacheMode === 'read-write') realmEndpointCache.set(region, endpoints);
+  return endpoints;
 }
 
 export function getClientEndpointForRealm(

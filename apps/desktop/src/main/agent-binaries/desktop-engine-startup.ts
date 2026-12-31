@@ -28,9 +28,33 @@ export function createDesktopEngineStartup(ports: {
   const skipped = { status: 'skipped' } as const;
   let obsoleteCleanupState: 'pending' | 'running' | 'done' = 'pending';
   let backgroundUpdatesStarted = false;
+  const installs = new AbortController();
+  const attempted = new Set<'claude-code' | 'codex'>();
+
+  function installMissing(kind: 'claude-code' | 'codex', local: PrepareResult) {
+    if (!IS_OPENMO_DESKTOP || !ports.isPackaged || local.ready || local.error !== 'runtime_not_installed'
+      || attempted.has(kind) || installs.signal.aborted || ports.isEngineDisabled?.(kind)) return;
+    attempted.add(kind);
+    void ports.prepare(kind, {
+      checkForUpdates: false,
+      broadcastProgress: false,
+      broadcastFailure: false,
+      signal: installs.signal,
+    }).then(async result => {
+      if (result.ready && !installs.signal.aborted && kind === 'claude-code' && !ports.isClaudeAuthRevoked()) {
+        await ports.refreshClaudeLoginStatus();
+      }
+    }).catch(() => {
+      if (!installs.signal.aborted) console.warn('OpenMo engine setup failed', kind);
+    });
+  }
+
   return {
     retryPi: () => { void recovery?.retryNow('window-focus'); },
-    dispose: () => recovery?.dispose(),
+    dispose: () => {
+      installs.abort();
+      recovery?.dispose();
+    },
     async checkEnvironment() {
       ports.markRendererAlive();
       const { platform } = ports;
@@ -94,6 +118,8 @@ export function createDesktopEngineStartup(ports: {
       if (obsoleteCleanupState === 'pending') obsoleteCleanupState = 'done';
       if (!IS_OPENMO_DESKTOP) ports.startBackgroundUpdates();
       ports.onStartupReady();
+      installMissing('claude-code', claude);
+      installMissing('codex', codex);
       return { ...engines, pi, ripgrep: { status: 'passed' as const }, allPassed: true, platform };
     },
   };

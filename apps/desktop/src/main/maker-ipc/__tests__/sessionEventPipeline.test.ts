@@ -1,3 +1,5 @@
+import { bindOpenMoBillingTarget, resolveOpenMoTarget } from '../../usage/openmoBillingTarget.js';
+import { openMoRequests } from '../../usage/openmoTurnRequestTracker.js';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ScriptTarget, transpileModule } from 'typescript';
@@ -1590,11 +1592,11 @@ describe('production Session event pipeline', () => {
     },
   );
   it.each([
-    ['zh-CN', 'Pi 扩展未能完成刷新。请重启 Cindy 后再使用 Pi。'],
-    ['zh-TW', 'Pi 擴充功能未能完成重新整理。請重新啟動 Cindy 後再使用 Pi。'],
-    ['en', 'Pi extensions could not be refreshed. Restart Cindy before using Pi again.'],
-    ['ja', 'Pi 拡張機能を更新できませんでした。Pi を再び使用する前に Cindy を再起動してください。'],
-    ['ko', 'Pi 확장을 새로 고치지 못했습니다. Pi를 다시 사용하기 전에 Cindy를 다시 시작하세요.'],
+    ['zh-CN', 'Pi 扩展未能完成刷新。请重启 OpenMo 后再使用 Pi。'],
+    ['zh-TW', 'Pi 擴充功能未能完成重新整理。請重新啟動 OpenMo 後再使用 Pi。'],
+    ['en', 'Pi extensions could not be refreshed. Restart OpenMo before using Pi again.'],
+    ['ja', 'Pi 拡張機能を更新できませんでした。Pi を再び使用する前に OpenMo を再起動してください。'],
+    ['ko', 'Pi 확장을 새로 고치지 못했습니다. Pi를 다시 사용하기 전에 OpenMo를 다시 시작하세요.'],
   ] as const)('persists and broadcasts localized post-terminal recovery in %s', async (locale, text) => {
     setMainLocale(locale);
     const h = harness();
@@ -3766,6 +3768,40 @@ describe('usage through the production event pipeline', () => {
     await h.dispose();
   });
 
+  it('seals the OpenMo Pi error receipt once and retains its tokens on the paired done', async () => {
+    const h = harness(undefined, 'pi');
+    pricing(false);
+    const seal = vi.spyOn(openMoRequests, 'seal');
+    bindOpenMoBillingTarget((providerId, agent) => resolveOpenMoTarget(agent, {
+      providerId, source: 'user', authStrategy: 'api-key-header', readKey: () => 'test-key', upstream: 'https://openmo.dev/v1',
+    }));
+    try {
+      effects.fn('getSessionProvider').mockReturnValue('openmo');
+      effects.fn('isUserProviderSession').mockReturnValue(true);
+      effects.fn('getActiveCatalog').mockReturnValue({ providers: [{ id: 'openmo', source: 'user', name: 'OpenMo', auth: { method: 'apiKey' }, routing: {}, models: {} }] });
+      effects.fn('consumeLastAssistantPersistId').mockReturnValue('answer');
+      effects.fn('getDbClient').mockReturnValue({ tx: async () => ({ changed: true }), queryOne: async () => ({ total: 130 }) });
+      h.emit(event('status', { isRunning: true }, { source: 'pi' }));
+      openMoRequests.observe('task', 'openmo', 'pi', { method: 'POST', url: '/v1/messages', status: 200,
+        upstreamBase: 'https://openmo.dev', responseHeaders: { 'x-client-request-id': 'request-pi' } });
+      const receipt = { ...usage('pi'), settlementId: 'pi-error', receipts: [{ ...segment, recordedAt: Date.now(), id: 'pi:1' }] };
+      h.emit(event('error', { isTerminal: true, message: 'stopped', usage: receipt }, { source: 'pi' }));
+      h.emit(event('done', { status: 'failed', usage: receipt }, { source: 'pi' }));
+      await flushSessionPiTurnUsage();
+      expect(seal).toHaveBeenCalledOnce();
+      expect(effects.fn('recordTurnUsageOnMessage')).toHaveBeenCalledOnce();
+      expect(effects.fn('recordTurnUsageOnMessage')).toHaveBeenCalledWith(expect.objectContaining({
+        clientId: 'answer', turnUsageDetails: expect.objectContaining({
+          inputTokens: 100, openmoBilling: expect.objectContaining({ requestIds: ['request-pi'], status: 'pending' }),
+        }),
+      }));
+    } finally {
+      seal.mockRestore();
+      bindOpenMoBillingTarget(() => null);
+      await h.dispose();
+    }
+  });
+
   it('settles Pi error and done receipts without the legacy aggregate double-count path', async () => {
     const h = harness();
     pricing(false);
@@ -4429,6 +4465,92 @@ describe('usage through the production event pipeline', () => {
       expect(effects.fn('recordTurnUsageOnMessage')).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
+      await h.dispose();
+    }
+  });
+
+  it('extends the persisted OpenMo reply across an idle gap and keeps the next reply independent', async () => {
+    const source = 'claude-code';
+    const h = harness(undefined, source);
+    pricing(true);
+    bindOpenMoBillingTarget((providerId, agent) => resolveOpenMoTarget(agent, {
+      providerId, source: 'user', authStrategy: 'api-key-header', readKey: () => 'test-key', upstream: 'https://openmo.dev/v1',
+    }));
+    const write = effects.fn('recordTurnUsageOnMessage').mockResolvedValue(true);
+    const observe = (id: string, requestHeaders: object) => openMoRequests.observe('task', 'openmo', source, {
+      method: 'POST', url: '/v1/messages', status: 200, upstreamBase: 'https://openmo.dev', requestHeaders,
+      responseHeaders: { 'x-client-request-id': id },
+    });
+    const dispatch = () => {
+      const headers = {};
+      openMoRequests.bindRequest('task', headers);
+      return headers;
+    };
+    const start = () => h.emit(event('status', { isRunning: true }, { source }));
+    const finish = async (id: string) => {
+      effects.fn('consumeLastAssistantPersistId').mockReturnValue(id);
+      h.emit(event('done', { usage: { input_tokens: 100, output_tokens: 20 }, duration_ms: 20 }, { source }));
+      await microtasks();
+    };
+    try {
+      effects.fn('getSessionProvider').mockReturnValue('openmo');
+      effects.fn('isUserProviderSession').mockReturnValue(true);
+      start();
+      observe('request-first', dispatch());
+      await finish('answer-one');
+      observe('request-after', dispatch());
+      const delayed = dispatch();
+      start();
+      observe('request-next', dispatch());
+      h.emit(event('done', {}, { source, turnScope: 'background' }));
+      observe('request-late', delayed);
+      await finish('answer-two');
+      expect(write.mock.calls.map(([input]) => [input.clientId, input.turnUsageDetails.openmoBilling.requestIds])).toEqual([
+        ['answer-one', ['request-first']],
+        ['answer-one', ['request-first', 'request-after']],
+        ['answer-one', ['request-first', 'request-after', 'request-late']],
+        ['answer-two', ['request-next']],
+      ]);
+    } finally {
+      openMoRequests.discard('task');
+      bindOpenMoBillingTarget(() => null);
+      await h.dispose();
+    }
+  });
+
+  it.each(['pi', 'codex', 'claude-code'] as const)('records %s OpenMo tokens without booking local prices', async source => {
+    const h = harness(undefined, source);
+    pricing(true);
+    bindOpenMoBillingTarget((providerId, agent) => resolveOpenMoTarget(agent, {
+      providerId, source: 'user', authStrategy: 'api-key-header', readKey: () => 'test-key', upstream: 'https://openmo.dev/v1',
+    }));
+    try {
+      effects.fn('getSessionProvider').mockReturnValue('openmo');
+      effects.fn('isUserProviderSession').mockReturnValue(true);
+      effects.fn('getActiveCatalog').mockReturnValue({ providers: [{ id: 'openmo', source: 'user', name: 'OpenMo', auth: { method: 'apiKey' }, routing: {}, models: {} }] });
+      effects.fn('consumeLastAssistantPersistId').mockReturnValue('message');
+      h.emit(event('status', { isRunning: true }, { source }));
+      openMoRequests.observe('task', 'openmo', source, {
+        method: 'POST', url: '/v1/responses', status: 200, upstreamBase: 'https://openmo.dev/v1',
+        responseHeaders: { 'x-client-request-id': 'request-1234' },
+      });
+      h.emit(event('done', source === 'codex' ? { usage: usage('codex') }
+        : source === 'pi' ? { usage: { ...tokens, segments: [segment], segmentsComplete: true } }
+        : { usage: { input_tokens: 100, output_tokens: 20 }, total_cost_usd: 20, duration_ms: 20,
+            modelUsage: { 'test-model': { inputTokens: 100, outputTokens: 20, costUSD: 3 } },
+            modelUsageCumulativeStartsAtZero: true }, { source }));
+      await microtasks();
+      expect(effects.fn('recordTurnSpend')).not.toHaveBeenCalled();
+      expect(effects.fn('recordSessionTurnSpend')).not.toHaveBeenCalled();
+      expect(effects.fn('recordSchedulerTurnCost')).not.toHaveBeenCalled();
+      expect(effects.fn('recordTurnUsageOnMessage')).toHaveBeenCalledWith(expect.objectContaining({
+        clientId: 'message', turnUsageDetails: expect.objectContaining({
+          openmoBilling: expect.objectContaining({ status: 'pending', requestIds: ['request-1234'], recordedActualUsd: 0 }),
+          totalTokens: expect.any(Number),
+        }),
+      }));
+    } finally {
+      bindOpenMoBillingTarget(() => null);
       await h.dispose();
     }
   });

@@ -477,7 +477,7 @@
     "estimateTooManyFiles": "案中文件逾 {{limit, number}} 件，不可移。"
   },
   "sharedTask": {
-    "officialRelayNote": "Agent-Net 分享循邀請所定中轉；舊版分享仍經上游中轉。",
+    "officialRelayNote": "Agent-Net 之分享，循邀請所定中轉。OpenMo 官驛僅通同一帳號之諸機。",
     "selfJoin": "此共事乃君所發起，無須加入。請自「吾所發起」啟之",
     "manageSharing": "共事之管",
     "manageMembers": "理成員…",
@@ -586,7 +586,7 @@
     "guestDelegationLoadError": "此設未能讀取，請再試。"
   },
   "providerShare": {
-    "officialRelayNote": "Agent-Net 分享循邀請所定中轉；舊版分享仍經上游中轉。",
+    "officialRelayNote": "Agent-Net 之分享，循邀請所定中轉。OpenMo 官驛僅通同一帳號之諸機。",
     "owned": {
       "title": "吾所分享之供方"
     },
@@ -7711,13 +7711,13 @@
     "remoteControl": {
       "relay": {
         "summary": {
-          "official": "Cindy 官設中繼"
+          "official": "OpenMo 官設中繼"
         },
-        "description": "裝置之間遠端操控，常例經上游中繼。君亦可將中繼部署於自家伺服器、令此機充作中繼，或加入君另一機上之中繼。登入、模型等他項服務不受影響。",
+        "description": "諸機同登 OpenMo 一帳號，即由 relay.openmo.dev 自相尋見。遠控須於電腦啟用。亦可自設中繼或另入他站。",
         "current": "今用",
         "ownerName": "此機",
         "unavailable": "須登入雲端服務帳號，且系統鑰匙圈可用，方能用自家中繼。",
-        "limits": "Agent-Net 之分享，循邀請所定中轉；系統通知須該中轉備推播服務。舊版分享仍經上游中轉。",
+        "limits": "Agent-Net 之分享，循邀請所定中轉；系統通知須該中轉備推播服務。OpenMo 官驛僅通同一帳號之諸機。",
         "actions": {
           "join": "入他處中繼",
           "useOfficial": "歸官方中繼",
@@ -7824,11 +7824,11 @@
         },
         "confirm": {
           "ownerTitle": "停此機之中繼乎？",
-          "ownerDescription": "已入之裝置將斷線，並示中繼已停。此機歸上游中繼。",
+          "ownerDescription": "已入之裝置將斷線，並示中繼已停。此機歸 OpenMo 官方中繼。",
           "memberTitle": "歸官方中繼乎？",
-          "memberDescription": "此機將退出「{{name}}」，改用上游中繼。此後欲再入，須對方重生分享連結。",
+          "memberDescription": "此機將退出「{{name}}」，改用 OpenMo 官方中繼。此後欲再入，須對方重生分享連結。",
           "sharedOwnerTitle": "歸官方中繼乎？",
-          "sharedOwnerDescription": "此機將離「{{name}}」，改用上游中繼；君帳號下經其而入之裝置亦一併斷開。後欲再用，須對方重新分享。",
+          "sharedOwnerDescription": "此機將離「{{name}}」，改用 OpenMo 官方中繼；君帳號下經其而入之裝置亦一併斷開。後欲再用，須對方重新分享。",
           "serverTitle": "歸官方中繼乎？",
           "serverDescription": "伺服器上之中繼「{{name}}」將續行，已入之他裝置仍可藉之互連。此機隨時可改回。"
         },
@@ -7994,7 +7994,7 @@
           "switchFromMember": "此機將退出「{{name}}」，此後欲再入，須對方重生分享連結。",
           "switchFromShared": "此機將離「{{name}}」，君帳號下經其而入之裝置亦一併斷開。後欲再用，須對方重新分享。",
           "switchConfirm": "易之",
-          "switchFromOfficial": "裝置遠控將改循「{{name}}」。Agent-Net 分享循邀請所定中轉；舊版分享仍經上游中轉。",
+          "switchFromOfficial": "裝置遠控將改循「{{name}}」。Agent-Net 之分享，循邀請所定中轉。OpenMo 官驛僅通同一帳號之諸機。",
           "switchToAccount": "此乃君帳號下之中繼，切換後由「{{device}}」放行，此機自入，無需分享連結。",
           "accountJoining": "正入，候「{{device}}」放行…",
           "accountManagedOn": "於「{{device}}」上理之",
@@ -8803,7 +8803,7 @@
             "officialShort": "官驛",
             "selfHostedShort": "自驛",
             "sharerRelayShort": "享主之驛",
-            "officialFull": "Cindy 官驛",
+            "officialFull": "OpenMo 官驛",
             "selfHostedFull": "吾之自驛",
             "sharerRelayFull": "享主自建之驛"
           },
@@ -29128,6 +29128,21 @@
     "saveFailed": "設定或已存，然方行之差事尚未盡確已切為普通模式。請察連線後再試。"
   },
   "usageCost": {
+    "openmo": {
+      "pending": "結算中",
+      "unavailable": "帳暫不可得",
+      "account": "OpenMo 官網授權",
+      "key": "OpenMo API Key",
+      "charged": "實扣",
+      "original": "原價",
+      "multiplier": "最終倍率",
+      "cacheRead": "快取讀取原價",
+      "cacheWrite": "寫入原價",
+      "balance": "OpenMo 餘額",
+      "remaining": "Key 餘額",
+      "used": "已用額度",
+      "subscription": "OpenMo 訂閱"
+    },
     "title": "費用細目",
     "conversation": "言談",
     "additional": "額外之費",

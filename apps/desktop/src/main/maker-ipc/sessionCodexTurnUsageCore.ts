@@ -1,3 +1,6 @@
+import { openMoTarget } from '../usage/openmoBillingTarget.js';
+import { openMoRequests } from '../usage/openmoTurnRequestTracker.js';
+import { recordOpenMoTurn } from './openmoTurnUsageCore.js';
 import { sharedTurnReceipt } from '../remote-agent/sharedTurnValue.js';
 import { companyModelTokens, takeCompanyTurn, type CaptureCompanyUsage } from '../usage/companyTokenFacts.js';
 import { captureTurnUsageContext, sshTokenAttribution, tokenAttribution, turnBillingSource, type TurnUsageContext } from './turnUsageContextCore.js';
@@ -313,11 +316,12 @@ export function recordSessionCodexTurnUsage(
         ? captureTurnUsageContext(session.id, execution.providerId, 'codex')
         : capturedContext;
     const sessionProvider = turnContext.providerId;
+    const openmoReceipt = !isRemoteCodexSession && openMoTarget(sessionProvider, 'codex');
     const receiptData = event.data as { isSubagent?: unknown; rootTurnId?: unknown } | undefined;
     const rootTurnId = typeof receiptData?.rootTurnId === 'string' &&
       receiptData.rootTurnId.length <= 256 && receiptData.rootTurnId.trim()
       ? receiptData.rootTurnId : null;
-    if (isCodexReceiptEvent && !isRemoteCodexSession && sessionProvider && sessionProvider !== 'xd' &&
+    if (!openmoReceipt && isCodexReceiptEvent && !isRemoteCodexSession && sessionProvider && sessionProvider !== 'xd' &&
         receiptData?.isSubagent === true && rootTurnId) {
       const state = referenceChildTurn(session, rootTurnId);
       for (const segment of newSegments) {
@@ -505,7 +509,7 @@ export function recordSessionCodexTurnUsage(
         }),
       ).finally(() => rebroadcastCodexTodayUsage());
 
-      if (!isSubscriptionValue) {
+      if (!isSubscriptionValue && !openmoReceipt) {
         try {
           const pricing = hasEffectiveGatewayRoute
             ? await getGatewayModelPricingForModel()
@@ -584,6 +588,7 @@ export function recordSessionCodexTurnUsage(
       && execution.providerId !== capturedContext.providerId
       ? captureTurnUsageContext(session.id, execution.providerId, 'codex') : capturedContext;
     const sessionProvider = turnContext.providerId;
+    const openmo = openMoRequests.seal(session, sessionProvider, 'codex', recordedAt);
     const isCustomProviderRoute = !isRemoteCodexSession && turnContext.isUserProviderRoute;
     const codexAuthInjection = execution
       ? execution.credentialMode === 'gateway-key' ? 'env-key'
@@ -811,6 +816,10 @@ export function recordSessionCodexTurnUsage(
         const priorDetails = sameTurn && await sameTurn.recorded;
         const messageDetails = previousMessage && priorDetails
           ? aggregateTurnUsageDetails([priorDetails, turnUsageDetails]) : turnUsageDetails;
+        if (openmo) {
+          await recordOpenMoTurn(session, event, messageId, openmo, messageDetails);
+          return messageDetails;
+        }
         const recordCodexUsageOnly = async () => {
           if (!messageId) return;
           await recordTurnUsageOnMessage({
@@ -989,6 +998,8 @@ export function recordSessionCodexTurnUsage(
       } else {
         sharedContinuations.delete(session);
       }
+    } else if (openmo) {
+      capacityBooking = recordOpenMoTurn(session, event, turnAssistantPersistId, openmo);
     }
     if (!isRemoteCodexSession && sessionProvider && sessionProvider !== 'xd') {
       recordProviderAccountActivity(sessionProvider);

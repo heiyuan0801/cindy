@@ -151,8 +151,15 @@ export function activeRelayOrigin(): RelayOrigin | null {
   return activeSelfHostedRelay() ? load().config.active!.origin : null;
 }
 
-export function installSelfHostedRelayRouting(): void {
-  setSelfHostedRelaySource(activeSelfHostedRelay);
+let onRouteChanged: (() => void) | undefined;
+
+export function installSelfHostedRelayRouting(official?: () => ActiveSelfHostedRelay | null, changed?: () => void): void {
+  onRouteChanged = changed;
+  setSelfHostedRelaySource(() => {
+    const custom = activeSelfHostedRelay();
+    if (!official || !hasRelayOwner() || load().config.active || load().config.host.enabled) return custom;
+    return official();
+  });
 }
 
 function writeAtomically(file: string, content: string): void {
@@ -176,6 +183,7 @@ export function writeRelayConfig(next: RelayConfig): void {
   const state = load();
   writeAtomically(relayDataPath(RELAY_CONFIG_FILE), serializeRelayConfig(next));
   state.config = structuredClone(next);
+  onRouteChanged?.();
 }
 
 export function writeRelaySecrets(relayId: string, secrets: RelaySecrets): void {

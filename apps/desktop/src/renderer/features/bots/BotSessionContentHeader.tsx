@@ -19,6 +19,7 @@ import { useAgentIslandActivitySelection } from '@/state/agentIslandActivity';
 import type { AgentIslandSessionActivity } from '../../../shared/agentIsland';
 import { useRegisterContentHeader } from '../feature-context';
 import { BotAddToGroupMenu } from './BotAddToGroupMenu';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { BotAvatar } from './BotAvatar';
 import {
   companionAvatarOwnerKey,
@@ -86,7 +87,7 @@ function BotSessionActions({
         <CountBadge count={topicUnread} tone="unread"
           className="pointer-events-none absolute -top-1.5 left-[11px] h-3.5 min-w-3.5 px-[3px]" />
       </ChromeIconButton>}
-      {bot.canonicalChat ? <BotAddToGroupMenu botId={bot.id} deviceId={bot.deviceId} name={bot.name} /> : null}
+      {!IS_OPENMO_DESKTOP && bot.canonicalChat ? <BotAddToGroupMenu botId={bot.id} deviceId={bot.deviceId} name={bot.name} /> : null}
       {bot.sessionId ? (
         <BotGlanceButton bot={bot} cloudHome={homeKnown} rightSidebarHost={rightSidebarHost} />
       ) : null}

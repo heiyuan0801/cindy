@@ -33,6 +33,8 @@ import Svg, {
 } from "react-native-svg";
 
 import type { ShareVector } from "./conversationShareRichAnswer";
+import { companionAvatarAssets as shareAvatarPresetAssets } from "@/components/companionAvatarPresets";
+import { openMo } from "@/config/openmo";
 import {
   CONVERSATION_SHARE_HAIRLINE,
   type ConversationShareAvatarPreset,
@@ -57,19 +59,11 @@ export interface ConversationShareSvgHandle {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const shareCharacterAsset = require("../../assets/share/cindy-share-character.jpg");
+const shareCharacterAsset = openMo ? shareAvatarPresetAssets.cindy : require("../../assets/share/cindy-share-character.jpg");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const shareLogoLightAsset = require("../../assets/login/login-wordmark.png");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const shareLogoDarkAsset = require("../../assets/login/login-wordmark-dark.png");
-const shareAvatarPresetAssets: Readonly<Record<ConversationShareAvatarPreset, number>> = {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  cindy: require("../../assets/bot-presets/cindy.webp"),
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  dash: require("../../assets/bot-presets/dash.webp"),
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  lizi: require("../../assets/bot-presets/lizi.webp"),
-};
 const SHARE_CHARACTER_SIZE = 22;
 const SHARE_LOGO_HEIGHT = 18;
 const SHARE_LOCKUP_GAP = 6;
@@ -274,7 +268,7 @@ export const ConversationShareSvg = forwardRef<
   useEffect(() => () => exportJob.current?.cancel(), []);
   const logoSource = NativeImage.resolveAssetSource(logoAsset);
   const logoWidth = (SHARE_LOGO_HEIGHT * (logoSource?.width ?? 1)) / (logoSource?.height || 1);
-  const lockupWidth = SHARE_CHARACTER_SIZE + SHARE_LOCKUP_GAP + logoWidth;
+  const lockupWidth = openMo ? SHARE_CHARACTER_SIZE : SHARE_CHARACTER_SIZE + SHARE_LOCKUP_GAP + logoWidth;
   const lockupX = (layout.width - lockupWidth) / 2;
 
   useImperativeHandle(
@@ -310,7 +304,7 @@ export const ConversationShareSvg = forwardRef<
             phase = "layout";
             clearTimeout(decodeTimer);
             const ready = assetGate.finish();
-            if (!ready.has("character") || !ready.has("logo")) {
+            if (!ready.has("character") || (!openMo && !ready.has("logo"))) {
               finish(new Error("conversation share footer is unavailable"));
               return;
             }
@@ -382,7 +376,7 @@ export const ConversationShareSvg = forwardRef<
       {Platform.OS === "android" && !renderSize.sourceTooLarge
         ? [
             { source: shareCharacterAsset, keys: ["character"], bundled: true },
-            { source: logoAsset, keys: ["logo"], bundled: true },
+            ...openMo ? [] : [{ source: logoAsset, keys: ["logo"], bundled: true }],
             ...Array.from(avatarPresetKeys, ([preset, keys]) => ({
               source: shareAvatarPresetAssets[preset],
               keys,
@@ -523,7 +517,7 @@ export const ConversationShareSvg = forwardRef<
               x={lockupX}
               y={layout.footerY}
             />
-            <SvgImage
+            {!openMo && <SvgImage
               height={SHARE_LOGO_HEIGHT}
               href={logoAsset}
               key={`conversation-share-logo-${colors.dark ? "dark" : "light"}`}
@@ -536,7 +530,7 @@ export const ConversationShareSvg = forwardRef<
               y={
                 layout.footerY + (SHARE_CHARACTER_SIZE - SHARE_LOGO_HEIGHT) / 2
               }
-            />
+            />}
           </>
         ) : null}
       </Svg>
@@ -561,7 +555,7 @@ function conversationShareAssetKeys({
 >): string[] {
   return [
     "character",
-    "logo",
+    ...openMo ? [] : ["logo"],
     ...Array.from(diagramKeys.values()).flat(),
     ...Array.from(imageKeysByUri.values()).flat(),
     ...Array.from(avatarPresetKeys.values()).flat(),

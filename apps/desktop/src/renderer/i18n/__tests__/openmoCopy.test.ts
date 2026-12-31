@@ -7,6 +7,16 @@ afterEach(async () => {
 });
 
 describe('OpenMo desktop account copy', () => {
+  it.each(SUPPORTED_LOCALES)('identifies the OpenMo relay in settings and route details in %s', async locale => {
+    await i18n.changeLanguage(locale);
+    for (const key of ['relay.summary.official', 'v2.relay.official', 'v2.providers.relayRole.officialFull']) {
+      expect(i18n.getResource(locale, 'common', 'settings.remoteControl.' + key), key).toContain('OpenMo');
+    }
+    const relay = i18n.getResource(locale, 'common', 'settings.remoteControl.relay');
+    expect(relay.description).toContain('relay.openmo.dev');
+    expect(JSON.stringify(relay)).not.toMatch(/Cindy|上游中/);
+  });
+
   it.each(SUPPORTED_LOCALES)('provides model authorization and billing actions in %s without fallback', async locale => {
     await i18n.changeLanguage(locale);
     const keys = [

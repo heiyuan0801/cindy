@@ -30,12 +30,14 @@ export const DEFAULT_MEDIA_LIMITS: MediaLimits = {
 };
 
 interface ObjectMeta {
+  owner?: string;
   size: number;
   contentType: string;
   createdAt: number;
 }
 
 interface Reservation {
+  owner?: string;
   size: number;
   contentType: string;
   expiresAt: number;
@@ -114,7 +116,7 @@ export class MediaStore {
     return `${baseUrl}${BLOB_PATH_PREFIX}${key}?${params.toString()}`;
   }
 
-  presignPut(input: PresignPutInput, baseUrl: string): { putUrl: string; key: string; expiresAt: string } {
+  presignPut(input: PresignPutInput, baseUrl: string, owner?: string): { putUrl: string; key: string; expiresAt: string } {
     if (input.sharedTaskId !== undefined) {
       throw new RelayError('NOT_SUPPORTED', 'shared task media is not available on a self-hosted relay');
     }
@@ -135,19 +137,23 @@ export class MediaStore {
     }
     const key = `${randomUUID()}.${input.ext}`;
     const expiresAt = this.now() + this.limits.urlTtlMs;
-    this.reservations.set(key, { size, contentType, expiresAt });
+    this.reservations.set(key, { size, contentType, expiresAt, owner });
     return { putUrl: this.signedUrl(baseUrl, 'put', key, expiresAt), key, expiresAt: new Date(expiresAt).toISOString() };
   }
 
-  async presignGet(key: unknown, baseUrl: string): Promise<{ getUrl: string; expiresAt: string }> {
+  async presignGet(key: unknown, baseUrl: string, owner?: string): Promise<{ getUrl: string; expiresAt: string }> {
     if (typeof key !== 'string' || !KEY_PATTERN.test(key)) throw new RelayError('BAD_REQUEST', 'invalid key');
-    if (!(await this.readMeta(key))) throw new RelayError('NOT_FOUND', 'media object not found');
+    const meta = await this.readMeta(key);
+    if (!meta || meta.owner !== owner) throw new RelayError('NOT_FOUND', 'media object not found');
     const expiresAt = this.now() + this.limits.urlTtlMs;
     return { getUrl: this.signedUrl(baseUrl, 'get', key, expiresAt), expiresAt: new Date(expiresAt).toISOString() };
   }
 
-  async delete(key: unknown): Promise<void> {
+  async delete(key: unknown, owner?: string): Promise<void> {
     if (typeof key !== 'string' || !KEY_PATTERN.test(key)) throw new RelayError('BAD_REQUEST', 'invalid key');
+    const object = this.reservations.get(key) ?? await this.readMeta(key);
+    if (!object) return;
+    if (object.owner !== owner) throw new RelayError('NOT_FOUND', 'media object not found');
     this.reservations.delete(key);
     await this.removeObject(key);
   }
@@ -200,7 +206,7 @@ export class MediaStore {
       await pipeline(req, limiter, createWriteStream(partPath, { flags: 'wx', mode: 0o600 }));
       if (received === 0) throw new RelayError('BAD_REQUEST', 'empty upload');
       await rename(partPath, this.dataPath(key));
-      const meta: ObjectMeta = { size: received, contentType: reservation.contentType, createdAt: this.now() };
+      const meta: ObjectMeta = { size: received, contentType: reservation.contentType, createdAt: this.now(), owner: reservation.owner };
       await writeFile(this.metaPath(key), JSON.stringify(meta), { mode: 0o600, flag: 'wx' });
       this.usedBytes += received;
     } catch (error) {

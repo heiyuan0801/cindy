@@ -39,13 +39,16 @@
     "sharedHint": "Your devices connect through a relay someone shared with you at {{address}} and reach only your own devices. Sign-in, models, shared sessions, and other services still use {{appName}}.",
     "sharedCurrent": "{{name}} (shared by {{owner}})",
     "accountSharedBy": "Shared by {{owner}} · joined on “{{device}}”",
-    "accountSharedOn": "Joined on “{{device}}”"
+    "accountSharedOn": "Joined on “{{device}}”",
+    "openmoOfficialHint": "Devices signed in to the same OpenMo account find each other automatically through {{address}}. Enable remote control on the computer to allow access. Scan an invitation QR code to join a custom relay."
   },
   "issue": {
     "removedTitle": "Removed from Relay",
     "removedHint": "This phone was removed from the relay, or the relay was turned off. You can switch back to the official relay in Settings."
   },
   "join": {
+    "openmoBody": "This phone will use this relay to connect to your computer. OpenMo still handles sign-in and billing.",
+    "openmoPush": "If task notifications are on, your phone will share its push token with this relay. The relay needs a push service to send notifications.",
     "title": "Join Relay",
     "checking": "Connecting to the relay…",
     "body": "After you join, this phone connects to your computers through this relay. Sign-in, models, shared sessions, and other services still use {{appName}}. While you use your own relay, session notifications from your computers aren’t sent to this phone.",

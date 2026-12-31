@@ -324,6 +324,7 @@ import {
   MobileNotifyDeduper,
   mobileNotificationIdentity,
   buildBotGroupNotifyPayload,
+  buildOpenMoTaskNotice,
   buildSessionNotifyPayload,
   shouldSuppressForActivity,
   type MobileSessionEventKind,
@@ -1756,6 +1757,10 @@ export function initDeviceLinkService(options: DeviceLinkServiceOptions = {}): v
     const deviceId = getSelfDeviceId();
     const recipientId = authManager.getCurrentUserId();
     if (!target || !deviceId || !recipientId) return;
+    if (IS_OPENMO_DESKTOP) {
+      if (client) sendNotifyToPhones(client, buildOpenMoTaskNotice(target.sessionId, deviceId, 'needs-reply'));
+      return;
+    }
     const payload = buildSessionNotifyPayload({
       sessionId: target.sessionId, selfDeviceId: deviceId, kind: 'needs-reply',
       title: tasks.length === 1 && target.title.trim() ? target.title : t('chat.interruptedResumeDialog.title'),
@@ -4421,7 +4426,9 @@ export function sendMobileSessionNotify(payload: {
   if (!mobileNotifyDeduper.shouldSend(payload.sessionId, payload.kind, now, payload.eventId)) return false;
   const activity = !payload.remoteDeviceId ? notificationActivity?.(payload.sessionId) : undefined;
   if (!payload.muteExempt && shouldSuppressForActivity(payload.kind, activity, payload.attentionExempt)) return false;
-  const notifyPayload = { notificationId, recipientId: authManager.getCurrentUserId() ?? undefined, ...buildSessionNotifyPayload({
+  if (IS_OPENMO_DESKTOP && payload.remoteDeviceId && payload.remoteDeviceId !== selfDeviceId) return false;
+  const notifyPayload = IS_OPENMO_DESKTOP ? buildOpenMoTaskNotice(payload.sessionId, selfDeviceId, payload.kind)
+    : { notificationId, recipientId: authManager.getCurrentUserId() ?? undefined, ...buildSessionNotifyPayload({
     sessionId: payload.sessionId,
     title: payload.title,
     kind: payload.kind,
@@ -4471,6 +4478,7 @@ export function sendMobileBotGroupNotify(payload: {
   teammateBotId?: string;
   teammateAvatar?: NotifySender['avatar'];
 }): boolean {
+  if (IS_OPENMO_DESKTOP) return false;
   if (!isDelegatedToLiveDaemon() && !client) return false;
   if (payload.generation !== undefined && payload.generation !== mobileNotifyGeneration) return false;
   const selfDeviceId = getSelfDeviceId();

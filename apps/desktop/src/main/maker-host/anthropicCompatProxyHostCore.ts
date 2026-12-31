@@ -1,3 +1,4 @@
+import { observeOpenMoFetch, openMoRequests } from '../usage/openmoTurnRequestTracker.js';
 import { createInlineImagePreprocessor } from './inlineImagePreprocessor.js';
 import { bindHttpModelRequest, observeClaudeModelResponse } from './model-request-usage.js';
 import { captureClaudeRequestStartedAt, createUsagePricingObserver } from './model-usage-pricing.js';
@@ -219,7 +220,8 @@ function attachClaudeProviderBridge(route: RoutingDecision, providerId: string, 
           : thinkingFormat === 'qwen' ? 'enable_thinking'
           : thinkingFormat === 'zai' ? 'thinking.type' : 'reasoning_effort',
       },
-      fetchImpl: outboundFetch,
+      fetchImpl: observeOpenMoFetch(outboundFetch, sessionId && !guestProviderRouteForSession(sessionId) &&
+        !hasHostedSessionModelAccess(sessionId) ? sessionId : undefined, providerId, 'claude-code'),
       onDiagnostic: diagnostic => log.warn('Claude provider bridge diagnostic', diagnostic),
     });
     return { ...route, localHandler: args => handler.handle({ ...args,
@@ -613,6 +615,11 @@ function createModelRoutingTransform(): RoutingTransform {
       };
     }
     const piSessionId = claimedPiSessionId;
+    const sdkSessionId = ctx.headers['x-claude-code-session-id'];
+    const ccSessionId = sdkSessionId && _resolveCcSessionId
+      ? _resolveCcSessionId(sdkSessionId)
+      : null;
+    openMoRequests.bindRequest(piSessionId ?? ccSessionId, ctx.headers);
     const piProviderId = piSessionId
       ? headerValue(ctx.headers, 'x-cindy-pi-provider-id')
       : null;
@@ -748,10 +755,6 @@ function createModelRoutingTransform(): RoutingTransform {
         ? piGatewayRequestAgent(ctx.url)
         : 'pi'
       : 'claude-code';
-    const sdkSessionId = ctx.headers['x-claude-code-session-id'];
-    const ccSessionId = sdkSessionId && _resolveCcSessionId
-      ? _resolveCcSessionId(sdkSessionId)
-      : null;
     const sessionId = piSessionId ?? (guest ? guest.sessionId : ccSessionId);
     if (sdkSessionId && !isClaudeContextUsageProbeUrl(ctx.url)) {
       recordClaudeApiActivity(
@@ -1206,6 +1209,21 @@ async function startAnthropicCompatProxy(generation: number): Promise<void> {
         return null;
       },
       responseObserver: composeResponseObservers(
+        ctx => {
+          const headers = ctx.requestHeaders;
+          const pi = headerValue(headers, 'x-cindy-pi-session-id');
+          if (pi) {
+            const token = headerValue(headers, 'x-cindy-pi-session-token');
+            if (!authenticatePiProxySession(pi, token) || guestProviderRouteForSession(pi) || hasHostedSessionModelAccess(pi)) return;
+            openMoRequests.observe(pi, getPiProxySessionProvider(pi, token), 'pi', ctx);
+            return;
+          }
+          const sdk = headers['x-claude-code-session-id'];
+          const id = sdk ? observeCcSessionId(sdk) : null;
+          if (id && !guestProviderRouteForSession(id) && !hasHostedSessionModelAccess(id)) {
+            openMoRequests.observe(id, getSessionProvider(id), 'claude-code', ctx);
+          }
+        },
         observeClaudeModelResponse,
         observeClaudeRequestDispatchTimestamp,
         createClaudeSubagentUsageResponseObserver(),

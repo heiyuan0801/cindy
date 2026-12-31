@@ -1,18 +1,44 @@
-# OpenMo 单机中继
+# OpenMo 中转部署
 
-适用于一个账号的可信 Linux 主机。宿主 Nginx 终止 TLS，Docker Compose 只运行 Device Link v1。桌面和手机都作为成员加入，管理员工具保留在可信工作站。服务端看得到中转数据，适合受控内测。需要 Agent-Net 端到端加密、多人租户或 TURN 时请先看[移动规划](../../docs/OPENMO-MOBILE-PLAN.md)，不要降低已有加密要求。
+## 官方账号中转
 
-**限制**　当前 OpenMo 桌面网站授权只连接账号和模型。两个客户端必须已经支持同一套 Device Link 登录，且实际用户 ID 一致。现有 OpenMo 桌面发行包与上游手机包不满足这个条件。没有兼容账号时可先跑本地 interop，不要拿邮箱、API Key 或虚构 ID 初始化生产实例。此部署与桌面内置 SSH 安装器二选一，不要让两者管理同一域名或数据目录。
+官方地址固定为 `https://relay.openmo.dev`。官网需要提供单次票据签发和兑换接口，见[接入流程及联调清单](../../docs/OPENMO-MOBILE-PLAN.md)。旧版邀请配对与官方账号目录隔离。保留既有状态和管理员密钥，不要在已有服务上重新初始化。
+
+从仓库根目录执行 `pnpm --filter @cindy/device-link-relay bundle` 和 `node deploy/openmo-relay/build.mjs`。官方服务使用同版本的 `packages/device-link-relay/dist/core.mjs`、`packages/device-link-relay/dist/relay.mjs` 和 `deploy/openmo-relay/serve.mjs`。入口为 `node serve.mjs`，运行前确认数据目录、回环端口、反向代理、TURN 套接字和服务用户权限。升级前备份程序与状态并确认当前连接，回滚时避免用历史快照覆盖新配对。官方模式的 `/api/device-link/relay/info` 会声明 `openmo-account-v1`。该标记只反映中转能力，官网和客户端须同步支持。
+
+## 可选的后台任务通知
+
+新版官方中转与自定义 v1 中转都能按平台启用推送。默认不开启。电脑需要在线并允许远控，手机须安装启用 OPENMO_PUSH 的版本并同意接收通知。请先在隔离环境按[移动端清单](../../docs/OPENMO-MOBILE-PLAN.md#后台任务通知与验收)验收。
+
+| 服务 | 中转进程配置 | 对应客户端 |
+| --- | --- | --- |
+| [Apple APNs](https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns) | OPENMO_APNS_TEAM_ID、OPENMO_APNS_KEY_ID、OPENMO_APNS_PRIVATE_KEY_P8_FILE。OPENMO_APNS_TOPIC 固定为 dev.openmo.mobile | 支持开发沙盒与生产环境，按实际签名选择。TestFlight 使用生产环境。 |
+| [Firebase HTTP v1](https://firebase.google.com/docs/cloud-messaging/send/v1-api) | OPENMO_FCM_PROJECT_ID、OPENMO_FCM_SERVICE_ACCOUNT_JSON_FILE。服务账号需要有对应项目的发送权限 | Android 包使用同一 Firebase 项目的 google-services.json。 |
+
+仅向中转服务用户提供所需文件的只读权限。官方服务通过服务管理器注入环境变量。自定义 Compose 使用单独的覆盖文件配置 `services.relay.environment` 与只读卷，填入容器内路径。基础模板不挂载发送凭据。不要向第三方中转分发官方发送密钥。自定义中转需使用与自有应用签名和项目匹配的发送凭据。文件不能放进镜像、代码库、客户端、错误日志或备份清单。允许服务出站访问所需的 Apple 推送、Google OAuth 和 FCM 域名。
+
+官方中转如需在官网账号注销后清理所有设备，在官网和官方中转分别安全注入相同的 OPENMO_RELAY_INTERNAL_TOKEN。使用独立的随机值，32 至 256 个字符，可用字母、数字、点、下划线、波浪线与短横线。仅官网设置 `OPENMO_RELAY_PUSH_CLEANUP_URL=https://relay.openmo.dev`。请限制内部清理路径的来源，禁记请求头。官网在注销事务提交后调用 `DELETE /api/device-link/openmo/push-tokens/{accountId}`，限时 5 秒。成功时断开该账号的官方设备并移除其推送注册。清理失败不会撤销注销操作。自定义中转由自己的管理员管理，不接收该密钥。
+
+### 运行和排障
+
+- `GET /api/device-link/relay/info` 中的 capabilities.push 表示至少配置了一个平台。手机以当前中转设备凭证调用 `PUT /api/device-link/push-token`，只有 accepted 和 deliveryConfigured 均为 true 才算完成该平台注册。该结果无法证明通知已经送达。旧版空响应和未配置平台均按不可用处理。
+- 在线设备通过原连接同步。中转只给同一账号、同一线路的离线设备发送通用状态、任务定位标识和通知归属标识。每个账号每分钟最多接受 30 个事件，网络和服务临时错误最多重试两次。参考 [FCM 错误码](https://firebase.google.com/docs/cloud-messaging/error-codes) 排查失效令牌与发送配置。排障时不输出原始令牌、请求正文或供应商原始响应。
+- 注册保存在数据目录内的 `push-tokens.json`，以中转状态中的秘密派生密钥加密，权限 0600。有效期 30 天，随注册更新。官方设备的五分钟在线凭证过期不会删除注册。退出、切换线路、管理员撤销或供应商判定令牌失效时清理相应注册。离线退出可能未能通知远端。
+- 将推送文件和 `relay-state.json` 作为一组保护，使用受限的加密备份。恢复旧状态前核对注销与撤销记录，避免恢复过期的授权。单实例写入，禁止不同中转共用数据目录。
+
+## 自定义单账号中转
+
+以下 Compose 模板用于独立的自定义 HTTPS 域名，不启用官网自动入网。桌面和手机使用同一个官网用户 ID，由管理员工作站确认邀请和签发证书。不要把邮箱、模型 API Key 或虚构 ID 作为生产账号。该方式和桌面 SSH 安装器应使用独立的域名及数据目录。可信 v1 中转可以接触转发内容。
 
 ## 1. 可信工作站
 
-使用 macOS 或 Linux、Node 24 和仓库指定的 pnpm，在仓库根目录运行。假定账户系统已提供稳定的非秘密用户 ID，示例变量须先赋值。仅在受信任且未录屏、未记录输入的环境操作。
+使用 macOS 或 Linux、Node 24 和仓库指定的 pnpm，在仓库根目录运行。将示例和 .env 中的 relay.example.org 换成同一个自有域名，使用官网分配的稳定用户 ID。仅在受信任且未录屏、未记录输入的环境操作。
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @cindy/device-link-relay bundle
 pnpm --filter @cindy/device-link-relay interop
-pnpm exec tsx deploy/openmo-relay/owner.mts init https://relay.openmo.dev "${ACCOUNT_USER_ID:?set ACCOUNT_USER_ID}"
+pnpm exec tsx deploy/openmo-relay/owner.mts init https://relay.example.org "${ACCOUNT_USER_ID:?set ACCOUNT_USER_ID}"
 ```
 
 工具通过 CLI 的同一套 `initializeRelay` 生成管理员设备、凭证、Ed25519 密钥及自签设备证书。独占创建仓库之外的 `~/.openmo-relay/`，已存在时拒绝覆盖。加密备份 `owner.json`，它能批准新设备，绝不上传服务器。仅将 `initial/relay-state.json` 通过核对主机指纹的 SSH 传至服务器专用管理员的私有目录，文件含媒体签名密钥，传输后保持 0600。它仅供首次启动，不能恢复后续设备变更。工具每个 Unix 用户管理一个实例。

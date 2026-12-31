@@ -18,6 +18,8 @@ interface Ports {
   focus: () => void;
   read: () => string | null;
   write: (token: string | null) => void;
+  relayAccess?: (accountId: string, token: string) => void;
+  onBalance?: (update: (userId: string, remaining: number) => void) => void;
   models?: (access: ModelAccess | null) => Promise<{ modelCount: number } | null>;
 }
 interface Pending {
@@ -64,6 +66,8 @@ export function createOpenMoAuthorization(ports: Ports) {
   let pending: Pending | undefined;
   let epoch = 0;
   let working = false;
+  let latestBalance: { userId: string; remaining: number } | undefined;
+  ports.onBalance?.((userId, remaining) => { latestBalance = { userId, remaining }; });
 
   async function post(route: Route, body: Record<string, string | boolean>, token?: string) {
     const response = await ports.fetch(OPENMO_ORIGIN + '/api/v1/auth/desktop/' + route, {
@@ -131,6 +135,7 @@ export function createOpenMoAuthorization(ports: Ports) {
         }
         pending = undefined;
         ports.write(model ? JSON.stringify({ token, model }) : token);
+        ports.relayAccess?.(profile.id, token);
         if (previous && previous.token !== token) void revoke(previous.token);
       } catch {
         pending = undefined;
@@ -242,6 +247,7 @@ export function createOpenMoAuthorization(ports: Ports) {
         return pending.info;
       }
       if (action === 'disconnect') {
+        latestBalance = undefined;
         void ports.models?.(null).catch(() => undefined);
         let saved: ReturnType<typeof decodeSession> = null;
         try { saved = decodeSession(ports.read()); } catch { saved = null; }
@@ -251,12 +257,15 @@ export function createOpenMoAuthorization(ports: Ports) {
       }
       const saved = decodeSession(ports.read());
       if (!saved) {
+        latestBalance = undefined;
         await ports.models?.(null);
         return { status: 'signed-out' };
       }
+      const beforeRefresh = latestBalance;
       const { code, data } = await post('me', {}, saved.token);
       if (generation !== epoch) return { status: 'cancelled' };
       if (code === 401) {
+        latestBalance = undefined;
         void ports.models?.(null).catch(() => undefined);
         ports.write(null);
         return { status: 'signed-out' };
@@ -266,7 +275,11 @@ export function createOpenMoAuthorization(ports: Ports) {
       const model = saved.model ? modelAccess(data?.model_access, profile.id, saved.model) : null;
       await applyModels(profile, model);
       if (generation !== epoch) return { status: 'cancelled' };
+      if (latestBalance && latestBalance !== beforeRefresh && latestBalance.userId === profile.id) {
+        profile.balance = latestBalance.remaining;
+      }
       if (saved.model && !model) ports.write(saved.token);
+      ports.relayAccess?.(profile.id, saved.token);
       return { status: 'connected', profile };
     } catch {
       return { status: 'unavailable' };

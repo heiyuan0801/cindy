@@ -3,8 +3,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+const build = vi.hoisted(() => ({ openMo: false }));
+vi.mock('@cindy/maker-shared/brand-identity', async importOriginal => ({
+  ...await importOriginal<typeof import('@cindy/maker-shared/brand-identity')>(),
+  get IS_OPENMO_DESKTOP() { return build.openMo; },
+}));
 vi.mock('../botStore', () => ({ useBotProfiles: () => [] }));
-vi.mock('../BotRosterView', () => ({ BotRosterView: () => null }));
+vi.mock('../BotRosterView', () => ({ BotRosterView: () => <div data-testid="new-companion" /> }));
 vi.mock('../ChatInviteDialog', () => ({ ChatInviteDialog: () => null }));
 import { BotCreateMenu } from '../BotCreateMenu';
 import { getDataOwnerGeneration, setDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
@@ -25,6 +30,7 @@ async function open() {
 }
 async function named() { const view = await open(); await waitFor(() => expect(submit().disabled).toBe(false)); fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Synthetic' } }); return view; }
 beforeEach(() => {
+  build.openMo = false;
   setDataOwnerGeneration('owner-a', getDataOwnerGeneration().generation + 1);
   status.mockReset().mockResolvedValue({ enabled: true, connected: true });
   create.mockReset().mockResolvedValue({ ok: true, groupId: 'g1' });
@@ -32,6 +38,22 @@ beforeEach(() => {
   (window as any).electronAPI = { maker: { listBotGroups: list, createBotGroup: create, chatServer: { status } } };
 });
 afterEach(cleanup);
+
+it('opens companion creation directly in OpenMo without any group or invitation actions', () => {
+  build.openMo = true;
+  render(tree('openmo'));
+  const add = screen.getByRole('button', { name: 'bots.list.createTeammate' });
+  expect(add.hasAttribute('aria-haspopup')).toBe(false);
+  fireEvent.click(add);
+  expect(screen.getByTestId('new-companion')).toBeTruthy();
+  expect(screen.queryByText('bots.groupChat.create.title')).toBeNull();
+  expect(screen.queryByText('bots.list.joinWithLink')).toBeNull();
+  expect(screen.queryByRole('menu')).toBeNull();
+  expect(status).not.toHaveBeenCalled();
+  expect(create).not.toHaveBeenCalled();
+  expect(list).not.toHaveBeenCalled();
+  expect(place.pathname).toBe('/start');
+});
 
 it('finishes the group service check after the same account recovers its session', async () => {
   const pending = deferred<unknown>(); status.mockReturnValueOnce(pending.promise);

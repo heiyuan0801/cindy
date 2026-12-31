@@ -7964,7 +7964,7 @@ const registerIpcHandlers = () => {
   if (!isNativeProviderAuthRevoked('anthropic') && !isManagedCliDisabled('claude-code')) {
     void readClaudeCliLoginStatus();
   }
-  startLegacyClaudeConfigMigration();
+  if (!IS_OPENMO_DESKTOP) startLegacyClaudeConfigMigration();
   app.once('will-quit', () => {
     cancelClaudeCliLogin();
     void closeCliProxyBridge();
@@ -9247,7 +9247,7 @@ const registerIpcHandlers = () => {
   onQuit('binary-background-updates', stopBinaryBackgroundUpdates);
   const initialEngineChoice = createInitialEngineChoiceRunner({
     isQuitting: () => isQuitting,
-    needsChoice: () => !hostClientMode && app.isPackaged && !isCindyPersonalRuntime()
+    needsChoice: () => !IS_OPENMO_DESKTOP && !hostClientMode && app.isPackaged && !isCindyPersonalRuntime()
       && !(isManagedCliDisabled('claude-code') && isManagedCliDisabled('codex'))
       && needsInitialEngineChoice(),
     isUnattended: () => isUnattendedCloudGuest(),

@@ -1,8 +1,12 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import {
+  activeOwnerScopeKey,
   getActiveAppSession,
   isAppSessionBoundaryPending,
   type AppSessionMode,
 } from './appSessionState.js';
+import { relayAccountId, relayScope } from './device-link/openmoRelayIdentity.js';
+import { activeSelfHostedRelay } from './device-link/selfHostedRelayRouting.js';
 import { throwIpcError } from './utils/ipcValidate.js';
 
 export interface AppCapabilities {
@@ -31,17 +35,20 @@ export function deriveAppCapabilities(
 
 export function getAppCapabilities(): AppCapabilities {
   const session = getActiveAppSession();
-  return deriveAppCapabilities(session.mode, isAppSessionBoundaryPending());
+  const boundaryPending = isAppSessionBoundaryPending();
+  const capabilities = deriveAppCapabilities(session.mode, boundaryPending);
+  if (IS_OPENMO_DESKTOP && session.mode === 'local' && session.dataOwnerId && !boundaryPending && relayAccountId()) {
+    capabilities.canUseDeviceLink = activeSelfHostedRelay()?.scopeKey === relayScope(activeOwnerScopeKey());
+  }
+  return capabilities;
 }
 
 export function requireAppCapability(
   capability: keyof AppCapabilities,
   message = 'This feature requires a Cindy account.',
 ): void {
-  const session = getActiveAppSession();
-  const boundaryPending = isAppSessionBoundaryPending();
-  if (deriveAppCapabilities(session.mode, boundaryPending)[capability]) return;
-  if (boundaryPending) {
+  if (getAppCapabilities()[capability]) return;
+  if (isAppSessionBoundaryPending()) {
     throwIpcError(
       'PRECONDITION_FAILED',
       'App session is switching; retry after the owner boundary settles.',

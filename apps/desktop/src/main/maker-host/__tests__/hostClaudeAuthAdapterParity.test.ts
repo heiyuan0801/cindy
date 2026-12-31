@@ -4,6 +4,7 @@ import { buildClaudeEnv } from '../../../../../../packages/maker-core/src/agents
 import { resolveEffectiveCredentialModeFromAuthSource } from '../../../../../../packages/maker-core/src/agents/credential-mode.js';
 
 const h = vi.hoisted(() => ({
+  openMo: false,
   nativeLogin: true,
   bound: true,
   gatewayKey: 'sk-xd-gateway' as string | null,
@@ -12,6 +13,11 @@ const h = vi.hoisted(() => ({
   accounts: new Map<string, 'claude' | 'xai'>([['xai-acct', 'xai'], ['claude-acct', 'claude']]),
   grokLogins: new Map<string, string>(),
   gatewayEndpoint: 'https://gateway.test',
+}));
+
+vi.mock('@cindy/maker-shared/brand-identity', async original => ({
+  ...await original<typeof import('@cindy/maker-shared/brand-identity')>(),
+  get IS_OPENMO_DESKTOP() { return h.openMo; },
 }));
 
 vi.mock('../provider-presentation-store.js', () => ({
@@ -95,6 +101,25 @@ type Adapter = {
 };
 let host: Adapter;
 const desktop: Adapter = new DesktopClaudeAuthAdapter();
+
+it('isolates OpenMo API settings while retaining personal Claude subscriptions and linked profiles', async () => {
+  h.openMo = true;
+  try {
+    const env = await desktop.getAuthEnv({ credentialMode: 'provider-oauth' });
+    expect(env.CLAUDE_CONFIG_DIR).toMatch(/[/\\]claude-home$/);
+    expect(env.ANTHROPIC_API_KEY).toBe(CLAUDE_PROVIDER_AUTH_PLACEHOLDER_KEY);
+    expect(await desktop.getAuthEnv({ credentialMode: 'oauth-bearer' })).toEqual(h.networkEnv);
+    for (const defaultProfile of [true, false]) {
+      const nativeSubscriptionAccount = { defaultProfile, configDir: '/profiles/explicit', assertCurrent() {} };
+      const options = { nativeSubscriptionAccount } as unknown as AuthAdapterOptions;
+      expect(await desktop.getAuthEnv(options)).toEqual({
+        ...h.networkEnv, ...(!defaultProfile ? { CLAUDE_CONFIG_DIR: '/profiles/explicit' } : {}),
+      });
+    }
+  } finally {
+    h.openMo = false;
+  }
+});
 
 beforeAll(async () => {
   const hostRuntime = '../../../../../host/src/agent/runtime.ts';

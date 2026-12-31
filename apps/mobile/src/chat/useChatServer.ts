@@ -107,6 +107,7 @@ function chatAccountSession(owner: string, auth: ChatAuth): ChatAccountSession {
   const current = () => getActiveMobileSessionRealm() === realm && isMobileAuthOwnerCurrent(authOwner);
   const check = () => { if (!current()) throw new Error('OWNER_CHANGED'); };
   const baseUrl = () => {
+    if (openMo && !openMo.chat) throw new Error('CHAT_ENDPOINT_UNAVAILABLE');
     try { return chatHttpsUrl(getMobileEndpointForRealm(realm, 'chatApiBaseUrl')).replace(/\/$/, ''); }
     catch { throw new Error('CHAT_ENDPOINT_UNAVAILABLE'); }
   };
@@ -120,6 +121,7 @@ function chatAccountSession(owner: string, auth: ChatAuth): ChatAccountSession {
   const rateLimitRemainingMs = () => chatRetryWaitMs(readRetryAt);
   const endpoint = async () => {
     check();
+    if (openMo && !openMo.chat) throw new Error('CHAT_ENDPOINT_UNAVAILABLE');
     try { return baseUrl(); } catch { }
     const pending = discovering ??= loadMobileEndpointsForRealm(realm, { refresh: true })
       .then(() => { check(); return baseUrl(); })
@@ -346,7 +348,7 @@ export function useChatClient() {
 
 export function useChatServerRoster(enabled: boolean) {
   const api = useChatClient();
-  const saved = peekCachedChatRoster(api.userId, api.realm);
+  const saved = api.enabled ? peekCachedChatRoster(api.userId, api.realm) : undefined;
   const known = useRef({ owner: api.owner, ids: new Set(saved?.ids) });
   if (known.current.owner !== api.owner) known.current = { owner: api.owner, ids: new Set(saved?.ids) };
   for (const id of api.client.personalList.ids()) known.current.ids.add(id);
@@ -627,8 +629,9 @@ export function useChatServerRoster(enabled: boolean) {
     void cacheChatRoster(api.userId, api.realm, state.rooms, known.current.ids);
   }, [api, optimisticPersistGen, state.owner, state.rooms]);
   const own = state.owner === api.owner;
-  return { items: own ? state.rooms : [], serverIds: known.current.ids, loading: api.enabled && (!own || state.loading),
-    refreshing: own && state.refreshing, error: own ? state.error : null, refresh };
+  return { items: api.enabled && own ? state.rooms : [], serverIds: api.enabled ? known.current.ids : new Set<string>(),
+    loading: api.enabled && (!own || state.loading), refreshing: api.enabled && own && state.refreshing,
+    error: api.enabled && own ? state.error : null, refresh };
 }
 
 const FULL_READ_REUSE_MS = 30_000;
@@ -1995,9 +1998,9 @@ export function useChatServerGroup(groupId: string, enabled: boolean, threadRoot
     return chatThreadMetadata(shown, latest.self);
   }, [api, enabled, groupId, latest, optimisticReadVersion]);
   return { state: state.identity === identity ? state.value : { kind: 'loading' } as BotGroupChatState,
-    listHidden: api.current() && api.client.personalList.hidden(groupId),
+    listHidden: api.enabled && api.current() && api.client.personalList.hidden(groupId),
     online: state.identity === identity && state.online, verified: state.identity === identity && state.verified && (!notificationKey || state.verifiedNotification === notificationKey), reload, act, pending, pendingBlocker, pendingAction, threadMeta, followThread, shareToMain, react, reactors,
     listThreads, backfillThreads, threadsSyncing: state.identity === identity && threadsSyncing,
     canQueue: enabled && api.enabled && state.identity === identity && state.value.kind === 'ready' && !api.client.personalList.hidden(groupId),
-    acceptListState, isListHidden: () => api.client.personalList.hidden(groupId), loadReadingPage, loadOlder, loadingOlder: state.loadingOlder, media, markRead, uploadAttachment, resolveMessage };
+    acceptListState, isListHidden: () => api.enabled && api.client.personalList.hidden(groupId), loadReadingPage, loadOlder, loadingOlder: state.loadingOlder, media, markRead, uploadAttachment, resolveMessage };
 }

@@ -1,3 +1,5 @@
+import type { OpenMoCost } from '@cindy/maker-shared/usage-cost-details';
+import { OpenMoBreakdown } from './OpenMoCost';
 import React from 'react';
 import type { TFunction } from 'i18next';
 import { ArrowRightLeft, Sparkles } from 'lucide-react';
@@ -34,6 +36,7 @@ import {
 import { formatCapacityTokens } from '@cindy/maker-shared/subscription-capacity';
 
 export interface QuotaHoverCardTurnUsage {
+  openmo?: OpenMoCost;
   costText?: string | null;
   costIsEstimate?: boolean;
   costIsSubscriptionValue?: boolean;
@@ -53,6 +56,8 @@ export interface QuotaHoverCardTurnUsage {
 }
 
 export interface QuotaHoverCardSessionUsage {
+  openMoBalanceText?: string | null;
+  openMoStatusText?: string;
   cacheHitRateText?: string | null;
   costText?: string | null;
   tokensText?: string | null;
@@ -345,6 +350,7 @@ function TurnUsageSection({ turnUsage, t }: { turnUsage: QuotaHoverCardTurnUsage
         )}
       </div>
 
+      {turnUsage.openmo ? <OpenMoBreakdown cost={turnUsage.openmo} t={t} /> : null}
       {showModelCostBreakdown ? (
         <div data-testid="quota-model-cost-breakdown" className="mt-2">
           <div className="mb-[3px] text-12 font-medium text-[var(--text-secondary)]">
@@ -519,7 +525,9 @@ function SessionUsageSection({
     const hasMixedBreakdown = Boolean(
       consumptionSummary.actualCostText && consumptionSummary.estimatedValueText,
     );
-    const totalCostText = consumptionSummary.totalCostText ?? sessionUsage?.costText ?? null;
+    const totalCostText = consumptionSummary.totalCostText
+      ? [consumptionSummary.totalCostText, sessionUsage?.openMoStatusText].filter(Boolean).join(' · ')
+      : sessionUsage?.costText ?? null;
     const totalTokensText = consumptionSummary.totalTokensText ?? sessionUsage?.tokensText ?? null;
     const totalCostIsEstimate = consumptionSummary.totalCostText
       ? consumptionSummary.totalCostIsEstimate
@@ -687,7 +695,7 @@ function SessionUsageSection({
   const estimateKey = sessionUsage.costIsSubscriptionValue
     ? 'todaySpend.codex.sessionValueLabel'
     : 'todaySpend.sessionEstimateLabel';
-  const totalKey = hasMixedBreakdown
+  const totalKey = hasMixedBreakdown || (sessionUsage.openMoStatusText && sessionUsage.openMoStatusText === sessionUsage.costText)
     ? 'todaySpend.sessionCostLabel'
     : sessionUsage.costIsEstimate
       ? estimateKey
@@ -1070,6 +1078,9 @@ export function QuotaHoverCard({
           </>
         ) : null}
 
+        {sessionUsage?.openMoBalanceText ? (
+          <div className="px-4 pb-1 text-12 tabular-nums text-[var(--text-secondary)]">{sessionUsage.openMoBalanceText}</div>
+        ) : null}
         {children ? <div className="w-0 min-w-full">{children}</div> : null}
 
         {turnUsage ? (

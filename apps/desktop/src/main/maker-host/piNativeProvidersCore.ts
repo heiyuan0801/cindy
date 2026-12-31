@@ -1,3 +1,4 @@
+import { openMoTarget } from '../usage/openmoBillingTarget.js';
 import { execFile, spawn } from 'node:child_process';
 import fsp from 'node:fs/promises';
 import os from 'node:os';
@@ -1079,7 +1080,7 @@ async function resolvePiNativeProviders(ctx: {
   }
   const selectedOfficialXai =
     isXaiSubscriptionProviderId(ctx.providerId) || (ctx.providerId == null && isExclusiveXaiModelId(ctx.model));
-  if (selectedOfficialXai && !ctx.remoteHostId && ctx.purpose !== 'preview') {
+  if (!ctx.remoteHostId && ctx.purpose !== 'preview' && (selectedOfficialXai || openMoTarget(ctx.providerId, 'pi'))) {
     await ports.ensureAnthropicCompatProxyReady?.();
   }
   let compatProxyReady = isAnthropicCompatProxyHandleReady();

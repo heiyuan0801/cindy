@@ -160,18 +160,22 @@ function resolveShareScheme(config) {
   return typeof raw === "string" && raw.trim() ? raw.trim() : "cindy";
 }
 
-function withIncomingShareFiles(config) {
-  config = withInfoPlist(config, (mod) => {
-    mod.modResults = applyOpenWithDocumentTypes(mod.modResults);
-    return mod;
-  });
-  config = withStringsXml(config, (mod) => {
+function withAndroidShareScheme(config) {
+  return withStringsXml(config, (mod) => {
     mod.modResults = AndroidConfig.Strings.setStringItem(
       [{ $: { name: "cindy_incoming_share_scheme", translatable: "false" }, _: resolveShareScheme(config) }],
       mod.modResults,
     );
     return mod;
   });
+}
+
+function withIncomingShareFiles(config) {
+  config = withInfoPlist(config, (mod) => {
+    mod.modResults = applyOpenWithDocumentTypes(mod.modResults);
+    return mod;
+  });
+  config = withAndroidShareScheme(config);
   return withXcodeProject(config, (mod) => {
     const file = path.join(
       mod.modRequest.platformProjectRoot,
@@ -224,6 +228,7 @@ function withIncomingShareFiles(config) {
 }
 
 module.exports = withIncomingShareFiles;
+module.exports.withAndroidShareScheme = withAndroidShareScheme;
 module.exports.patchShareExtension = patchShareExtension;
 module.exports.resolveShareScheme = resolveShareScheme;
 module.exports.applyOpenWithDocumentTypes = applyOpenWithDocumentTypes;

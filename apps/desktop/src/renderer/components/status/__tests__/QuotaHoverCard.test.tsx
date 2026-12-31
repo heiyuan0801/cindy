@@ -92,6 +92,18 @@ function weeklyAtProgress(utilization: number, progress: number) {
 }
 
 describe('QuotaHoverCard', () => {
+  it('displays the settled OpenMo cost breakdown and active balance', () => {
+    const { container } = render(<UsageCard account={{ windows: [] }} sessionUsage={{ openMoBalanceText: 'OpenMo $15.00' }}
+      turnUsage={{ costText: '$0.60', openmo: {
+        status: 'settled', authMode: 'openmo-api-key', actualUsd: 0.6, originalUsd: 1.2,
+        cacheReadCostUsd: 0.02, cacheCreationCostUsd: 0, rateMultiplier: 0.5, requestCount: 2, settledCount: 2,
+      } }} />);
+    expect(container.textContent).toContain('OpenMo $15.00');
+    expect(container.textContent).toContain('本轮消耗：$0.60');
+    expect(container.textContent).toContain('usageCost.openmo.original $1.20');
+    expect(container.textContent).toContain('usageCost.openmo.multiplier ×0.50');
+    expect(container.textContent).toContain('usageCost.openmo.cacheRead $0.02');
+  });
   it('shows a retryable read failure without clearing the other usage sections', () => {
     const retry = vi.fn();
     const account = {

@@ -6,6 +6,7 @@ import {
   updateConnectionNoticeVisibility,
 } from '@/components/connectionNoticeDelay';
 import { resetPresenceAvailabilityForConnection } from '@/device-link/presenceRecovery';
+import { localNetworkStore } from '@/device-link/localNetworkStatus';
 import {
   resolveHomeAvatarConnection,
   resolveHomeAvatarNoticeState,
@@ -50,6 +51,28 @@ function createAvatarDisplayHarness() {
 
 describe('home avatar computer connection', () => {
   afterEach(() => vi.useRealTimers());
+
+  it('trusts a confirmed live computer when only the OS internet probe failed', () => {
+    const computers = toDeviceListItems([desktop]);
+    const resolve = (available: boolean | null, route: DeviceLinkStatus = 'online', issue?: DeviceLinkConnectionIssueKind) => {
+      const network = localNetworkStore.getSnapshot();
+      return resolveHomeAvatarConnection(network.status === 'unavailable', 'online', issue, computers,
+        () => available, () => ({ status: route, usingRetainedDirect: false }), network.connectedType);
+    };
+    try {
+      localNetworkStore.update({ type: 'WIFI', isConnected: true, isInternetReachable: false });
+      expect(localNetworkStore.getSnapshot().status).toBe('unavailable');
+      expect(resolve(true)).toBe('connected');
+      expect(resolve(false)).toBe('offline');
+      expect(resolve(null)).toBe('offline');
+      expect(resolve(true, 'connecting')).toBe('offline');
+      expect(resolve(true, 'online', 'device-removed')).toBe('offline');
+      localNetworkStore.update({ type: 'NONE', isConnected: false, isInternetReachable: false });
+      expect(resolve(true)).toBe('offline');
+    } finally {
+      localNetworkStore.update();
+    }
+  });
 
   it('keeps an old openable roster amber across reconnect until a current host confirms', () => {
     const computers = toDeviceListItems([desktop, { ...desktop, deviceId: 'second', busy: true }]);

@@ -3,6 +3,7 @@ import { act, createElement, useEffect, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 const h = vi.hoisted(() => ({
+  openMo: false,
   auth: { user: { id: 'owner' }, accountGeneration: 1, apiFetch: vi.fn(), getAccessToken: vi.fn(async () => 'fixture') },
   link: { status: 'offline', connectionEpoch: 1, presenceVersion: 1, invoke: vi.fn(), openLink: vi.fn(),
     getPresenceAvailability: (): boolean => false, onRemoteResourceChanged: () => () => {}, subscribe: vi.fn(), unsubscribe: vi.fn() },
@@ -18,6 +19,10 @@ const h = vi.hoisted(() => ({
   backgroundBudgetMs: 25_000,
   bgWorkBegin: vi.fn(async (maxMs: number) => ({ budgetMs: Math.min(maxMs, h.backgroundBudgetMs), end: h.bgWorkEnd })),
   bgWorkEnd: vi.fn(),
+}));
+vi.mock('@/config/openmo', async importOriginal => ({
+  ...await importOriginal<typeof import('@/config/openmo')>(),
+  get openMo() { return h.openMo ? { chat: false } : undefined; },
 }));
 vi.mock('@/notifications/backgroundWork', () => ({
   beginBackgroundWork: (maxMs: number) => h.bgWorkBegin(maxMs),
@@ -110,6 +115,7 @@ function useLongestRetryWait() {
 }
 
 beforeEach(async () => {
+  h.openMo = false;
   h.historyWriteFails = false;
   h.focused = true;
   setMobileAuthOwner(null); peekChatMessages(id); await clearHistoryDisk();
@@ -1747,6 +1753,26 @@ it('deduplicates computer copies before the server roster discovers a new group'
   await act(async () => { finish([room]); });
   expect(roster.items.map(row => row.item.ref.id)).toEqual([id]);
   expect(roster.items[0].host.deviceId).toBe('');
+});
+
+it('hides OpenMo groups even with a configured chat endpoint and a legacy computer', async () => {
+  h.openMo = true;
+  const opened = vi.fn();
+  vi.stubGlobal('WebSocket', class { constructor() { opened(); } close() {} });
+  const computer = { deviceId: 'mac', deviceName: 'Mac' };
+  h.targets = [computer];
+  h.legacy.items = [{ key: 'local', host: computer, item: {
+    ref: { collectionId: 'bot-groups', kind: 'bot-group', id }, revision: '1', display: { title: 'Workshop' }, links: [],
+  } }];
+  h.legacy.isOnline.mockReturnValue(true);
+  await render();
+  await act(async () => { await roster.refresh(); });
+  expect(roster.items).toEqual([]);
+  expect(roster.supported).toBe(false);
+  expect(h.legacy.refresh).not.toHaveBeenCalled();
+  expect(h.auth.apiFetch).not.toHaveBeenCalled();
+  expect(h.auth.getAccessToken).not.toHaveBeenCalled();
+  expect(opened).not.toHaveBeenCalled();
 });
 
 it('deduplicates server copies from multiple computers while retaining a local legacy group', async () => {

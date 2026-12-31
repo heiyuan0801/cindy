@@ -11,7 +11,21 @@ export interface UsageBillingSource {
   billingSource?: "subscription" | "cindy-ai" | "provider" | "unknown";
 }
 
+export interface OpenMoCost {
+  authMode: "openmo-authorized" | "openmo-api-key";
+  status: "pending" | "settled" | "unavailable";
+  originalUsd: number;
+  actualUsd: number;
+  cacheReadCostUsd: number;
+  cacheCreationCostUsd: number;
+  rateMultiplier: number | null;
+  requestCount: number;
+  settledCount: number;
+  billingType?: "balance" | "subscription";
+}
+
 export interface UsageCostRow extends UsageBillingSource {
+  openmo?: OpenMoCost;
   model: string;
   category: "conversation" | "additional";
   money: UsageCostMoney;
@@ -81,6 +95,81 @@ export function normalizeUsageCostMoney(value: unknown): UsageCostMoney | null {
   };
 }
 
+function isAmount(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+function normalizeOpenMoCost(value: unknown): OpenMoCost | undefined {
+  const { authMode, status, originalUsd, actualUsd, cacheReadCostUsd, cacheCreationCostUsd,
+    rateMultiplier, requestCount, settledCount, billingType } = record(value);
+  if ((authMode !== "openmo-authorized" && authMode !== "openmo-api-key") ||
+      (status !== "settled" && status !== "pending" && status !== "unavailable") ||
+      !isAmount(originalUsd) || !isAmount(actualUsd) || !isAmount(cacheReadCostUsd) ||
+      !isAmount(cacheCreationCostUsd) || !(rateMultiplier === null || isAmount(rateMultiplier)) ||
+      !isAmount(requestCount) || !isAmount(settledCount) || !Number.isSafeInteger(requestCount) ||
+      !Number.isSafeInteger(settledCount) || settledCount > requestCount ||
+      (status === "settled" && (!settledCount || settledCount !== requestCount)) ||
+      (!settledCount && actualUsd !== 0)) return;
+  return { authMode, status, originalUsd, actualUsd, cacheReadCostUsd, cacheCreationCostUsd,
+    rateMultiplier, requestCount, settledCount,
+    ...(billingType === "balance" || billingType === "subscription" ? { billingType } : {}) };
+}
+
+export function combineOpenMoCosts(a: OpenMoCost, b: OpenMoCost): OpenMoCost {
+  const originalUsd = a.originalUsd + b.originalUsd;
+  const actualUsd = a.actualUsd + b.actualUsd;
+  const status = a.status === "pending" || b.status === "pending" ? "pending"
+    : a.status === "unavailable" || b.status === "unavailable" ? "unavailable" : "settled";
+  const billingType = !b.settledCount ? a.billingType : !a.settledCount ? b.billingType :
+    a.billingType === b.billingType ? a.billingType : undefined;
+  return {
+    authMode: a.authMode, status, originalUsd, actualUsd,
+    cacheReadCostUsd: a.cacheReadCostUsd + b.cacheReadCostUsd,
+    cacheCreationCostUsd: a.cacheCreationCostUsd + b.cacheCreationCostUsd,
+    rateMultiplier: !b.settledCount || a.rateMultiplier === b.rateMultiplier ? a.rateMultiplier :
+      !a.settledCount ? b.rateMultiplier : originalUsd > 0 ? actualUsd / originalUsd : null,
+    requestCount: a.requestCount + b.requestCount,
+    settledCount: a.settledCount + b.settledCount,
+    ...(billingType && { billingType }),
+  };
+}
+
+function openMoRows(usage: Record<string, unknown>): UsageCostRow[] | undefined {
+  const { authMode, status, requestIds, items, providerId } = record(usage.openmoBilling);
+  if ((authMode !== "openmo-authorized" && authMode !== "openmo-api-key") ||
+      (status !== "settled" && status !== "pending" && status !== "unavailable") ||
+      !Array.isArray(items) || !Array.isArray(requestIds) || typeof providerId !== "string" ||
+      !providerId || providerId !== usage.providerId || usage.billingSource !== "provider") return;
+  const remaining = new Set(requestIds);
+  const rows: UsageCostRow[] = [];
+  const source = normalizeUsageBillingSource(usage);
+  const append = (model: string, openmo: OpenMoCost) => {
+    rows.push({ ...source, model, category: "conversation", openmo,
+      money: { amount: openmo.actualUsd, currency: "USD", approximate: false, kind: "actual-cost" } });
+  };
+  for (const value of items) {
+    const item = record(value);
+    if (typeof item.model !== "string" || typeof item.clientRequestId !== "string" ||
+        !remaining.delete(item.clientRequestId)) continue;
+    const summary = normalizeOpenMoCost({
+      authMode, status: "settled", originalUsd: item.totalCost, actualUsd: item.actualCost,
+      cacheReadCostUsd: item.cacheReadCost, cacheCreationCostUsd: item.cacheCreationCost,
+      rateMultiplier: item.rateMultiplier, requestCount: 1, settledCount: 1, billingType: item.billingType,
+    });
+    if (!summary) return;
+    append(item.model, summary);
+  }
+  if (!rows.length || remaining.size || status !== "settled") {
+    const label = typeof usage.model === "string" ? usage.model : rows[0]?.model ?? "";
+    append(label, {
+      authMode, status: status === "pending" ? "pending" : "unavailable",
+      originalUsd: 0, actualUsd: 0, cacheReadCostUsd: 0, cacheCreationCostUsd: 0,
+      rateMultiplier: null, requestCount: remaining.size, settledCount: 0,
+    });
+  }
+  return groupUsageCostRows(rows);
+}
+
 export function normalizeUsageCostRows(value: unknown): UsageCostRow[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((item) => {
@@ -92,9 +181,12 @@ export function normalizeUsageCostRows(value: unknown): UsageCostRow[] {
       (raw.category !== "conversation" && raw.category !== "additional")
     )
       return [];
+    const openmo = money.currency === "USD" && money.kind === "actual-cost" && raw.category === "conversation"
+      && raw.billingSource === "provider" ? normalizeOpenMoCost(raw.openmo) : undefined;
     return [
       {
         ...normalizeUsageBillingSource(raw),
+        ...(openmo && openmo.actualUsd === money.amount && { openmo }),
         model: raw.model,
         category: raw.category,
         money,
@@ -118,10 +210,13 @@ export function groupUsageCostRows(
       row.money.currency,
       row.money.kind,
       row.money.approximate,
+      row.openmo?.authMode,
     ]);
     const current = groups.get(key);
-    if (current) current.money.amount += row.money.amount;
-    else groups.set(key, { ...row, money: { ...row.money } });
+    if (current) {
+      current.money.amount += row.money.amount;
+      if (current.openmo && row.openmo) current.openmo = combineOpenMoCosts(current.openmo, row.openmo);
+    } else groups.set(key, { ...row, money: { ...row.money } });
   }
   return [...groups.values()];
 }
@@ -256,6 +351,8 @@ export function messageUsageCostRows(
   }
   if (role !== "assistant") return [];
   const usage = record(meta.turnUsageDetails);
+  const platform = openMoRows(usage);
+  if (platform) return platform;
   const source = normalizeUsageBillingSource(usage);
   const perModel = Array.isArray(usage.perModelCost) ? usage.perModelCost : [];
   const rows: UsageCostRow[] = perModel.flatMap((value) => {

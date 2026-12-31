@@ -1,3 +1,4 @@
+import { mergeTurnUsageDetailsForMessage, normalizeTurnUsageDetails } from '../../shared/turnUsageDetails.js';
 import { and, desc, eq, exists, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import type { DbClient } from './client/DbClient.js';
@@ -256,6 +257,17 @@ function isBackgroundBashResult(value: unknown): value is { taskId: string; summ
 function mergeAgentMetaPatch(agentMeta: string | null, patch: Record<string, unknown>) {
   const previous = parseAgentMetaRecord(agentMeta) ?? {};
   const next = { ...previous, ...patch };
+  if (patch.turnUsageDetails || patch.turnCost) {
+    const prior = normalizeTurnUsageDetails(previous.turnUsageDetails);
+    if (prior?.openmoBilling) {
+      const details = normalizeTurnUsageDetails(patch.turnUsageDetails);
+      next.turnUsageDetails = details ? mergeTurnUsageDetailsForMessage(prior, details) : prior;
+      for (const key of ['turnCost', 'turnCostUsd', 'turnCostIsEstimate', 'userTurnCost', 'userTurnCostUsd', 'userTurnCostIsEstimate']) {
+        if (key in previous) next[key] = previous[key];
+        else delete next[key];
+      }
+    }
+  }
   const incoming = patch.backgroundBashResult;
   const stored = previous.backgroundBashResult;
   if (

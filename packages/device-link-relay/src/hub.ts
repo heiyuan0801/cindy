@@ -11,6 +11,7 @@ import {
 } from '@cindy/device-link-protocol';
 import WebSocket from 'ws';
 import type { RelayLogger } from './logger';
+import type { RelayPush } from './push';
 import type { RelayStore, StoredDevice } from './store';
 
 export const CLOSE_VERSION_MISMATCH = 4400;
@@ -80,11 +81,12 @@ export class Hub {
   private readonly idleTimer: ReturnType<typeof setInterval>;
 
   constructor(
-    private readonly store: RelayStore,
+    private readonly store: Pick<RelayStore, 'get' | 'update'>,
     private readonly ownerUserId: string,
     private readonly now: () => number,
     private readonly logger: RelayLogger,
     private readonly limits: HubLimits = DEFAULT_HUB_LIMITS,
+    private readonly notifications?: { push: RelayPush; subject: string },
   ) {
     this.idleTimer = setInterval(() => this.closeIdle(), Math.min(30_000, limits.idleTimeoutMs));
     this.idleTimer.unref?.();
@@ -104,7 +106,7 @@ export class Hub {
     return count;
   }
 
-  attach(ws: WebSocket, device: StoredDevice): void {
+  attach(ws: WebSocket, device: StoredDevice, valid?: () => boolean): void {
     if (
       this.connections.size >= this.limits.maxConnections ||
       this.connectionCountFor(device.deviceId) >= this.limits.maxConnectionsPerDevice
@@ -128,6 +130,10 @@ export class Hub {
     this.connections.add(conn);
     ws.on('error', () => undefined);
     ws.on('message', (data, isBinary) => {
+      if (valid && !valid()) {
+        ws.close(4001, 'session ended');
+        return;
+      }
       conn.lastInboundAt = this.now();
       const buffer = Array.isArray(data)
         ? Buffer.concat(data)
@@ -183,8 +189,14 @@ export class Hub {
       case 'presence-set':
         this.handlePresenceSet(conn, env.payload);
         return;
-      case 'notify':
+      case 'notify': {
+        const device = this.store.get(conn.deviceId);
+        if (this.notifications && this.active.get(conn.deviceId) === conn && conn.remoteControlEnabled
+          && device?.platform && ['darwin', 'win32', 'linux', 'macos', 'windows'].includes(device.platform)) {
+          this.notifications.push.notify(this.notifications.subject, conn.deviceId, env.payload, id => this.isOnline(id));
+        }
         return;
+      }
       default:
         if (ROUTED_KINDS.has(env.kind)) this.route(conn, env, id);
         else this.sendError(conn, id, 'BAD_REQUEST', 'unexpected frame kind');
@@ -226,7 +238,7 @@ export class Hub {
       serverProtocolVersion: PROTOCOL_VERSION,
       deviceId: conn.deviceId,
       userId: this.ownerUserId,
-      capabilities: [],
+      capabilities: this.notifications?.push.enabled ? ['notify'] : [],
     };
     this.send(conn, { v: PROTOCOL_VERSION, kind: 'hello-ack', payload: ack });
     for (const [deviceId] of this.active) {

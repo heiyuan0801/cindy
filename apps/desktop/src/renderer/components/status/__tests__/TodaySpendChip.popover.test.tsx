@@ -73,6 +73,7 @@ vi.mock('react-i18next', () => ({
         'todaySpend.codex.limitWindow': '限额',
         'todaySpend.codex.daysWindow': '{{days}}天',
         'todaySpend.codex.windowSegment': '{{label}} 剩余 {{remaining}}',
+        'usageCost.openmo.pending': '结算中',
         'todaySpend.sessionCostLabel': '本任务 {{cost}}',
         'todaySpend.sessionValueEstimateLabel': '本任务估值 {{cost}}',
         'todaySpend.creditLabel': '{{used}}/{{total}}',
@@ -319,6 +320,22 @@ afterEach(async () => {
   vi.clearAllTimers();
   vi.useRealTimers();
   vi.clearAllMocks();
+});
+
+it.each([0, 1.25])('shows a pending bill alongside only settled task charges (%s)', amount => {
+  mocks.sessionUsage.totalMoney = amount ? usdMoney(amount) : null;
+  mocks.sessionUsage.actualMoney = mocks.sessionUsage.totalMoney;
+  mocks.sessionTokens = 50;
+  setLatestUsageMessage({ turnMoney: undefined, turnUsageDetails: { ...TURN_USAGE_DETAILS,
+    openmoBilling: { status: 'pending', providerId: 'openmo', authMode: 'openmo-api-key',
+      scopeKey: 'a'.repeat(64), items: [], requestIds: ['request-id'], recordedActualUsd: 0 },
+  } });
+  render(<TodaySpendChip vendorKey="cc" providerId="openmo" modelId="flash" sessionId="session-1" />);
+  const { trigger, card } = openCardFromHover();
+  expect(trigger.textContent).toContain(amount ? '$1.25 · 结算中' : '本任务 结算中');
+  expect(within(card).getByTestId('quota-session-usage').textContent).toContain('结算中');
+  expect(within(card).getByTestId('quota-turn-usage').textContent).toContain('本轮消耗：结算中');
+  expect(card.textContent).not.toContain('$0.00');
 });
 
 it.each([

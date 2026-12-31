@@ -19,7 +19,9 @@ vi.mock('node:fs', () => ({
     rmSync: (file: string) => { files.delete(file); },
   },
 }));
-vi.mock('electron', () => ({ safeStorage: { isEncryptionAvailable: () => true } }));
+vi.mock('electron', () => ({ safeStorage: {
+  isEncryptionAvailable: () => true, encryptString: (s: string) => Buffer.from(s), decryptString: (b: Buffer) => b.toString(),
+} }));
 vi.mock('../../appSessionState.js', () => ({
   activeOwnerScopeKey: () => 'account-a',
   getActiveAppSession: () => ({ dataOwnerId: 'account-a' }),
@@ -29,7 +31,8 @@ vi.mock('../../logger.js', () => ({ createLogger: () => ({ info: vi.fn(), warn: 
 vi.mock('../../plugin-oauth/identityStore.js', () => ({ oauthSecureStorageAvailable: () => true }));
 vi.mock('../selfHostedRelayRouting.js', () => ({ setSelfHostedRelaySource: vi.fn() }));
 
-import { invalidateRelayConfigCache, readRelayConfig, writeRelayConfig, type RelayDeployment } from '../selfHostedRelayConfig';
+import { installSelfHostedRelayRouting, invalidateRelayConfigCache, readRelayConfig, writeRelayConfig, writeRelaySecrets, type RelayDeployment } from '../selfHostedRelayConfig';
+import { setSelfHostedRelaySource } from '../selfHostedRelayRouting';
 
 const CONFIG = 'device-link-relay/config.json';
 const KEY = 'A'.repeat(43);
@@ -43,6 +46,34 @@ function deployment(index: number): RelayDeployment {
 }
 
 const host = { enabled: false, port: 47820, listenAll: false, externalUrl: null, relayId: null };
+
+it('prefers a selected custom relay, blocks a broken selection, and returns to the official route on request', () => {
+  build.IS_OPENMO_DESKTOP = true;
+  const profile = { id: '123', email: '', name: 'Example', balance: null };
+  acceptOpenMoRelayResult({ status: 'connected', profile });
+  try {
+    const changed = vi.fn();
+    const official = { relayId: 'official', baseUrl: 'https://relay.openmo.dev', credential: 'official-only',
+      name: 'OpenMo', deviceId: 'desktop', role: 'member' as const, signingSeed: KEY, ownerPublicKey: KEY };
+    installSelfHostedRelayRouting(() => official, changed);
+    const read = vi.mocked(setSelfHostedRelaySource).mock.calls.at(-1)![0]!;
+    expect(read()).toBe(official);
+    const active = { ...deployment(2), deviceId: 'desktop', role: 'member' as const, origin: 'join' as const };
+    writeRelayConfig({ ...readRelayConfig(), active });
+    expect(read()).toBeNull();
+    writeRelaySecrets(active.relayId, { credential: 'custom-only', seed: KEY });
+    expect(read()).toMatchObject({ baseUrl: active.baseUrl, credential: 'custom-only' });
+    writeRelayConfig({ ...readRelayConfig(), active: null });
+    expect(read()).toBe(official);
+    expect(changed).toHaveBeenCalledTimes(2);
+    acceptOpenMoRelayResult({ status: 'signed-out' });
+    expect(read()).toBeNull();
+  } finally {
+    installSelfHostedRelayRouting();
+    acceptOpenMoRelayResult({ status: 'signed-out' });
+    build.IS_OPENMO_DESKTOP = false;
+  }
+});
 
 beforeEach(() => {
   files.clear();

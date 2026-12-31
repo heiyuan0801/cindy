@@ -75,6 +75,7 @@ export * from "./clipboardSyncFailure.js";
 export * from "./clipboardTransfer.js";
 
 export * from "./selfHostedRelay.js";
+export * from "./openmoRelay.js";
 export * from "./selfHostedRelayAuth.js";
 export * from "./relayAccountDirectory.js";
 

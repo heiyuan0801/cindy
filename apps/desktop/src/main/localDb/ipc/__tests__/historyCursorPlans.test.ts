@@ -242,6 +242,21 @@ describeWithDb.each(['none', 'collected'] as const)('history cursors in long tas
       }
     });
 
+    it('reads pending platform requests on ordinary turns with no media', async () => {
+      const target = row(`${task}-3025`);
+      const bill = { status: 'pending', requestIds: ['request-1234'], items: [], recordedActualUsd: 0,
+        recordedAt: Date.now(), agent: 'pi', providerId: 'openmo', authMode: 'openmo-api-key', scopeKey: 'a'.repeat(64) };
+      const setMeta = sqlite.prepare('UPDATE messages SET agent_meta = ? WHERE id = ?');
+      try {
+        setMeta.run(JSON.stringify({ turnUsageDetails: { openmoBilling: bill } }), target.id);
+        const cost = await readPriorUserRoundCost(task, `${task}-c-3025`, client);
+        expect(cost.targetUsage?.openmoBilling).toMatchObject(bill);
+        expectBoundedReads();
+      } finally {
+        setMeta.run(target.agent_meta, target.id);
+      }
+    });
+
     it('sums one user round without reading other rounds', async () => {
       const cost = await readPriorUserRoundCost(task, `${task}-c-3025`, client);
       expectBoundedReads();

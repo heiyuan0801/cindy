@@ -1,4 +1,5 @@
-import { Image, type ImageSourcePropType } from 'react-native';
+import { Image } from 'react-native';
+import { companionAvatarPresets as PRESET_AVATARS } from '@/components/companionAvatarPresets';
 import type { RemoteResourceAvatar } from '@cindy/device-link';
 import { chatMemberAvatar, type ChatActor } from '@/chat/chatServerClient';
 import { createPeerFileCache } from '@/device-link/peerFileCache';
@@ -7,12 +8,6 @@ import type { CarPlayCompanionRow } from './native';
 
 const TEAMMATE_COLLECTION_ID = 'teammates';
 const CINDY_PRESET = 'cindy://avatar/preset/cindy';
-
-const PRESET_AVATARS: Record<string, ImageSourcePropType> = {
-  'cindy://avatar/preset/cindy': require('../../assets/bot-presets/cindy.webp'),
-  'cindy://avatar/preset/dash': require('../../assets/bot-presets/dash.webp'),
-  'cindy://avatar/preset/lizi': require('../../assets/bot-presets/lizi.webp'),
-};
 
 export type CarPlayAvatarDescriptor =
   | { kind: 'file'; uri: string; fallbackText: string }

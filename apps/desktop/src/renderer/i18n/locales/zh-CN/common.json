@@ -477,7 +477,7 @@
     "estimateTooManyFiles": "项目文件超过 {{limit, number}} 个，无法移动。"
   },
   "sharedTask": {
-    "officialRelayNote": "Agent-Net 分享使用邀请指定的中转；旧版分享仍经上游中转。",
+    "officialRelayNote": "Agent-Net 分享使用邀请指定的中转。OpenMo 官方中转只连接同一账号下的设备。",
     "selfJoin": "这是你发起的共享任务，无需加入。请从「我发起的」打开",
     "manageSharing": "共享管理",
     "manageMembers": "管理成员…",
@@ -586,7 +586,7 @@
     "guestDelegationLoadError": "无法读取这项设置，请重试。"
   },
   "providerShare": {
-    "officialRelayNote": "Agent-Net 分享使用邀请指定的中转；旧版分享仍经上游中转。",
+    "officialRelayNote": "Agent-Net 分享使用邀请指定的中转。OpenMo 官方中转只连接同一账号下的设备。",
     "owned": {
       "title": "我分享的供应商"
     },
@@ -7711,13 +7711,13 @@
     "remoteControl": {
       "relay": {
         "summary": {
-          "official": "上游中转"
+          "official": "OpenMo 官方中转"
         },
-        "description": "设备之间的远程控制默认经上游中转。你也可以把中转部署到自己的服务器、让这台电脑当中转，或加入你自己另一台电脑上的中转。登录、模型等其他服务不受影响。",
+        "description": "登录同一个 OpenMo 账号后，设备会通过 relay.openmo.dev 自动发现彼此。远程控制需在电脑上开启。你也可以部署或加入自定义中转。",
         "current": "当前使用",
         "ownerName": "这台电脑",
         "unavailable": "登录云服务账号，并且系统钥匙串可用时，才能使用自己的中转。",
-        "limits": "Agent-Net 分享使用邀请指定的中转；系统通知需要中转配置推送服务。旧版分享仍经上游中转。",
+        "limits": "Agent-Net 分享使用邀请指定的中转；系统通知需要中转配置推送服务。OpenMo 官方中转只连接同一账号下的设备。",
         "actions": {
           "join": "加入别的中转",
           "useOfficial": "切回官方中转",
@@ -7824,11 +7824,11 @@
         },
         "confirm": {
           "ownerTitle": "停用这台电脑上的中转？",
-          "ownerDescription": "已加入的设备会断开，并提示中转已停用。这台电脑切回上游中转。",
+          "ownerDescription": "已加入的设备会断开，并提示中转已停用。这台电脑切回 OpenMo 官方中转。",
           "memberTitle": "切回官方中转？",
-          "memberDescription": "这台电脑会退出「{{name}}」，改用上游中转。之后要再加入，需要对方重新生成分享链接。",
+          "memberDescription": "这台电脑会退出「{{name}}」，改用 OpenMo 官方中转。之后要再加入，需要对方重新生成分享链接。",
           "sharedOwnerTitle": "切回官方中转？",
-          "sharedOwnerDescription": "这台电脑会离开「{{name}}」，改用上游中转；你账号下经它加入的设备也会一起断开。之后要再用，需要对方重新分享。",
+          "sharedOwnerDescription": "这台电脑会离开「{{name}}」，改用 OpenMo 官方中转；你账号下经它加入的设备也会一起断开。之后要再用，需要对方重新分享。",
           "serverTitle": "切回官方中转？",
           "serverDescription": "服务器上的中转「{{name}}」会继续运行，已加入的其他设备仍能通过它互相连接。这台电脑随时可以改回来。"
         },
@@ -7994,7 +7994,7 @@
           "switchFromMember": "这台电脑会退出「{{name}}」，之后要再加入，需要对方重新生成分享链接。",
           "switchFromShared": "这台电脑会离开「{{name}}」，你账号下经它加入的设备也会一起断开。之后要再用，需要对方重新分享。",
           "switchConfirm": "切换",
-          "switchFromOfficial": "设备之间的远程控制会改经「{{name}}」转发。Agent-Net 分享使用邀请指定的中转；旧版分享仍经上游中转。",
+          "switchFromOfficial": "设备之间的远程控制会改经「{{name}}」转发。Agent-Net 分享使用邀请指定的中转。OpenMo 官方中转只连接同一账号下的设备。",
           "switchToAccount": "这是你账号下的中转，切换后由「{{device}}」放行，这台电脑自动加入，不需要分享链接。",
           "accountJoining": "正在加入，等待「{{device}}」放行…",
           "accountManagedOn": "在「{{device}}」上管理",
@@ -8546,7 +8546,7 @@
           "identityUntrusted": "Agent-Net 身份未通过验证"
         },
         "relay": {
-          "official": "OpenMo 中转"
+          "official": "OpenMo 官方中转"
         },
         "ms": "{{value}} ms",
         "flow": {
@@ -8803,7 +8803,7 @@
             "officialShort": "官方",
             "selfHostedShort": "自建",
             "sharerRelayShort": "分享方中转",
-            "officialFull": "上游中转",
+            "officialFull": "OpenMo 官方中转",
             "selfHostedFull": "我的自建中转",
             "sharerRelayFull": "分享方自建中转"
           },
@@ -29685,6 +29685,21 @@
     "saveFailed": "设置可能已保存，但运行中的任务尚未全部确认切换为普通模式。请检查连接后重试。"
   },
   "usageCost": {
+    "openmo": {
+      "pending": "结算中",
+      "unavailable": "账单暂不可用",
+      "account": "OpenMo 官网授权",
+      "key": "OpenMo API Key",
+      "charged": "实扣",
+      "original": "原价",
+      "multiplier": "最终倍率",
+      "cacheRead": "缓存读取原价",
+      "cacheWrite": "写入原价",
+      "balance": "OpenMo 余额",
+      "remaining": "Key 剩余配额",
+      "used": "已用配额",
+      "subscription": "OpenMo 订阅"
+    },
     "title": "费用明细",
     "conversation": "对话",
     "additional": "附加费用",

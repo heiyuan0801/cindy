@@ -103,6 +103,15 @@ export function buildQuestionAlert(request: InteractionRequestLike): QuestionAle
   };
 }
 
+export function buildOpenMoTaskNotice(sessionId: string, deviceId: string, kind: MobileSessionEventKind): NotifyPayload {
+  return {
+    category: CATEGORY_BY_KIND[kind],
+    title: 'OpenMo',
+    deepLink: sessionDeepLink(sessionId, deviceId),
+    collapseId: createHash('sha256').update(`${deviceId}:${sessionId}`).digest('hex').slice(0, 32),
+  };
+}
+
 export function buildSessionNotifyPayload(opts: {
   sessionId: string;
   title: string;

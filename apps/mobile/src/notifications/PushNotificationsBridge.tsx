@@ -1,4 +1,6 @@
 import { resolveResumeSource } from '@/session/mobileSessionResume';
+import { openMo } from '@/config/openmo';
+import { notificationScope, openMoPushScope } from './openmoPush';
 import { subscribeHomeViewPreferences } from '@/session/homeViewPreferenceStore';
 import { homeNavigationOwner } from '@/session/useHomeMode';
 import { NotificationReconciliationBridge } from './NotificationReconciliationBridge';
@@ -46,6 +48,7 @@ export function PushNotificationsBridge() {
   const routerRef = useRef(router);
   routerRef.current = router;
   const pendingDeepLinkRef = useRef<string | null>(null);
+  const pendingOpenMoScope = useRef<string | null>(null);
   const pendingAgentNetScopeRef = useRef<string | null>(null);
   const authStateRef = useRef({
     initialized: auth.initialized,
@@ -68,7 +71,7 @@ export function PushNotificationsBridge() {
   }, []);
 
   useEffect(() => {
-    if (!isPushSupported()) return;
+    if (!isPushSupported() || openMo) return;
     void registerNotificationActionCategories().catch(() => undefined);
   }, [language]);
 
@@ -92,7 +95,7 @@ export function PushNotificationsBridge() {
         const enabled = await readPushEnabled();
         if (cancelled) return;
         if (enabled) {
-          if (mobileAgentNetPushSelected() && !mobileAgentNetPushScope()) return;
+          if (openMo ? !openMoPushScope() : mobileAgentNetPushSelected() && !mobileAgentNetPushScope()) return;
           const result = await syncPushRegistration({ enabled, apiFetch: apiFetchRef.current, skipConfirmed });
           if (result === 'registered') profileRetryAvailable = true;
         } else if (unregistered) {
@@ -130,7 +133,7 @@ export function PushNotificationsBridge() {
       unsubscribePreferences();
       foreground.remove();
     };
-  }, [auth.accountGeneration, auth.initialized, auth.isAuthenticated, pushAccountId, preferenceOwner, selfHostedRelay, agentNetPreferences.generation]);
+  }, [auth.accountGeneration, auth.initialized, auth.isAuthenticated, pushAccountId, preferenceOwner, selfHostedRelay, agentNetPreferences.generation, language]);
 
   useEffect(() => {
     if (previousProfile.current?.id === auth.user?.id && previousProfile.current !== auth.user) {
@@ -154,7 +157,7 @@ export function PushNotificationsBridge() {
         const enabled = await readPushEnabled();
         if (cancelled) return;
         if (!enabled) { if (lastToken === token) lastToken = undefined; return; }
-        if (mobileAgentNetPushSelected() && !mobileAgentNetPushScope()) {
+        if (openMo ? !openMoPushScope() : mobileAgentNetPushSelected() && !mobileAgentNetPushScope()) {
           if (lastToken === token) lastToken = undefined;
           return;
         }
@@ -169,6 +172,16 @@ export function PushNotificationsBridge() {
     if (!target) return;
     const { initialized, isAuthenticated } = authStateRef.current;
     if (!initialized || !isAuthenticated) return;
+    if (openMo && pendingOpenMoScope.current) {
+      const current = openMoPushScope();
+      if (!current) return;
+      if (pendingOpenMoScope.current !== current) {
+        pendingDeepLinkRef.current = null;
+        pendingOpenMoScope.current = null;
+        return;
+      }
+      pendingOpenMoScope.current = null;
+    }
     const scope = pendingAgentNetScopeRef.current;
     if (scope) {
       const current = mobileAgentNetPushScope();
@@ -185,9 +198,11 @@ export function PushNotificationsBridge() {
     if (!isPushSupported()) { resolveResumeSource('push', false); return; }
     const consumeResponse = (response: NotificationResponse): void => {
       resolveResumeSource('push', true);
-      if (handleNotificationActionResponse(response)) return;
+      if (!openMo && handleNotificationActionResponse(response)) return;
       const deepLink = parseNotificationResponseDeepLink(response);
       if (!deepLink) return;
+      const openMoScope = openMo ? notificationScope(response) : null;
+      if (openMo && (!openMoScope || !deepLink.startsWith('/sessions/'))) return;
       const identifier = response.notification.request.identifier;
       const date = response.notification.date;
       const dedupeKey = identifier ? `id:${identifier}${date ? `@${date}` : ''}` : `deepLink:${deepLink}`;
@@ -195,6 +210,7 @@ export function PushNotificationsBridge() {
       consumedNotificationResponseKeys.add(dedupeKey);
       void Notifications.clearLastNotificationResponseAsync?.()?.catch(() => undefined);
       pendingDeepLinkRef.current = notificationRecoveryRoute(deepLink, dedupeKey);
+      pendingOpenMoScope.current = openMoScope;
       const data = response.notification.request.content.data;
       pendingAgentNetScopeRef.current = typeof data?.agentNetScope === 'string' ? data.agentNetScope : null;
       flushPendingDeepLink();
@@ -224,7 +240,7 @@ export function PushNotificationsBridge() {
 
   useEffect(() => {
     flushPendingDeepLink();
-  }, [auth.initialized, auth.isAuthenticated, flushPendingDeepLink]);
+  }, [auth.initialized, auth.isAuthenticated, flushPendingDeepLink, selfHostedRelay]);
 
-  return <><ChatBackgroundBridge /><NotificationReconciliationBridge /></>;
+  return openMo ? null : <><ChatBackgroundBridge /><NotificationReconciliationBridge /></>;
 }

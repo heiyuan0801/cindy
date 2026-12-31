@@ -1,7 +1,16 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { NOTIFY_TITLE_MAX_LENGTH, NOTIFY_BODY_MAX_LENGTH, NOTIFY_DEEP_LINK_MAX_LENGTH } from '@cindy/device-link';
-import { mobileNotificationIdentity, MobileNotifyDeduper, buildBotGroupNotifyPayload, buildPermissionAlert, buildQuestionAlert, buildSessionNotifyPayload, shouldSuppressForActivity } from '../mobileNotify';
+import { mobileNotificationIdentity, MobileNotifyDeduper, buildBotGroupNotifyPayload, buildOpenMoTaskNotice, buildPermissionAlert, buildQuestionAlert, buildSessionNotifyPayload, shouldSuppressForActivity } from '../mobileNotify';
+
+it('limits OpenMo relay notices to a generic title, event and task location', () => {
+  expect(buildOpenMoTaskNotice('task-1', 'desktop-1', 'needs-reply')).toEqual({
+    title: 'OpenMo',
+    category: 'session-needs-reply',
+    deepLink: '/sessions/task-1?deviceId=desktop-1',
+    collapseId: expect.stringMatching(/^[a-f0-9]{32}$/),
+  });
+});
 
 describe('shouldSuppressForActivity', () => {
   it('keeps explicit schedule alerts even when the task activity projection has no attention', () => {

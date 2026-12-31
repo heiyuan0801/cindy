@@ -966,7 +966,7 @@ export function AboutSection() {
         </>
       }
     >
-      {!hasOpenMoAccountWindow() && <SocialLinksPanel />}
+      {!IS_OPENMO_DESKTOP && !hasOpenMoAccountWindow() && <SocialLinksPanel />}
     </AboutSectionView>
   );
 }

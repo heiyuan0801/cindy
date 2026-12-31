@@ -1,3 +1,7 @@
+import { isDataOwnerPushCurrent, subscribeDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
+import { createOwnerScopedLruCache } from '@/lib/ownerScopedCache';
+import type { MessageTurnCostPayload } from '../../shared/turnCostPayload';
+import type { OpenMoBillingScope } from '../../shared/openmoBilling';
 import { useEffect, useSyncExternalStore } from 'react';
 import type {
   OpenMoAccountAction,
@@ -24,14 +28,71 @@ let pollTimer: ReturnType<typeof setTimeout> | undefined;
 let manualLink = false;
 let refreshing = false;
 
+type BalanceSnapshot = NonNullable<MessageTurnCostPayload['openmoBalance']>;
+const balances = createOwnerScopedLruCache<string, BalanceSnapshot>(64);
+let stopBalanceEvents: (() => void) | undefined;
+
+function balanceKey(scope: OpenMoBillingScope) {
+  return JSON.stringify([scope.providerId, scope.scopeKey, scope.authMode]);
+}
+
+function clearBalances() {
+  balances.clear();
+  for (const notify of listeners) notify();
+}
+
+function listenForBalances() {
+  const off = window.electronAPI?.onUsageMessageTurnCost?.((payload, stamp) => {
+    const balance = payload.openmoBalance;
+    if (!balance || !isDataOwnerPushCurrent(stamp)) return;
+    const authorized = balance.authMode === 'openmo-authorized';
+    if (authorized && (!snapshot.profile || snapshot.profile.id !== balance.userId)) return;
+    if (!authorized && balance.authMode !== 'openmo-api-key') return;
+    const key = balanceKey(balance);
+    balances.deleteWhere((k, entry) => k !== key && entry.value.providerId === balance.providerId &&
+      entry.value.agent === balance.agent);
+    balances.set(key, balance);
+    if (authorized && snapshot.profile && balance.scope === 'user_balance' && balance.remaining !== null) {
+      update({ ...snapshot, profile: { ...snapshot.profile, balance: balance.remaining } });
+    } else {
+      for (const notify of listeners) notify();
+    }
+  });
+  const offProviders = window.electronAPI?.maker?.onProvidersChanged?.(clearBalances);
+  const offOwner = subscribeDataOwnerGeneration(clearBalances);
+  return () => { off?.(); offProviders?.(); offOwner(); };
+}
+
+export function useOpenMoBillingBalance(providerId: string | null | undefined, billing?: OpenMoBillingScope) {
+  const entry = useSyncExternalStore(subscribe, () => {
+    if (!billing || billing.providerId !== providerId) return;
+    const balance = balances.get(balanceKey(billing));
+    if (balance?.authMode === 'openmo-authorized' && (!snapshot.profile || snapshot.profile.id !== balance.userId)) return;
+    return balance;
+  });
+  const profile = useSyncExternalStore(subscribe, () => snapshot.profile);
+  if (entry?.authMode === 'openmo-authorized' && entry.scope === 'user_balance' && profile?.id === entry.userId) {
+    return { ...entry, remaining: profile?.balance ?? null };
+  }
+  return entry;
+}
+
 function update(next: State) {
+  if (snapshot.profile?.id !== next.profile?.id) balances.clear();
   snapshot = next;
   for (const notify of listeners) notify();
 }
 
 function subscribe(notify: () => void) {
   listeners.add(notify);
-  return () => { listeners.delete(notify); };
+  if (!stopBalanceEvents) stopBalanceEvents = listenForBalances();
+  return () => {
+    listeners.delete(notify);
+    if (!listeners.size) {
+      stopBalanceEvents?.();
+      stopBalanceEvents = undefined;
+    }
+  };
 }
 
 export function hasOpenMoAccountWindow(): boolean {

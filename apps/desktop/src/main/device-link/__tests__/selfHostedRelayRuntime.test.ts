@@ -8,7 +8,8 @@ import { RELAY_DEPLOY_STEPS } from '../../../shared/selfHostedRelay';
 import { resetClientEndpointsForTest } from '../../clientEndpointsService.js';
 import { TEST_CLIENT_ENDPOINTS } from '../../../test/vitest/clientEndpointsFixture.js';
 
-import { acceptOpenMoRelayResult } from '../openmoRelayIdentity.js';
+import { acceptOpenMoRelayResult, bindOpenMoRelayAccess } from '../openmoRelayIdentity.js';
+import { installSelfHostedRelayRouting } from '../selfHostedRelayConfig.js';
 
 const h = vi.hoisted(() => ({
   openMo: false,
@@ -274,6 +275,7 @@ vi.mock('../agentNetRuntime.js', () => ({
 
 import {
   buildRelayJoinLink, computeRelayPairProof, createRelayPairSecret, parseRelayAccountOffers, parseRelayJoinLink, relayAccountTag, relayPublicKeyOf,
+  createRelaySigningKey, issueRelayDeviceCert,
 } from '@cindy/device-link';
 import { createJoinRequest, createTenantJoinRequest, generateIdentity } from '@cindy/agent-net-relay';
 import { generateKeyPairSync, randomUUID } from 'node:crypto';
@@ -2947,6 +2949,59 @@ it('starts the original account relay again after an account switch during hando
   expect(handoverPhase('account-a')).toBe('none');
   expect(getState().host.running).toBe(true);
   expect(h.relayLock.held).toBe(true);
+});
+
+it('auto-connects the signed-in desktop through the official route and yields to a selected custom relay', async () => {
+  await disposeRelay();
+  h.openMo = true;
+  const relayId = randomUUID();
+  const key = createRelaySigningKey(nodeRelayAuthCrypto);
+  const ticket = 'omrt_' + 'A'.repeat(43);
+  const credential = 'B'.repeat(43);
+  const base = 'https://relay.openmo.dev';
+  const profile = { id: '895', email: '', name: 'Example', balance: null };
+  let publicKey = '';
+  const request = vi.fn<typeof fetch>(async (url, opts) => {
+    if (opts?.method === 'DELETE') return Response.json({});
+    if (url === 'https://openmo.dev/api/v1/relay/ticket') {
+      publicKey = JSON.parse(String(opts?.body)).public_key;
+      return Response.json({account_id: '895', audience: base, ticket});
+    }
+    return Response.json({ credential, relayId, accountId: '895', expiresIn: 300, ownerPublicKey: key.publicKey,
+      certificate: issueRelayDeviceCert(nodeRelayAuthCrypto, key.seed, {
+        relayId, deviceId: 'test-device', role: 'member', publicKey, issuedAt: Date.now(),
+      }),
+    });
+  });
+  vi.stubGlobal('fetch', request);
+  try {
+    disposeRelay = registerSelfHostedRelayIpc();
+    const [official, changed] = vi.mocked(installSelfHostedRelayRouting).mock.calls.at(-1)!;
+    expect(official!()).toBeNull();
+    bindOpenMoRelayAccess('895', 'site-access');
+    acceptOpenMoRelayResult({status: 'connected', profile});
+    await vi.advanceTimersByTimeAsync(5);
+    expect(official!()).toMatchObject({baseUrl: base, credential, deviceId: 'test-device', relayId});
+    expect(getState()).toMatchObject({ mode: 'official', relay: null });
+    expect(request.mock.calls.map(([url, opts]) => [url, new Headers(opts?.headers).get('authorization')])).toEqual([
+      ['https://openmo.dev/api/v1/relay/ticket', 'Bearer site-access'],
+      [base + '/api/device-link/openmo/enroll', 'Bearer ' + ticket],
+    ]);
+    h.config.get(h.owner)!.host.enabled = true;
+    changed!();
+    expect(official!()).toBeNull();
+    expect(request.mock.calls.at(-1)?.[0]).toBe(base + '/api/device-link/devices/test-device');
+    h.config.get(h.owner)!.host.enabled = false;
+    changed!();
+    await vi.advanceTimersByTimeAsync(5);
+    expect(official!()?.baseUrl).toBe(base);
+    acceptOpenMoRelayResult({ status:'signed-out' });
+    expect(official!()).toBeNull();
+  } finally {
+    acceptOpenMoRelayResult({status: 'signed-out'});
+    await disposeRelay();
+    h.openMo = false;
+  }
 });
 
 it('pairs OpenMo with the verified website id while the regional account is signed out', async () => {

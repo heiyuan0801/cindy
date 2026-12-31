@@ -197,7 +197,7 @@ async function boot(
     finishHistory: (sessions: RemoteSession[] = []) => historyQuery.resolve({ ok: true, sessions }) };
 }
 
-function mountHomeForeground(app: Awaited<ReturnType<typeof boot>>) {
+function mountHomeForeground(app: Awaited<ReturnType<typeof boot>>, localNetwork = { status: 'available', connectedType: 'WIFI' }) {
   const home = source.statements.find((node): node is ts.FunctionDeclaration =>
     ts.isFunctionDeclaration(node) && node.name?.text === 'HomeScreenContent')!;
   const statements = home.body!.statements.map(node => node.getText(source));
@@ -214,7 +214,7 @@ function mountHomeForeground(app: Awaited<ReturnType<typeof boot>>) {
   const bindings = {
     ...app.bindings, useState, useEffect, useMemo, AppState, getEffectiveAppState, subscribeAppForegroundState,
     getSceneAppState, subscribeSceneAppState, useOfflineInboxReplayNotice,
-    active: true, screenFocused: true, connectionEpoch: 1, network: 'available', status: 'online', connectionIssue: null,
+    active: true, screenFocused: true, connectionEpoch: 1, localNetwork, status: 'online', connectionIssue: null,
     homeViewPreferencesHydrated: true, isBlockingConnectionIssue, isOptimisticConnectionError, formatRemoteError, setError,
     resourceCacheAccount: 1, hasSyncedOnce: false, homeCollectionsRefreshNonce: 0, i18nInstance: { language: 'en' },
     discoveryDevicesKey: 'a', discoveryDevicesRef: ref([{ ...app.directory.devices[0], canOpen: true }]),
@@ -244,13 +244,13 @@ function mountHomeForeground(app: Awaited<ReturnType<typeof boot>>) {
   return { ...renderHook(useHomeForeground), manifest, setRemoteHomeCollections, setInboxNow, setError };
 }
 
-it('retries the Home directory after SYNC_TIMEOUT when iOS confirms foreground before mount', async () => {
+it.each(['available', 'unavailable'])('retries the Home directory after SYNC_TIMEOUT on connected Wi-Fi with the OS probe %s', async status => {
   const app = await boot(false);
   app.deliver();
   await advance();
   expect(await reconcileForegroundStateFromNative('device-link-init', { force: true })).toBe(true);
   app.readDeviceList.mockRejectedValueOnce(new Error('SYNC_TIMEOUT'));
-  const home = mountHomeForeground(app);
+  const home = mountHomeForeground(app, { status, connectedType: 'WIFI' });
   await act(async () => { await advance(); });
   expect(home.setError).toHaveBeenCalledWith('SYNC_TIMEOUT');
   await act(async () => { await advance(14_999); });

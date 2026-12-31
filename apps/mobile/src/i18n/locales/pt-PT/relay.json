@@ -39,13 +39,16 @@
     "sharedHint": "Os seus dispositivos ligam-se através de um relay partilhado consigo em {{address}} e só chegam aos seus próprios dispositivos. O início de sessão, os modelos, as tarefas partilhadas e outros serviços continuam a usar {{appName}}.",
     "sharedCurrent": "{{name}} (partilhado por {{owner}})",
     "accountSharedBy": "Partilhado por {{owner}} · adesão em «{{device}}»",
-    "accountSharedOn": "Adesão em «{{device}}»"
+    "accountSharedOn": "Adesão em «{{device}}»",
+    "openmoOfficialHint": "Os dispositivos com a mesma conta OpenMo encontram-se automaticamente através de {{address}}. Ative o controlo remoto no computador para permitir o acesso. Leia o código QR do convite para usar um relay personalizado."
   },
   "issue": {
     "removedTitle": "Removido do relay",
     "removedHint": "Este telemóvel foi removido do relay ou o relay foi desativado. Pode voltar ao relay oficial nas Definições."
   },
   "join": {
+    "openmoBody": "O telemóvel vai ligar-se ao computador através deste servidor de retransmissão. O OpenMo continuará a gerir o início de sessão e a faturação.",
+    "openmoPush": "Se as notificações de tarefas estiverem ativas, o telemóvel enviará o token de notificações a este servidor. O servidor precisa de um serviço de notificações configurado.",
     "title": "Aderir ao relay",
     "checking": "A ligar ao relay…",
     "body": "Após aderir, este telemóvel liga-se aos seus computadores através deste relay. O início de sessão, os modelos, as tarefas partilhadas e outros serviços continuam a usar {{appName}}. Enquanto usar o seu próprio relay, as notificações de tarefas dos seus computadores não são enviadas para este telemóvel.",

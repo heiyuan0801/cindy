@@ -1,3 +1,5 @@
+import { useOpenMoBillingBalance } from '@/hooks/useOpenMoAccount';
+import { openMoBalanceText, openMoStatus, sessionOpenMoStatus } from './OpenMoCost';
 import { isMiniMaxPlanProvider } from '../../../shared/minimaxPlanUsage';
 import { currentCopilotUsage, isCopilotUsageProvider } from '../../../shared/copilotUsage';
 import { isKimiCodingProviderView, kimiUsageWindowMinutes } from '../../../shared/kimiCodingUsage';
@@ -115,6 +117,7 @@ import { isSessionSubscriptionEstimate } from '../../../shared/turnEstimateAmoun
 import {
   DEFAULT_USAGE_CURRENCY,
   gatewayMoney,
+  usdMoney,
   type RegionalMoney,
 } from '../../../shared/regionalMoney';
 import { CHATGPT_MODEL_PREFIX, XAI_MODEL_PREFIX } from '../../../shared/subscriptionModels';
@@ -1134,7 +1137,17 @@ export function TodaySpendChip({
     sessionUsage,
     sessionTokens,
   });
-  const quotaCardSessionUsage = toQuotaHoverCardSessionUsage(sessionUsage, sessionTokenTotal, sessionCacheHitRateText);
+  const latestBill = latestTurnUsage?.details.openmoBilling;
+  const activeBalance = useOpenMoBillingBalance(isAnyRemoteSession ? null : providerId, latestBill);
+  const openMoState = sessionOpenMoStatus(quotaPopoverOpen ? costDetails : undefined, latestBill);
+  const statusText = openMoStatus(openMoState, t);
+  const zeroCharge = openMoState === 'settled' && latestBill?.recordedActualUsd === 0;
+  const usageSummary = toQuotaHoverCardSessionUsage(sessionUsage, sessionTokenTotal, sessionCacheHitRateText);
+  const settledText = usageSummary?.costText ?? (zeroCharge ? formatTurnCostMoney(usdMoney(0)) : null);
+  const quotaCardSessionUsage = openMoState ? {
+    ...usageSummary, openMoBalanceText: openMoBalanceText(activeBalance, t), openMoStatusText: statusText,
+    costText: [settledText, statusText].filter(Boolean).join(' · ') || null,
+  } : usageSummary;
   const capacityProviderId =
     providerId ??
     (usesCodexQuotaForm
@@ -1361,7 +1374,7 @@ export function TodaySpendChip({
   const sessionEstimateLabel = quotaCardSessionUsage?.costIsSubscriptionValue
     ? 'todaySpend.sessionValueEstimateLabel'
     : 'todaySpend.sessionEstimateLabel';
-  const sessionSegment = sessionUsage.totalMoney?.amount
+  const sessionAmount = sessionUsage.totalMoney?.amount
     ? t(
         sessionUsage.totalMoney.kind === 'value-estimate'
           ? sessionEstimateLabel
@@ -1382,6 +1395,10 @@ export function TodaySpendChip({
       ]
         .filter(Boolean)
         .join(' · ') || null;
+  const sessionSegment = sessionAmount
+    ? [sessionAmount, statusText].filter(Boolean).join(' · ')
+    : statusText ? t('todaySpend.sessionCostLabel', { cost: statusText })
+    : zeroCharge ? t('todaySpend.sessionCostLabel', { cost: settledText }) : null;
   const usageDashboardUrl: string | null = isDeviceLinkRemote
     ? null
     : usesXaiQuotaForm

@@ -1,11 +1,25 @@
 import { execFileSync, spawnSync } from 'node:child_process';
+import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+function applicationIdentities(output) {
+  return output.split('\n').flatMap(line => {
+    const match = /^\s*\d+\)\s+([A-Fa-f0-9]{40})\s+"Developer ID Application: .+ \(([A-Z0-9]{10})\)"\s*$/.exec(line);
+    return match ? [{ signIdentity: match[1], teamId: match[2] }] : [];
+  });
+}
+
 export function developerIdentities(output) {
-  return output.split('\n').filter(line =>
-    /^\s*\d+\)\s+[A-Fa-f0-9]{40}\s+"Developer ID Application: .+ \([A-Z0-9]{10}\)"\s*$/.test(line),
-  ).length;
+  return applicationIdentities(output).length;
+}
+
+export function localDeveloperIdentity(output, teamId) {
+  const candidates = applicationIdentities(output).filter(item => !teamId || item.teamId === teamId);
+  if (candidates.length !== 1) {
+    throw new Error('Expected one matching Developer ID Application identity. Check Keychain and APPLE_TEAM_ID.');
+  }
+  return candidates[0];
 }
 
 export function signingTeam(output) {
@@ -25,6 +39,18 @@ export function developerIdRequirement(team, identifier) {
     (identifier ? ' and identifier "' + identifier + '"' : '');
 }
 
+export function requiredSignedComponents(architectures, hasActivity) {
+  const files = [
+    ['Resources/tools/remote-desktop/cindy-macos-desktop-input'],
+    ['Resources/tools/remote-desktop/cindy-macos-remote-credentials'],
+    ['PlugIns/CindyDesktopWidgets.appex', 'dev.openmo.desktop.desktop-widgets'],
+  ];
+  if (architectures.trim() !== 'x86_64' || hasActivity) {
+    files.push(['PlugIns/CindyAgentActivity.appex', 'dev.openmo.desktop.agent-activity']);
+  }
+  return files;
+}
+
 export function verifyOpenMoSignatures(contents) {
   const readTeam = file => {
     const result = spawnSync('/usr/bin/codesign', ['-dv', '--verbose=4', file], { encoding: 'utf8' });
@@ -32,12 +58,9 @@ export function verifyOpenMoSignatures(contents) {
     return signingTeam(result.stderr);
   };
   const team = readTeam(join(contents, '..'));
-  const files = [
-    ['Resources/tools/remote-desktop/cindy-macos-desktop-input'],
-    ['Resources/tools/remote-desktop/cindy-macos-remote-credentials'],
-    ['PlugIns/CindyAgentActivity.appex', 'dev.openmo.desktop.agent-activity'],
-    ['PlugIns/CindyDesktopWidgets.appex', 'dev.openmo.desktop.desktop-widgets'],
-  ];
+  const architectures = execFileSync('/usr/bin/lipo', ['-archs', join(contents, 'MacOS/OpenMo')], { encoding: 'utf8' });
+  const activity = lstatSync(join(contents, 'PlugIns/CindyAgentActivity.appex'), { throwIfNoEntry: false });
+  const files = requiredSignedComponents(architectures, Boolean(activity));
   for (const [relative, identifier] of files) {
     const file = join(contents, relative);
     if (readTeam(file) !== team) throw new Error('Unexpected signing team: ' + relative);

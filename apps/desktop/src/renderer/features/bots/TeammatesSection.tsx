@@ -115,6 +115,7 @@ import {
   useCompanionVoiceActiveIds,
 } from './companionVoiceActivity';
 import { BotCreateMenu } from './BotCreateMenu';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { BotDeleteDialog } from './BotDeleteDialog';
 import { BotConfigSyncDialog, useOnlineControllableComputers } from './BotConfigSyncDialog';
 import type { BotConfigSyncSource } from './botConfigSync';
@@ -385,7 +386,7 @@ export function TeammatesSection({ railCollapsed = false, onNestedTaskKeys, inbo
   const { dataOwnerId } = useAuth();
   const [hiddenGroupsOwner, setHiddenGroupsOwner] = useState<string>();
   const [locallyHiddenGroupsOwner, setLocallyHiddenGroupsOwner] = useState<string>();
-  const canRecoverGroups = !!dataOwnerId && !!window.electronAPI?.maker?.chatServer?.hiddenGroups;
+  const canRecoverGroups = !IS_OPENMO_DESKTOP && !!dataOwnerId && !!window.electronAPI?.maker?.chatServer?.hiddenGroups;
   const remoteRoute = matchPath('/bots/remote/:deviceId/:botId', pathname);
   const localRoute = [
     '/bots/:botId',
@@ -2349,7 +2350,7 @@ export function TeammatesSection({ railCollapsed = false, onNestedTaskKeys, inbo
           {canRecoverGroups && hiddenGroupsOwner === dataOwnerId && (
             <HiddenChatGroupsDialog key={dataOwnerId} onClose={() => setHiddenGroupsOwner(undefined)} />
           )}
-          {locallyHiddenGroupsOwner === dataOwnerId && (
+          {!IS_OPENMO_DESKTOP && locallyHiddenGroupsOwner === dataOwnerId && (
             <LocallyHiddenChatGroupsDialog key={dataOwnerId} groups={locallyHiddenGroups} onRestore={(groupId) => setLocalGroupHidden(groupId, false)} onClose={() => setLocallyHiddenGroupsOwner(undefined)} />
           )}
         </div>

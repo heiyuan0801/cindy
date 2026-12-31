@@ -47,12 +47,17 @@ it('starts OpenMo with local engines and retains Pi recovery without upstream up
   vi.stubGlobal('__OPENMO_DESKTOP__', true);
   try {
     const { createDesktopEngineStartup: create } = await import('../desktop-engine-startup.js');
-    const { ports, installCachedArchive, markUnavailable, retryPi } = startup(false);
+    const { ports, installCachedArchive, markUnavailable, retryPi, download } = startup(false);
     const service = create(ports);
     expect((await service.checkEnvironment()).allPassed).toBe(true);
     expect(ports.fetchManifest).not.toHaveBeenCalled();
     expect(ports.startBackgroundUpdates).not.toHaveBeenCalled();
     expect(installCachedArchive).toHaveBeenCalledTimes(3);
+    expect(download).toHaveBeenCalledTimes(2);
+    expect(ports.prepare.mock.calls.filter(([, opts]) => !opts.localOnly).map(([kind]) => kind))
+      .toEqual(['claude-code', 'codex']);
+    await service.checkEnvironment();
+    expect(download).toHaveBeenCalledTimes(2);
     expect(markUnavailable).toHaveBeenCalledWith('manifest_failed');
     service.retryPi();
     expect(retryPi).toHaveBeenCalledWith('window-focus');
@@ -60,6 +65,38 @@ it('starts OpenMo with local engines and retains Pi recovery without upstream up
   } finally {
     vi.unstubAllGlobals();
     // reset-modules: restore the default build after importing modules with the OpenMo compile-time flag
+    vi.resetModules();
+  }
+});
+
+it('downloads only the missing OpenMo runtime without waiting for the network or overriding a disabled engine', async () => {
+  // reset-modules: load the OpenMo startup policy independently of the default build
+  vi.resetModules();
+  vi.stubGlobal('__OPENMO_DESKTOP__', true);
+  try {
+    const { createDesktopEngineStartup: create } = await import('../desktop-engine-startup.js');
+    const { ports } = startup(false);
+    const pending = Promise.withResolvers<PrepareResult>();
+    ports.prepare.mockImplementation(async (kind, opts) => {
+      if (!opts.localOnly) return pending.promise;
+      if (kind === 'claude-code') return { ready: true, path: '/OpenMo/claude-code/2/claude' };
+      return { ready: false, error: 'runtime_not_installed' };
+    });
+    const service = create(ports);
+    await expect(service.checkEnvironment()).resolves.toMatchObject({ allPassed: true, claudeCode: { status: 'passed' } });
+    const installs = ports.prepare.mock.calls.filter(([, opts]) => !opts.localOnly);
+    expect(installs.map(([kind]) => kind)).toEqual(['codex']);
+    service.dispose();
+    expect(installs[0][1].signal?.aborted).toBe(true);
+    pending.resolve({ ready: false });
+    ports.prepare.mockClear();
+    const disabled = create({ ...ports, isEngineDisabled: kind => kind === 'codex' });
+    await disabled.checkEnvironment();
+    expect(ports.prepare.mock.calls.map(([kind]) => kind)).toEqual(['claude-code', 'pi']);
+    disabled.dispose();
+  } finally {
+    vi.unstubAllGlobals();
+    // reset-modules: restore the default brand after the isolated startup check
     vi.resetModules();
   }
 });

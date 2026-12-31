@@ -1,4 +1,5 @@
 import { newerGroupSummary, withBotGroupMembership } from './botGroupRouteDetail';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { clearBotGroupDetails, forgetBotGroupDetail, patchBotGroupDetailRead, preloadBotGroupDetail } from './botGroupDetailCache';
 import { useCallback, useSyncExternalStore } from 'react';
 import { seedBotGroupReadState } from './botReadState';
@@ -34,6 +35,7 @@ export interface BotGroupListSnapshot {
 type MakerApi = Window['electronAPI']['maker'];
 
 const EMPTY_SNAPSHOT: BotGroupListSnapshot = { groups: [], loaded: false };
+const DISABLED_SNAPSHOT: BotGroupListSnapshot = { groups: [], loaded: true };
 
 let snapshot: BotGroupListSnapshot = EMPTY_SNAPSHOT;
 let owner = getDataOwnerGeneration();
@@ -62,7 +64,7 @@ const removalListeners = new Set<(groupId: string) => void>();
 const optimisticThreadReadListeners = new Set<(groupId: string, rootId: string) => void>();
 
 export function botGroupApi(): MakerApi | null {
-  if (typeof window === 'undefined') return null;
+  if (IS_OPENMO_DESKTOP || typeof window === 'undefined') return null;
   const maker = window.electronAPI?.maker;
   return maker && typeof maker.listBotGroups === 'function' ? maker : null;
 }
@@ -334,6 +336,7 @@ export function refreshBotGroups(): void {
 }
 
 export function startBotGroupSync(): () => void {
+  if (IS_OPENMO_DESKTOP) return () => {};
   syncUsers += 1;
   if (syncUsers === 1) {
     const api = botGroupApi();
@@ -390,6 +393,7 @@ export function startBotGroupSync(): () => void {
 }
 
 export function getBotGroupListSnapshot(): BotGroupListSnapshot {
+  if (IS_OPENMO_DESKTOP) return DISABLED_SNAPSHOT;
   ensureOwner();
   return snapshot;
 }

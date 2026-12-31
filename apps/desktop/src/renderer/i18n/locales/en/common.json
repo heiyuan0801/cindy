@@ -477,7 +477,7 @@
     "estimateTooManyFiles": "The project has more than {{limit, number}} files and can’t move."
   },
   "sharedTask": {
-    "officialRelayNote": "Agent-Net shares use the relay specified in the invitation; legacy shares still use the Cindy relay.",
+    "officialRelayNote": "Agent-Net shares use the relay specified in the invitation. The official OpenMo relay connects devices on the same account.",
     "selfJoin": "You started this shared session, so you don’t need to join. Open it from “Shared by Me”.",
     "manageSharing": "Manage Sharing",
     "manageMembers": "Manage Members…",
@@ -586,7 +586,7 @@
     "guestDelegationLoadError": "Couldn’t load this setting. Try again."
   },
   "providerShare": {
-    "officialRelayNote": "Agent-Net shares use the relay specified in the invitation; legacy shares still use the Cindy relay.",
+    "officialRelayNote": "Agent-Net shares use the relay specified in the invitation. The official OpenMo relay connects devices on the same account.",
     "owned": {
       "title": "Providers I Share"
     },
@@ -7772,16 +7772,16 @@
     "remoteControl": {
       "relay": {
         "summary": {
-          "official": "Cindy relay"
+          "official": "OpenMo relay"
         },
-        "description": "Remote control between your devices goes through the Cindy relay by default. You can instead deploy a relay to your own server, run one on this computer, or join a relay on another computer of yours. Sign-in, models and other services are not affected.",
+        "description": "Devices signed in to the same OpenMo account find each other automatically through relay.openmo.dev. Enable remote control on the computer to allow access. You can also deploy or join a custom relay.",
         "current": "In use",
         "ownerName": "This computer",
-        "unavailable": "To use your own relay, sign in to Cindy and make sure the system keychain is available.",
-        "limits": "Agent-Net shares use the relay specified in the invitation. System notifications require a push provider on that relay. Legacy shares still use the Cindy relay.",
+        "unavailable": "To use your own relay, sign in to OpenMo and make sure the system keychain is available.",
+        "limits": "Agent-Net shares use the relay specified in the invitation. System notifications require a push provider on that relay. The official OpenMo relay connects devices on the same account.",
         "actions": {
           "join": "Join another relay",
-          "useOfficial": "Switch back to Cindy relay",
+          "useOfficial": "Switch back to OpenMo relay",
           "editHost": "Change settings",
           "deploy": "Deploy to my server"
         },
@@ -7825,7 +7825,7 @@
           "calloutIsolation": "They can only reach their own devices and can’t see yours. To let them use your agents or models, share those separately.",
           "calloutPrivacy": "Connections are end-to-end encrypted, so you can’t see the content. As the relay owner, you can see when their devices communicate and how much data they use.",
           "calloutOwnDevices": "Your own devices don’t need this link: once signed in to the same account, they see this relay in their route list.",
-          "calloutOwnFallback": "Devices signed in to your account usually see this relay in the list without a link. Use this link when the Cindy account service can’t be reached.",
+          "calloutOwnFallback": "Devices signed in to your account usually see this relay in the list without a link. Use this link when the OpenMo account service can’t be reached.",
           "done": "Done",
           "regenerate": "Create New Link",
           "regenerated": "New link created"
@@ -7871,7 +7871,7 @@
         },
         "join": {
           "title": "Join another relay",
-          "hint": "Paste the share link you were sent. Cindy switches over once it’s approved.",
+          "hint": "Paste the share link you were sent. OpenMo switches over once it’s approved.",
           "placeholder": "Paste the share link",
           "submit": "Join",
           "connecting": "Connecting to the relay…",
@@ -7881,32 +7881,32 @@
         "issue": {
           "removed": "This computer was removed from the relay, or the relay was stopped.",
           "unauthorized": "The relay no longer accepts this computer's credential.",
-          "next": "Join again, or switch back to the Cindy relay."
+          "next": "Join again, or switch back to the OpenMo relay."
         },
         "confirm": {
           "ownerTitle": "Stop the relay on this computer?",
-          "ownerDescription": "Devices that joined will disconnect and be told the relay was stopped. This computer switches back to the Cindy relay.",
-          "memberTitle": "Switch back to the Cindy relay?",
-          "memberDescription": "This computer leaves “{{name}}” and uses the Cindy relay. To join again, ask for a new share link.",
-          "sharedOwnerTitle": "Switch back to the Cindy relay?",
-          "sharedOwnerDescription": "This computer leaves “{{name}}” and uses the Cindy relay; your devices that joined through it disconnect too. To use it again, ask for a new share.",
-          "serverTitle": "Switch back to the Cindy relay?",
+          "ownerDescription": "Devices that joined will disconnect and be told the relay was stopped. This computer switches back to the OpenMo relay.",
+          "memberTitle": "Switch back to the OpenMo relay?",
+          "memberDescription": "This computer leaves “{{name}}” and uses the OpenMo relay. To join again, ask for a new share link.",
+          "sharedOwnerTitle": "Switch back to the OpenMo relay?",
+          "sharedOwnerDescription": "This computer leaves “{{name}}” and uses the OpenMo relay; your devices that joined through it disconnect too. To use it again, ask for a new share.",
+          "serverTitle": "Switch back to the OpenMo relay?",
           "serverDescription": "The relay “{{name}}” keeps running on your server, and devices that joined can still reach each other through it. You can switch this computer back at any time."
         },
         "errors": {
           "INVALID_LINK": "The share link or address is not valid.",
           "UNREACHABLE": "Can't reach this relay. Make sure this computer can open the address in the link.",
-          "NOT_A_RELAY": "This address is not a Cindy relay.",
+          "NOT_A_RELAY": "This address is not a OpenMo relay.",
           "INCOMPATIBLE": "This relay's version isn't compatible. Update OpenMo on both computers.",
-          "ACCOUNT_MISMATCH": "This relay belongs to another Cindy account.",
+          "ACCOUNT_MISMATCH": "This relay belongs to another OpenMo account.",
           "CODE_INVALID": "This share link has expired or was already used. Ask for a new one.",
           "RATE_LIMITED": "Too many attempts. Try again in a few minutes.",
           "REJECTED": "The request was declined.",
           "EXPIRED": "Timed out waiting for approval. Join again.",
           "CANCELLED": "Cancelled.",
           "FAILED": "The action didn't complete.",
-          "HOSTING": "This computer is running a relay. Switch back to the Cindy relay before joining another one.",
-          "NOT_SIGNED_IN": "Sign in to Cindy first.",
+          "HOSTING": "This computer is running a relay. Switch back to the OpenMo relay before joining another one.",
+          "NOT_SIGNED_IN": "Sign in to OpenMo first.",
           "SECURE_STORAGE_UNAVAILABLE": "The system keychain isn't available, so the relay credential can't be stored safely.",
           "PORT_IN_USE": "Port {{port}} is already in use. Choose another port.",
           "START_FAILED": "The relay couldn't start. Try another port.",
@@ -7936,7 +7936,7 @@
           "OWNER_MISMATCH": "The relay returned a certificate that the owner in the share link didn't issue. You may be connected to a fake relay, so joining stopped.",
           "OWNER_UNAVAILABLE": "“{{device}}” didn’t respond. Make sure OpenMo is open and online there, or ask for a share link.",
           "RELAY_UNAVAILABLE": "“{{device}}” is no longer using this relay.",
-          "ACCOUNT_DIRECTORY_UNAVAILABLE": "Can’t reach the Cindy account service right now, so your account’s relays can’t be loaded. You can ask for a share link instead.",
+          "ACCOUNT_DIRECTORY_UNAVAILABLE": "Can’t reach the OpenMo account service right now, so your account’s relays can’t be loaded. You can ask for a share link instead.",
           "SHARE_UNSUPPORTED": "This relay belongs to another account and can’t be shared with other accounts yet. Ask them to turn on Agent-Net (a relay on their server also needs the latest version) and share it again."
         },
         "deploy": {
@@ -7965,7 +7965,7 @@
           "check": {
             "checking": "Checking the server…",
             "checkingHint": "Connecting to the server to check its system, ports and existing services.",
-            "idle": "After you choose a server, Cindy checks whether it can be deployed to.",
+            "idle": "After you choose a server, OpenMo checks whether it can be deployed to.",
             "ready": "Ready to deploy",
             "blocked": "Can't deploy automatically",
             "recheck": "Check Again",
@@ -8055,7 +8055,7 @@
           "switchFromMember": "This computer leaves {{name}}. To join again later, its owner needs to create a new share link.",
           "switchFromShared": "This computer leaves “{{name}}”, and your devices that joined through it disconnect too. To use it again, ask for a new share.",
           "switchConfirm": "Switch",
-          "switchFromOfficial": "Remote control between devices will use “{{name}}”. Agent-Net shares use their invitation’s relay; legacy shares still use the Cindy relay.",
+          "switchFromOfficial": "Remote control between devices will use “{{name}}”. Agent-Net shares use the relay specified in the invitation. The official OpenMo relay connects devices on the same account.",
           "switchToAccount": "This relay belongs to your account. “{{device}}” lets this computer in automatically, so no share link is needed.",
           "accountJoining": "Joining, waiting for “{{device}}” to let this computer in…",
           "accountManagedOn": "Managed on “{{device}}”",
@@ -8865,7 +8865,7 @@
             "officialShort": "Official",
             "selfHostedShort": "Self-hosted",
             "sharerRelayShort": "Sharer's relay",
-            "officialFull": "Cindy official relay",
+            "officialFull": "OpenMo official relay",
             "selfHostedFull": "Self-hosted relay",
             "sharerRelayFull": "Sharer's self-hosted relay"
           },
@@ -29883,6 +29883,21 @@
     "saveFailed": "The setting may be saved, but some running sessions have not confirmed standard speed. Check the connection and retry."
   },
   "usageCost": {
+    "openmo": {
+      "pending": "Settling",
+      "unavailable": "Bill unavailable",
+      "account": "OpenMo account",
+      "key": "OpenMo API key",
+      "charged": "Charged",
+      "original": "Base cost",
+      "multiplier": "Final rate",
+      "cacheRead": "Cache read base cost",
+      "cacheWrite": "Write base cost",
+      "balance": "OpenMo balance",
+      "remaining": "Key quota left",
+      "used": "Used",
+      "subscription": "OpenMo subscription"
+    },
     "title": "Cost details",
     "conversation": "Conversation",
     "additional": "Additional fees",

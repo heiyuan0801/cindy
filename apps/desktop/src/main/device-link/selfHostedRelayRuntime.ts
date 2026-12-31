@@ -1,5 +1,6 @@
 import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
-import { relayAccountId, relayScope, onOpenMoRelayChange } from './openmoRelayIdentity.js';
+import { relayAccountId, relayScope, onOpenMoRelayChange, readOpenMoRelayAccess } from './openmoRelayIdentity.js';
+import { OPENMO_RELAY_ORIGIN, OpenMoRelaySession, type OpenMoRelayLease } from '@cindy/device-link';
 import { dispatchRelayCommand, runRelayCommand, createRelayActions, type RelayOperations, type RelayResult } from './relayCommandExecutorCore.js';
 import { currentDeviceOperation, withoutDeviceOperation } from '../commands/remoteTaskCommandsCore.js';
 import { randomUUID } from 'node:crypto';
@@ -2391,7 +2392,38 @@ export function registerSelfHostedRelayIpc(): () => Promise<void> {
   const life: RelayLife = { open: true };
   if (relayLife) relayLife.open = false;
   relayLife = life;
-  installSelfHostedRelayRouting();
+  let official: OpenMoRelayLease | null = null;
+  let officialScope: string | null = null;
+  const accountRelay = IS_OPENMO_DESKTOP ? new OpenMoRelaySession({
+    crypto,
+    fetch: (url, init) => fetch(url, init),
+    changed(lease) {
+      official = lease;
+      if (!relayAlive(life) || isAppSessionBoundaryPending()) return;
+      restartDeviceLinkForRelayChange();
+      emitChanged();
+    },
+  }) : null;
+  const syncOfficial = () => {
+    if (!accountRelay || !relayAlive(life)) return;
+    const accountId = relayAccountId();
+    const ready = accountId && getActiveAppSession().dataOwnerId && !isAppSessionBoundaryPending();
+    const config = ready ? readRelayConfig() : null;
+    const scope = ready ? relayScope(activeOwnerScopeKey()) : null;
+    if (scope !== officialScope) accountRelay.select(null);
+    officialScope = scope;
+    accountRelay.select(accountId && config && !config.active && !config.host.enabled && readOpenMoRelayAccess(accountId)
+      ? { accountId, deviceId: authManager.getDeviceId(), access: async () => readOpenMoRelayAccess(accountId) }
+      : null);
+  };
+  if (accountRelay) installSelfHostedRelayRouting(() => {
+    if (!official || !relayAlive(life) || isAppSessionBoundaryPending() || official.accountId !== relayAccountId()
+      || relayScope(activeOwnerScopeKey()) !== officialScope) return null;
+    return { name: 'OpenMo', role: 'member', baseUrl: OPENMO_RELAY_ORIGIN, scopeKey: officialScope,
+      deviceId: official.deviceId, signingSeed: official.seed, relayId: official.relayId,
+      ownerPublicKey: official.ownerPublicKey, credential: official.credential };
+  }, syncOfficial);
+  else installSelfHostedRelayRouting();
   installAgentNetRemoteSwitch();
   const stopRemovalWatch = onAgentNetRemoved(() => {
     if (!relayAlive(life)) return;
@@ -2453,6 +2485,7 @@ export function registerSelfHostedRelayIpc(): () => Promise<void> {
     if (retryTimer) clearTimeout(retryTimer);
     retryTimer = null;
     if (!relayAlive(life)) return;
+    syncOfficial();
     const authenticated = relayAuthenticated();
     const ownerId = getActiveAppSession().dataOwnerId;
     if (authenticated && !ownerId && retries++ < 30) {
@@ -2509,6 +2542,7 @@ export function registerSelfHostedRelayIpc(): () => Promise<void> {
   const stopAuthWatch = IS_OPENMO_DESKTOP ? onOpenMoRelayChange(sync) : authManager.onAuthStateChange(sync);
   const stopInvalidationWatch = onAppSessionInvalidated(() => {
     if (!relayAlive(life)) return;
+    accountRelay?.select(null);
     ownerEpoch += 1;
     cancelJoin();
     stopPairing();
@@ -2517,6 +2551,7 @@ export function registerSelfHostedRelayIpc(): () => Promise<void> {
     setTimeout(sync, 0);
   });
   const stopStableWatch = onAppSessionStable(() => {
+    syncOfficial();
     if (!relayAlive(life) || startDeferred) return;
     const assertOwner = captureOwner();
     void stopping.then(() => {
@@ -2529,6 +2564,8 @@ export function registerSelfHostedRelayIpc(): () => Promise<void> {
   return () => {
     const current = relayAlive(life);
     life.open = false;
+    accountRelay?.select(null);
+    if (current && accountRelay) installSelfHostedRelayRouting();
     if (relayLife === life) relayLife = null;
     stopRemovalWatch();
     stopRefusalWatch();

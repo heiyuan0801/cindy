@@ -14,6 +14,7 @@ export type DbTxName =
   | 'pluginTasks.createPage'
   | 'pluginTasks.updatePage'
   | 'usage.recordModelUsage'
+  | 'usage.settleOpenMoBilling'
   | 'usage.recordPiUsage'
   | 'chatCache.execute'
   | 'usage.recordMediaSpend'
@@ -1394,6 +1395,7 @@ export type DbTxArgsByName = {
   'usage.recordMediaSpend': MediaSpendArgs;
   'usage.writeVideoSettlement': import('../../worker/opHandlers/videoSettlementTx.js').VideoSettlementWriteArgs;
   'usage.recordModelUsage': import('../../worker/opHandlers/modelUsageTx.js').ModelUsageWrite;
+  'usage.settleOpenMoBilling': import('../../worker/opHandlers/openmoBillingTx.js').BillingWrite;
   'usage.recordPiUsage': import('../../worker/opHandlers/piUsageTx.js').PiUsageWrite[];
   'authorization.readProjection': { sessionId: string; leadId: string };
   'rewind.commit': RewindCommitArgs;
@@ -1512,6 +1514,7 @@ export type DbTxResultByName = {
   'pluginTasks.updatePage': ReturnType<typeof import('../../worker/opHandlers/pluginPageRegistration.js').updatePluginPage>;
   'mcpApps.viewState.save': void;
   'usage.recordModelUsage': void;
+  'usage.settleOpenMoBilling': { previous: Record<string, unknown>; next: Record<string, unknown> } | null;
   'usage.recordPiUsage': { changed: boolean };
   'usage.recordMediaSpend': {
     legacyUsd: number;

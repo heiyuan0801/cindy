@@ -27,6 +27,49 @@ const row = (patch: Partial<UsageCostRow> = {}): UsageCostRow => ({
   ...patch,
 });
 
+describe("OpenMo settlement details", () => {
+  const bill = (id: string, actualCost: number, totalCost: number, status = "settled", authMode = "openmo-api-key") =>
+    messageUsageCostRows({
+      turnCostUsd: 99,
+      turnUsageDetails: {
+        model: "flash", providerId: "provider", providerName: "OpenMo", billingSource: "provider",
+        perModelCost: [{ model: "flash", money: money(99) }],
+        openmoBilling: {
+          authMode, providerId: "provider", status, requestIds: [id],
+          items: status === "settled" ? [{
+            clientRequestId: id, model: "flash", totalCost, actualCost, cacheReadCost: 0.1, cacheCreationCost: 0.2,
+            billingType: actualCost ? "balance" : "subscription", rateMultiplier: actualCost / totalCost,
+          }] : [],
+        },
+      },
+    }, "assistant");
+
+  it("separates unsettled, unavailable, zero-cost subscription and external usage", () => {
+    const pending = bill("r1", 1, 2, "pending");
+    expect(pending[0]).toMatchObject({ money: money(0), openmo: { status: "pending", settledCount: 0 } });
+    const free = bill("r2", 0, 2);
+    expect(free[0]).toMatchObject({ money: money(0), openmo: { status: "settled", settledCount: 1, billingType: "subscription" } });
+    const different = bill("r3", 1, 2, "unavailable", "openmo-authorized");
+    const external = row({ ...free[0], openmo: undefined, money: money(2) });
+    const result = normalizeUsageCostRows(groupUsageCostRows([...pending, ...free, ...different, external]));
+    expect(result).toHaveLength(3);
+    expect(result[0]?.openmo).toMatchObject({ settledCount: 1, requestCount: 2, status: "pending", actualUsd: 0 });
+    expect(result[1]?.openmo).toMatchObject({ status: "unavailable", authMode: "openmo-authorized" });
+    expect(result[2]?.openmo).toBeUndefined();
+  });
+
+  it("weights rates by original cost and never adds a local estimate to partial settlement", () => {
+    const rows = groupUsageCostRows([...bill("a", 1, 2), ...bill("b", 3, 3), ...bill("c", 0, 1, "unavailable")]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ money: money(4), openmo: {
+      actualUsd: 4, originalUsd: 5, requestCount: 3, settledCount: 2, cacheReadCostUsd: 0.2, cacheCreationCostUsd: 0.4,
+      rateMultiplier: 0.8, status: "unavailable",
+    } });
+    expect(normalizeUsageCostRows(rows)).toEqual(rows);
+    expect(groupUsageCostRows([...rows, ...bill("d", 0, 1, "pending")])[0]?.openmo?.status).toBe("pending");
+  });
+});
+
 describe("model and channel cost details", () => {
   it("uses a display key only when requested and retains the first raw model per source", () => {
     const rows = [row(), row({ model: "model-a[1m]" }), row({ model: "model-a[1m]", providerId: "other" })];

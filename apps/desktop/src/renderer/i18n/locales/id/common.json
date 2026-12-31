@@ -477,7 +477,7 @@
     "estimateTooManyFiles": "Proyek punya lebih dari {{limit, number}} file dan tidak bisa dipindahkan."
   },
   "sharedTask": {
-    "officialRelayNote": "Berbagi Agent-Net memakai relay yang ditentukan dalam undangan; berbagi versi lama tetap lewat relay resmi Cindy.",
+    "officialRelayNote": "Berbagi Agent-Net memakai relay yang ditentukan dalam undangan. Relay resmi OpenMo menghubungkan perangkat dengan akun yang sama.",
     "selfJoin": "Tugas bersama ini kamu buat sendiri, jadi tidak perlu bergabung. Buka dari “Yang kamu bagikan”.",
     "manageSharing": "Kelola berbagi",
     "manageMembers": "Kelola anggota…",
@@ -586,7 +586,7 @@
     "guestDelegationLoadError": "Gagal memuat pengaturan ini. Coba lagi."
   },
   "providerShare": {
-    "officialRelayNote": "Berbagi Agent-Net memakai relay yang ditentukan dalam undangan; berbagi versi lama tetap lewat relay resmi Cindy.",
+    "officialRelayNote": "Berbagi Agent-Net memakai relay yang ditentukan dalam undangan. Relay resmi OpenMo menghubungkan perangkat dengan akun yang sama.",
     "owned": {
       "title": "Penyedia yang kamu bagikan"
     },
@@ -7758,13 +7758,13 @@
     "remoteControl": {
       "relay": {
         "summary": {
-          "official": "Relay resmi Cindy"
+          "official": "Relay resmi OpenMo"
         },
-        "description": "Kontrol jarak jauh antar perangkatmu secara default lewat relay resmi Cindy. Kamu juga bisa menerapkan relay ke server sendiri, menjalankannya di komputer ini, atau bergabung ke relay di komputer lain milikmu. Login, model, dan layanan lain tidak terpengaruh.",
+        "description": "Perangkat dengan akun OpenMo yang sama saling menemukan secara otomatis melalui relay.openmo.dev. Aktifkan kendali jarak jauh di komputer untuk mengizinkan akses. Kamu juga bisa menyiapkan atau bergabung dengan relay kustom.",
         "current": "Sedang dipakai",
         "ownerName": "Komputer ini",
-        "unavailable": "Untuk memakai relay sendiri, masuk ke akun Cindy dan pastikan keychain sistem tersedia.",
-        "limits": "Berbagi Agent-Net memakai relay yang ditentukan dalam undangan; notifikasi sistem memerlukan penyedia push di relay tersebut. Berbagi versi lama tetap lewat relay resmi Cindy.",
+        "unavailable": "Untuk memakai relay sendiri, masuk ke akun OpenMo dan pastikan keychain sistem tersedia.",
+        "limits": "Berbagi Agent-Net memakai relay yang ditentukan dalam undangan; notifikasi sistem memerlukan penyedia push di relay tersebut. Relay resmi OpenMo menghubungkan perangkat dengan akun yang sama.",
         "actions": {
           "join": "Gabung ke relay lain",
           "useOfficial": "Kembali ke relay resmi",
@@ -7811,7 +7811,7 @@
           "calloutIsolation": "Pihak lain hanya bisa terhubung ke perangkatnya sendiri dan tidak bisa melihat perangkatmu; untuk memakai Agent atau modelmu, tetap perlu berbagi terpisah.",
           "calloutPrivacy": "Koneksi terenkripsi ujung ke ujung, jadi isinya tidak bisa kamu lihat; sebagai pemilik relay, kamu bisa melihat kapan perangkat mereka berkomunikasi dan berapa banyak trafiknya.",
           "calloutOwnDevices": "Perangkatmu sendiri tidak memerlukan tautan ini; setelah masuk ke akun yang sama, relay ini langsung muncul di daftar jalur.",
-          "calloutOwnFallback": "Perangkat yang masuk ke akun yang sama biasanya langsung melihat relay ini di daftar jalur tanpa tautan; pakai tautan ini jika layanan akun Cindy tidak bisa dijangkau.",
+          "calloutOwnFallback": "Perangkat yang masuk ke akun yang sama biasanya langsung melihat relay ini di daftar jalur tanpa tautan; pakai tautan ini jika layanan akun OpenMo tidak bisa dijangkau.",
           "done": "Selesai",
           "regenerate": "Buat tautan baru",
           "regenerated": "Tautan baru sudah dibuat"
@@ -7857,7 +7857,7 @@
         },
         "join": {
           "title": "Gabung ke relay lain",
-          "hint": "Tempel tautan berbagi yang dikirim orang lain; setelah disetujui, Cindy beralih otomatis.",
+          "hint": "Tempel tautan berbagi yang dikirim orang lain; setelah disetujui, OpenMo beralih otomatis.",
           "placeholder": "Tempel tautan berbagi",
           "submit": "Gabung",
           "connecting": "Menyambungkan ke relay…",
@@ -7871,20 +7871,20 @@
         },
         "confirm": {
           "ownerTitle": "Hentikan relay di komputer ini?",
-          "ownerDescription": "Perangkat yang sudah bergabung akan terputus dan diberi tahu bahwa relay dihentikan. Komputer ini kembali ke relay resmi Cindy.",
+          "ownerDescription": "Perangkat yang sudah bergabung akan terputus dan diberi tahu bahwa relay dihentikan. Komputer ini kembali ke relay resmi OpenMo.",
           "memberTitle": "Kembali ke relay resmi?",
-          "memberDescription": "Komputer ini akan keluar dari “{{name}}” dan memakai relay resmi Cindy. Untuk bergabung lagi nanti, minta tautan berbagi baru.",
+          "memberDescription": "Komputer ini akan keluar dari “{{name}}” dan memakai relay resmi OpenMo. Untuk bergabung lagi nanti, minta tautan berbagi baru.",
           "sharedOwnerTitle": "Kembali ke relay resmi?",
-          "sharedOwnerDescription": "Komputer ini akan keluar dari “{{name}}” dan memakai relay resmi Cindy; perangkat di akunmu yang bergabung lewat relay itu juga ikut terputus. Untuk memakainya lagi, minta pihak lain membagikannya ulang.",
+          "sharedOwnerDescription": "Komputer ini akan keluar dari “{{name}}” dan memakai relay resmi OpenMo; perangkat di akunmu yang bergabung lewat relay itu juga ikut terputus. Untuk memakainya lagi, minta pihak lain membagikannya ulang.",
           "serverTitle": "Kembali ke relay resmi?",
           "serverDescription": "Relay “{{name}}” di server tetap berjalan, dan perangkat lain yang sudah bergabung masih bisa saling terhubung lewat relay itu. Komputer ini bisa diubah kembali kapan saja."
         },
         "errors": {
           "INVALID_LINK": "Format tautan berbagi atau alamat tidak valid.",
           "UNREACHABLE": "Tidak bisa terhubung ke relay ini. Pastikan komputer ini bisa mengakses alamat di tautan.",
-          "NOT_A_RELAY": "Alamat ini bukan relay Cindy.",
+          "NOT_A_RELAY": "Alamat ini bukan relay OpenMo.",
           "INCOMPATIBLE": "Versi relay ini tidak kompatibel dengan komputer ini; perbarui OpenMo di kedua sisi ke versi terbaru.",
-          "ACCOUNT_MISMATCH": "Relay ini milik akun Cindy lain.",
+          "ACCOUNT_MISMATCH": "Relay ini milik akun OpenMo lain.",
           "CODE_INVALID": "Tautan berbagi sudah kedaluwarsa atau sudah dipakai; minta tautan baru.",
           "RATE_LIMITED": "Terlalu banyak percobaan, coba lagi beberapa menit lagi.",
           "REJECTED": "Permintaan ini ditolak oleh pihak lain.",
@@ -7892,7 +7892,7 @@
           "CANCELLED": "Dibatalkan.",
           "FAILED": "Tindakan tidak selesai.",
           "HOSTING": "Komputer ini sedang menjadi relay. Untuk bergabung ke relay lain, kembali dulu ke relay resmi.",
-          "NOT_SIGNED_IN": "Masuk ke akun Cindy dulu.",
+          "NOT_SIGNED_IN": "Masuk ke akun OpenMo dulu.",
           "SECURE_STORAGE_UNAVAILABLE": "Keychain sistem tidak tersedia, jadi kredensial relay tidak bisa disimpan dengan aman.",
           "PORT_IN_USE": "Port {{port}} sudah dipakai, pilih port lain.",
           "START_FAILED": "Relay gagal dimulai, coba port lain.",
@@ -7922,7 +7922,7 @@
           "OWNER_MISMATCH": "Sertifikat yang dikembalikan relay tidak diterbitkan oleh pemilik di tautan berbagi. Koneksi mungkin mengarah ke relay palsu, jadi proses gabung dihentikan.",
           "OWNER_UNAVAILABLE": "“{{device}}” tidak merespons. Pastikan OpenMo terbuka dan online di sana, atau minta tautan berbagi.",
           "RELAY_UNAVAILABLE": "“{{device}}” tidak lagi memakai relay ini.",
-          "ACCOUNT_DIRECTORY_UNAVAILABLE": "Layanan akun Cindy tidak dapat dijangkau saat ini, jadi relay di akunmu tidak dapat dimuat. Minta tautan berbagi saja.",
+          "ACCOUNT_DIRECTORY_UNAVAILABLE": "Layanan akun OpenMo tidak dapat dijangkau saat ini, jadi relay di akunmu tidak dapat dimuat. Minta tautan berbagi saja.",
           "SHARE_UNSUPPORTED": "Relay ini milik akun lain dan belum bisa dibagikan ke akun lain. Minta pemiliknya menyalakan Agent-Net (relay di servernya juga perlu versi terbaru), lalu bagikan ulang."
         },
         "deploy": {
@@ -7951,7 +7951,7 @@
           "check": {
             "checking": "Memeriksa server…",
             "checkingHint": "Menghubungkan ke server untuk memeriksa sistem, port, dan layanan yang sudah ada.",
-            "idle": "Setelah memilih server, Cindy akan memeriksa apakah relay bisa di-deploy ke sana.",
+            "idle": "Setelah memilih server, OpenMo akan memeriksa apakah relay bisa di-deploy ke sana.",
             "ready": "Siap di-deploy",
             "blocked": "Tidak bisa deploy otomatis",
             "recheck": "Periksa ulang",
@@ -8041,7 +8041,7 @@
           "switchFromMember": "Komputer ini akan keluar dari “{{name}}”. Untuk bergabung lagi nanti, pemiliknya perlu membuat tautan berbagi baru.",
           "switchFromShared": "Komputer ini akan keluar dari “{{name}}”, dan perangkat di akunmu yang bergabung lewat relay ini juga akan terputus. Untuk memakainya lagi nanti, minta pemiliknya membagikan ulang.",
           "switchConfirm": "Beralih",
-          "switchFromOfficial": "Kontrol jarak jauh antarperangkat akan dialihkan lewat “{{name}}”. Berbagi Agent-Net memakai relay yang ditentukan undangan; berbagi versi lama tetap lewat relay resmi Cindy.",
+          "switchFromOfficial": "Kontrol jarak jauh antarperangkat akan dialihkan lewat “{{name}}”. Berbagi Agent-Net memakai relay yang ditentukan dalam undangan. Relay resmi OpenMo menghubungkan perangkat dengan akun yang sama.",
           "switchToAccount": "Ini relay di akunmu. Setelah beralih, “{{device}}” akan memberi izin, dan komputer ini bergabung otomatis tanpa perlu tautan berbagi.",
           "accountJoining": "Sedang bergabung, menunggu “{{device}}” memberi izin…",
           "accountManagedOn": "Dikelola di “{{device}}”",
@@ -8850,7 +8850,7 @@
             "officialShort": "Resmi",
             "selfHostedShort": "Swakelola",
             "sharerRelayShort": "Relay pemilik",
-            "officialFull": "Relay resmi Cindy",
+            "officialFull": "Relay resmi OpenMo",
             "selfHostedFull": "Relay swakelola",
             "sharerRelayFull": "Relay swakelola pemilik"
           },
@@ -29802,6 +29802,21 @@
     "saveFailed": "Pengaturan mungkin sudah tersimpan, tetapi tugas yang sedang berjalan belum semuanya mengonfirmasi peralihan ke mode biasa. Periksa koneksi lalu coba lagi."
   },
   "usageCost": {
+    "openmo": {
+      "pending": "Sedang dihitung",
+      "unavailable": "Tagihan tidak tersedia",
+      "account": "Akun OpenMo",
+      "key": "Kunci API OpenMo",
+      "charged": "Ditagihkan",
+      "original": "Biaya dasar",
+      "multiplier": "Faktor akhir",
+      "cacheRead": "Tarif dasar baca cache",
+      "cacheWrite": "Tarif dasar tulis",
+      "balance": "Saldo OpenMo",
+      "remaining": "Sisa kuota kunci",
+      "used": "Kuota terpakai",
+      "subscription": "Langganan OpenMo"
+    },
     "title": "Rincian biaya",
     "conversation": "Obrolan",
     "additional": "Biaya tambahan",

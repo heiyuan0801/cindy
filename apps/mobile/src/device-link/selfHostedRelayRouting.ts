@@ -1,9 +1,10 @@
-import { openMo } from '@/config/openmo';
+import { allowedRelay, openMo } from '@/config/openmo';
 import { isSharedTaskMediaKey } from '@cindy/device-link';
 import { DEVICE_LINK_API_BASE_URL, getOfficialDeviceLinkApiBaseUrl, setDeviceLinkApiBaseOverride } from '@/config/env';
 import { coldStartRelayKey, setColdStartRelayRoute } from '../session/mobileColdStartCache';
 
 export interface SelfHostedRelayRoute {
+  official?: true;
   relayId: string;
   name: string;
   baseUrl: string;
@@ -79,12 +80,13 @@ export function subscribeSelfHostedRelayRoute(listener: () => void): () => void 
 
 export function setActiveSelfHostedRelay(next: SelfHostedRelayRoute | null): void {
   const normalized = next ? { ...next, baseUrl: normalizeSelfHostedRelayBase(next.baseUrl) } : null;
-  if (openMo && normalized && normalized.baseUrl !== openMo.relay) throw new Error('UNTRUSTED_RELAY');
+  if (openMo && normalized && (!allowedRelay(normalized.baseUrl) ||
+    (normalized.official && normalized.baseUrl !== openMo.relay))) throw new Error('UNTRUSTED_RELAY');
   if (normalized) knownRelayBases.add(normalized.baseUrl);
   const changed = !sameRoute(active, normalized);
   const baseChanged = (active?.baseUrl ?? null) !== (normalized?.baseUrl ?? null);
   active = normalized;
-  if (baseChanged) setDeviceLinkApiBaseOverride(normalized?.baseUrl ?? null);
+  if (baseChanged) setDeviceLinkApiBaseOverride(normalized?.baseUrl ?? null, normalized?.baseUrl);
   if (!changed) return;
   generation += 1;
   setColdStartRelayRoute(coldStartRelayKey(active), generation);
@@ -109,7 +111,10 @@ export function waitForSelfHostedRelayRoute(): Promise<void> {
 
 export function isSelfHostedRelayBaseUrl(baseUrl: string | undefined | null): boolean {
   if (!baseUrl) return false;
-  if (openMo) return normalizeSelfHostedRelayBase(baseUrl) === openMo.relay;
+  if (openMo) {
+    const base = normalizeSelfHostedRelayBase(baseUrl);
+    return base === openMo.relay || active?.baseUrl === base;
+  }
   if (!active && knownRelayBases.size === 0) return false;
   return knownRelayBases.has(normalizeSelfHostedRelayBase(baseUrl));
 }
@@ -120,7 +125,7 @@ export function selfHostedRelayAuthorizationFor(
   if (openMo) {
     const base = baseUrl && normalizeSelfHostedRelayBase(baseUrl);
     if (base === openMo.origin) return null;
-    if (base !== openMo.relay || active?.baseUrl !== base || !active.credential) return { kind: 'blocked' };
+    if (!base || active?.baseUrl !== base || !active.credential) return { kind: 'blocked' };
   }
   if (!isSelfHostedRelayBaseUrl(baseUrl)) return null;
   if (active?.credential && active.baseUrl === normalizeSelfHostedRelayBase(baseUrl!)) {

@@ -114,6 +114,43 @@ afterEach(() => {
 });
 
 describe('local runtime version arbitration', () => {
+  it('coalesces discovery under the install lock and prefers a verified install on subsequent launches', async () => {
+    const installSubdir = uniqueInstallSubdir();
+    const reuseLocal = vi.fn(async (root: string) => {
+      expect(fs.existsSync(path.join(root, 'install.lock'))).toBe(true);
+      return { version: '2.0.1', binaryPath: await mountVerifiedBinary(installSubdir, '2.0.1', 'claude') };
+    });
+    const provisioner = createBinaryProvisioner({
+      vendorKey: 'claude', manifestField: 'claudeCode', installSubdir,
+      artifact: { kind: 'gz', binaryName: 'claude' }, reuseLocal,
+      localVersionResolver: async () => '2.0.1',
+    });
+    const tasks = [provisioner.prepare({ localOnly: true }), provisioner.prepare({ localOnly: true })];
+    for (const result of await Promise.all(tasks)) expect(result.ready).toBe(true);
+    await expect(provisioner.prepare({ checkForUpdates: false })).resolves.toMatchObject({ ready: true });
+    expect(reuseLocal).toHaveBeenCalledOnce();
+    expect(mocks.download).not.toHaveBeenCalled();
+  });
+
+  it('uses the existing download pipeline only after a local miss', async () => {
+    const installSubdir = uniqueInstallSubdir();
+    const reuseLocal = vi.fn(async (root: string) => {
+      if (!installRoots.includes(root)) installRoots.push(root);
+      return null;
+    });
+    const provisioner = createBinaryProvisioner({
+      vendorKey: 'claude', manifestField: 'claudeCode', installSubdir,
+      artifact: { kind: 'gz', binaryName: 'claude' }, reuseLocal,
+    });
+    await expect(provisioner.prepare({ localOnly: true })).resolves.toMatchObject({ error: 'runtime_not_installed' });
+    expect(mocks.download).not.toHaveBeenCalled();
+    const result = await provisioner.prepare({ checkForUpdates: false });
+    expect(result.ready).toBe(true);
+    expect(fs.readFileSync(result.binaryPath, 'utf8')).toBe('cdn binary');
+    expect(reuseLocal).toHaveBeenCalledBefore(mocks.download);
+    expect(mocks.download).toHaveBeenCalledOnce();
+  });
+
   it('preserves an in-place self-update newer than the manifest without download or cleanup', async () => {
     const installSubdir = uniqueInstallSubdir();
     const binaryName = 'pi';

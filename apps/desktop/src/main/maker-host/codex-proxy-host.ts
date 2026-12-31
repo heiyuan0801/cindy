@@ -1,3 +1,5 @@
+import { openMoTarget } from '../usage/openmoBillingTarget.js';
+import { observeOpenMoFetch, openMoRequests } from '../usage/openmoTurnRequestTracker.js';
 import { createInlineImagePreprocessor } from './inlineImagePreprocessor.js';
 import { bindHttpModelRequest, captureModelResponse, takeHttpModelRequest, WebSocketModelUsage } from './model-request-usage.js';
 import { withCopilotForwardHeaders } from './copilot-account-url.js';
@@ -1933,6 +1935,10 @@ function needsNativeBridge(model: CatalogModel | undefined, routing: RoutingDesc
     requiresNativeProviderAuth(invocationModelRecord(model, routing.upstream)));
 }
 
+function billingSession(id?: string) {
+  return id && !guestProviderRouteForSession(id) && !hasHostedSessionModelAccess(id) ? id : undefined;
+}
+
 function createChatBridgeDecision(
   route: Awaited<ReturnType<typeof resolveSessionRoute>>,
   instructions: string | undefined,
@@ -1984,7 +1990,7 @@ function createChatBridgeDecision(
     rewriteModel: (model: string) => route.routing.modelInterface?.wireModelId ?? rewriteChatBridgeModel(model, stripPrefix),
     capabilities,
     ...(relay.onUpstreamError ? { onUpstreamError: relay.onUpstreamError } : {}),
-  }, { logger: log, fetchImpl: (input, init) => {
+  }, { logger: log, fetchImpl: observeOpenMoFetch((input, init) => {
     if (typeof init?.body === 'string') {
       try {
         const parsed: unknown = JSON.parse(init.body);
@@ -1995,7 +2001,7 @@ function createChatBridgeDecision(
       }
     }
     return relay.fetchImpl(input, init);
-  } });
+  }, billingSession(sessionId), route.providerId, 'codex') });
   return {
     localHandler: ({ rawBody, parsedBody, ctx, res }) => {
       let body = prepareLocalBridgeBody({
@@ -2075,7 +2081,7 @@ function createChatBridgeDecision(
           headers: nativeHeaders,
           fetchImpl: async (url, init) => {
             if (downshift) downshift.transport = undefined;
-            const response = await outboundFetch(url, init);
+            const response = await observeOpenMoFetch(outboundFetch, billingSession(sessionId), providerId, 'codex')(url, init);
             if (!response.ok && onUpstreamError
               && (isDownshiftDenialStatus(response.status) || isCustomRoutedProvider({ source: route.providerSource }))) {
               const body = await readBoundedResponseText(response.clone());
@@ -2344,7 +2350,7 @@ function createAnthropicBridgeDecision(
     ...(relay.onUpstreamError ? { onUpstreamError: relay.onUpstreamError } : {}),
   }, {
     logger: log,
-    fetchImpl: relay.fetchImpl,
+    fetchImpl: observeOpenMoFetch(relay.fetchImpl, billingSession(sessionId), route.providerId, 'codex'),
   });
   return {
     localHandler: ({ rawBody, parsedBody, ctx, res }) => {
@@ -4736,6 +4742,7 @@ async function createCodexProxyHandle(
   }
   const routeWithUsageEncoding: RoutingTransform = (body, ctx) => {
     const headersKey = ctx.headers;
+    openMoRequests.bindRequest(sessionIdFromHeaders(headersKey), headersKey);
     const stampDispatch = () => {
       requestDispatchedAt.set(headersKey, Date.now());
     };
@@ -5505,6 +5512,14 @@ async function createCodexProxyHandle(
     },
     responseObserver: composeResponseObservers(
       ctx => {
+        const id = sessionIdFromHeaders(ctx.requestHeaders);
+        if (id && !guestProviderRouteForSession(id) && !hasHostedSessionModelAccess(id)) {
+          const path = parseCodexCustomProviderPath(ctx.url);
+          openMoRequests.observe(id, readPoolExecutionRoute(id)?.connectionId ?? getSessionProvider(id), 'codex',
+            path.kind === 'route' ? { ...ctx, url: path.upstreamPath } : ctx);
+        }
+      },
+      ctx => {
         const downshift = downshiftByRequestHeaders.get(ctx.requestHeaders);
         if (downshift) downshift.transport = isDownshiftDenialStatus(ctx.status) ? 'http' : undefined;
         if (ctx.status === 401
@@ -5548,6 +5563,8 @@ async function createCodexProxyHandle(
     resolveWebSocketUpstream: ({ url, headers }) => {
       if ((frozenAuthInjection ?? getCodexProxyAuthInjection()) !== 'oauth-bearer') return null;
       if (url && isCodexCustomProviderNamespacePath(url)) return null;
+      const billingId = sessionIdFromHeaders(headers);
+      if (billingId && openMoTarget(readPoolExecutionRoute(billingId)?.connectionId ?? getSessionProvider(billingId), 'codex')) return null;
       const threadId = selectedThreadIdFromHeaders(headers);
       const recoveryReason = httpRecoveryReasonByThread.get(threadId);
       if (recoveryReason) {

@@ -1,4 +1,5 @@
 import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { OPENMO_RELAY_ORIGIN } from '@cindy/device-link';
 import { ServerApiError, type ApiFetchOptions } from '../serverApiClient.js';
 import { isAgentNetOnlyRelay, type ActiveSelfHostedRelay } from './selfHostedRelayRouting.js';
 import {
@@ -21,11 +22,18 @@ export interface DeviceLinkApiPorts {
   prepareRelayConfig(): Promise<Pick<typeof import('./selfHostedRelayConfig.js'), 'readRelaySecrets'>>;
 }
 
-export function createOfficialDeviceLinkApiFetch({ getClientEndpoint, serverApiFetch }: Pick<DeviceLinkApiPorts, 'getClientEndpoint' | 'serverApiFetch'>) {
+export function createOfficialDeviceLinkApiFetch({ getClientEndpoint, serverApiFetch, activeSelfHostedRelay }:
+  Pick<DeviceLinkApiPorts, 'getClientEndpoint' | 'serverApiFetch'> & Partial<Pick<DeviceLinkApiPorts, 'activeSelfHostedRelay'>>) {
   return function officialDeviceLinkApiFetch<T>(
     apiPath: string,
     opts: Omit<ApiFetchOptions, 'baseUrl' | 'token' | 'authorization'> = {},
   ): Promise<T> {
+    if (IS_OPENMO_DESKTOP) {
+      const relay = activeSelfHostedRelay?.();
+      if (!relay?.credential || relay.baseUrl !== OPENMO_RELAY_ORIGIN) return Promise.reject(new Error('RELAY_NOT_SELECTED'));
+      return serverApiFetch<T>(apiPath, { ...opts, baseUrl: OPENMO_RELAY_ORIGIN, authorization: `CindyRelay ${relay.credential}`,
+        skipAutoRefresh: true, skipSessionInvalidation: true });
+    }
     return serverApiFetch<T>(apiPath, { ...opts, baseUrl: () => getClientEndpoint('deviceLinkApiBaseUrl') });
   };
 }
@@ -91,7 +99,7 @@ function resolveDeviceLinkApiBase(): string {
 }
 
 function officialDeviceLinkApiBase(): string {
-  return getClientEndpoint('deviceLinkApiBaseUrl');
+  return IS_OPENMO_DESKTOP ? OPENMO_RELAY_ORIGIN : getClientEndpoint('deviceLinkApiBaseUrl');
 }
 
 function officialDeviceListFetch<T>(opts: Omit<ApiFetchOptions, 'baseUrl' | 'token' | 'authorization'> = {}): Promise<T> {

@@ -477,7 +477,7 @@
     "estimateTooManyFiles": "Das Projekt hat mehr als {{limit, number}} Dateien und lässt sich nicht verschieben."
   },
   "sharedTask": {
-    "officialRelayNote": "Agent-Net-Freigaben verwenden das Relay der Einladung; ältere Freigaben verwenden weiterhin das Cindy-Relay.",
+    "officialRelayNote": "Agent-Net-Freigaben verwenden das in der Einladung angegebene Relay. Das offizielle OpenMo-Relay verbindet Geräte desselben Kontos.",
     "selfJoin": "Du hast diese geteilte Aufgabe gestartet und musst daher nicht beitreten. Öffne sie unter „Von mir geteilt“.",
     "manageSharing": "Freigabe verwalten",
     "manageMembers": "Mitglieder verwalten…",
@@ -586,7 +586,7 @@
     "guestDelegationLoadError": "Einstellung konnte nicht geladen werden. Versuche es erneut."
   },
   "providerShare": {
-    "officialRelayNote": "Agent-Net-Freigaben verwenden das Relay der Einladung; ältere Freigaben verwenden weiterhin das Cindy-Relay.",
+    "officialRelayNote": "Agent-Net-Freigaben verwenden das in der Einladung angegebene Relay. Das offizielle OpenMo-Relay verbindet Geräte desselben Kontos.",
     "owned": {
       "title": "Von mir geteilte Anbieter"
     },
@@ -7773,16 +7773,16 @@
     "remoteControl": {
       "relay": {
         "summary": {
-          "official": "Cindy-Relay"
+          "official": "OpenMo-Relay"
         },
-        "description": "Die Fernsteuerung zwischen deinen Geräten läuft standardmäßig über das Cindy-Relay. Alternativ kannst du ein Relay auf deinem eigenen Server bereitstellen, auf diesem Computer ausführen oder einem Relay auf einem anderen deiner Computer beitreten. Anmeldung, Modelle und andere Dienste sind davon nicht betroffen.",
+        "description": "Geräte mit demselben OpenMo-Konto finden sich automatisch über relay.openmo.dev. Aktiviere die Fernsteuerung auf dem Computer, um den Zugriff zu erlauben. Du kannst auch ein eigenes Relay einrichten oder einem anderen beitreten.",
         "current": "In Verwendung",
         "ownerName": "Dieser Computer",
-        "unavailable": "Um dein eigenes Relay zu nutzen, melde dich bei Cindy an und stelle sicher, dass der Systemschlüsselbund verfügbar ist.",
-        "limits": "Agent-Net-Freigaben verwenden das in der Einladung angegebene Relay. Systembenachrichtigungen benötigen dort einen Push-Dienst. Ältere Freigaben verwenden weiterhin das Cindy-Relay.",
+        "unavailable": "Um dein eigenes Relay zu nutzen, melde dich bei OpenMo an und stelle sicher, dass der Systemschlüsselbund verfügbar ist.",
+        "limits": "Agent-Net-Freigaben verwenden das in der Einladung angegebene Relay. Systembenachrichtigungen benötigen dort einen Push-Dienst. Das offizielle OpenMo-Relay verbindet Geräte desselben Kontos.",
         "actions": {
           "join": "Anderem Relay beitreten",
-          "useOfficial": "Zurück zum Cindy-Relay wechseln",
+          "useOfficial": "Zurück zum OpenMo-Relay wechseln",
           "editHost": "Einstellungen ändern",
           "deploy": "Auf meinem Server bereitstellen"
         },
@@ -7826,7 +7826,7 @@
           "calloutIsolation": "Die andere Person erreicht nur ihre eigenen Geräte und sieht deine nicht. Damit sie deine Agents oder Modelle nutzen kann, musst du diese separat teilen.",
           "calloutPrivacy": "Verbindungen sind Ende-zu-Ende-verschlüsselt, du siehst keine Inhalte. Als Eigentümer des Relays siehst du aber, wann ihre Geräte kommunizieren und wie viele Daten sie übertragen.",
           "calloutOwnDevices": "Deine eigenen Geräte brauchen diesen Link nicht: Sind sie mit demselben Konto angemeldet, sehen sie dieses Relay direkt in ihrer Routenliste.",
-          "calloutOwnFallback": "Geräte, die mit deinem Konto angemeldet sind, sehen dieses Relay meist ohne Link in der Liste. Nutze den Link, wenn der Cindy-Kontodienst nicht erreichbar ist.",
+          "calloutOwnFallback": "Geräte, die mit deinem Konto angemeldet sind, sehen dieses Relay meist ohne Link in der Liste. Nutze den Link, wenn der OpenMo-Kontodienst nicht erreichbar ist.",
           "done": "Fertig",
           "regenerate": "Neuen Link erstellen",
           "regenerated": "Neuer Link erstellt"
@@ -7872,7 +7872,7 @@
         },
         "join": {
           "title": "Anderem Relay beitreten",
-          "hint": "Füge den Freigabelink ein, den du erhalten hast. Nach der Genehmigung wechselt Cindy zum Relay.",
+          "hint": "Füge den Freigabelink ein, den du erhalten hast. Nach der Genehmigung wechselt OpenMo zum Relay.",
           "placeholder": "Freigabelink einfügen",
           "submit": "Beitreten",
           "connecting": "Verbindung zum Relay wird hergestellt…",
@@ -7882,32 +7882,32 @@
         "issue": {
           "removed": "Dieser Computer wurde aus dem Relay entfernt oder das Relay wurde gestoppt.",
           "unauthorized": "Das Relay akzeptiert den Zugangsnachweis dieses Computers nicht mehr.",
-          "next": "Tritt erneut bei oder wechsle zurück zum Cindy-Relay."
+          "next": "Tritt erneut bei oder wechsle zurück zum OpenMo-Relay."
         },
         "confirm": {
           "ownerTitle": "Relay auf diesem Computer stoppen?",
-          "ownerDescription": "Beigetretene Geräte werden getrennt und erhalten die Meldung, dass das Relay gestoppt wurde. Dieser Computer schaltet zurück auf das Cindy-Relay.",
-          "memberTitle": "Zurück zum Cindy-Relay wechseln?",
-          "memberDescription": "Dieser Computer verlässt „{{name}}“ und nutzt das Cindy-Relay. Um erneut beizutreten, fordere einen neuen Freigabelink an.",
-          "sharedOwnerTitle": "Zurück zum Cindy-Relay wechseln?",
-          "sharedOwnerDescription": "Dieser Computer verlässt „{{name}}“ und nutzt das Cindy-Relay; deine Geräte, die darüber beigetreten sind, werden ebenfalls getrennt. Um es wieder zu nutzen, lass es dir erneut freigeben.",
-          "serverTitle": "Zurück zum Cindy-Relay wechseln?",
+          "ownerDescription": "Beigetretene Geräte werden getrennt und erhalten die Meldung, dass das Relay gestoppt wurde. Dieser Computer schaltet zurück auf das OpenMo-Relay.",
+          "memberTitle": "Zurück zum OpenMo-Relay wechseln?",
+          "memberDescription": "Dieser Computer verlässt „{{name}}“ und nutzt das OpenMo-Relay. Um erneut beizutreten, fordere einen neuen Freigabelink an.",
+          "sharedOwnerTitle": "Zurück zum OpenMo-Relay wechseln?",
+          "sharedOwnerDescription": "Dieser Computer verlässt „{{name}}“ und nutzt das OpenMo-Relay; deine Geräte, die darüber beigetreten sind, werden ebenfalls getrennt. Um es wieder zu nutzen, lass es dir erneut freigeben.",
+          "serverTitle": "Zurück zum OpenMo-Relay wechseln?",
           "serverDescription": "Das Relay „{{name}}“ läuft auf deinem Server weiter. Beigetretene Geräte können einander darüber weiterhin erreichen. Du kannst diesen Computer jederzeit wieder zurückwechseln."
         },
         "errors": {
           "INVALID_LINK": "Der Freigabelink oder die Adresse ist ungültig.",
           "UNREACHABLE": "Dieses Relay ist nicht erreichbar. Stelle sicher, dass dieser Computer die Adresse im Link öffnen kann.",
-          "NOT_A_RELAY": "Diese Adresse ist kein Cindy-Relay.",
+          "NOT_A_RELAY": "Diese Adresse ist kein OpenMo-Relay.",
           "INCOMPATIBLE": "Die Version dieses Relays ist nicht kompatibel. Aktualisiere OpenMo auf beiden Computern.",
-          "ACCOUNT_MISMATCH": "Dieses Relay gehört zu einem anderen Cindy-Konto.",
+          "ACCOUNT_MISMATCH": "Dieses Relay gehört zu einem anderen OpenMo-Konto.",
           "CODE_INVALID": "Dieser Freigabelink ist abgelaufen oder wurde bereits verwendet. Fordere einen neuen an.",
           "RATE_LIMITED": "Zu viele Versuche. Versuche es in ein paar Minuten erneut.",
           "REJECTED": "Die Anfrage wurde abgelehnt.",
           "EXPIRED": "Zeitüberschreitung beim Warten auf die Genehmigung. Erneut beitreten.",
           "CANCELLED": "Abgebrochen.",
           "FAILED": "Die Aktion wurde nicht abgeschlossen.",
-          "HOSTING": "Auf diesem Computer läuft ein Relay. Wechsle zurück zum Cindy-Relay, bevor du einem anderen beitrittst.",
-          "NOT_SIGNED_IN": "Melde dich zuerst bei Cindy an.",
+          "HOSTING": "Auf diesem Computer läuft ein Relay. Wechsle zurück zum OpenMo-Relay, bevor du einem anderen beitrittst.",
+          "NOT_SIGNED_IN": "Melde dich zuerst bei OpenMo an.",
           "SECURE_STORAGE_UNAVAILABLE": "Der System-Schlüsselbund ist nicht verfügbar, daher kann der Zugangsnachweis für das Relay nicht sicher gespeichert werden.",
           "PORT_IN_USE": "Port {{port}} wird bereits verwendet. Wähle einen anderen Port.",
           "START_FAILED": "Das Relay konnte nicht gestartet werden. Versuche einen anderen Port.",
@@ -7937,7 +7937,7 @@
           "OWNER_MISMATCH": "Das Relay hat ein Zertifikat zurückgegeben, das nicht vom Eigentümer im Freigabelink ausgestellt wurde. Du bist möglicherweise mit einem gefälschten Relay verbunden. Der Beitritt wurde daher gestoppt.",
           "OWNER_UNAVAILABLE": "„{{device}}“ hat nicht geantwortet. Prüfe, ob OpenMo dort geöffnet und online ist, oder lass dir einen Freigabelink schicken.",
           "RELAY_UNAVAILABLE": "„{{device}}“ verwendet dieses Relay nicht mehr.",
-          "ACCOUNT_DIRECTORY_UNAVAILABLE": "Der Cindy-Kontodienst ist gerade nicht erreichbar, daher lassen sich die Relays deines Kontos nicht laden. Lass dir stattdessen einen Freigabelink schicken.",
+          "ACCOUNT_DIRECTORY_UNAVAILABLE": "Der OpenMo-Kontodienst ist gerade nicht erreichbar, daher lassen sich die Relays deines Kontos nicht laden. Lass dir stattdessen einen Freigabelink schicken.",
           "SHARE_UNSUPPORTED": "Dieses Relay gehört einem anderen Konto und kann noch nicht mit anderen Konten geteilt werden. Bitte die Person, Agent-Net zu aktivieren (ein Relay auf ihrem Server braucht die neueste Version) und es erneut zu teilen."
         },
         "deploy": {
@@ -7966,7 +7966,7 @@
           "check": {
             "checking": "Server wird geprüft…",
             "checkingHint": "Verbindung zum Server wird hergestellt, um System, Ports und vorhandene Dienste zu prüfen.",
-            "idle": "Nach der Serverauswahl prüft Cindy, ob die Bereitstellung möglich ist.",
+            "idle": "Nach der Serverauswahl prüft OpenMo, ob die Bereitstellung möglich ist.",
             "ready": "Bereit zur Bereitstellung",
             "blocked": "Automatische Bereitstellung nicht möglich",
             "recheck": "Erneut prüfen",
@@ -8056,7 +8056,7 @@
           "switchFromMember": "Dieser Computer verlässt {{name}}. Um später erneut beizutreten, muss der Eigentümer einen neuen Freigabelink erstellen.",
           "switchFromShared": "Dieser Computer verlässt „{{name}}“, und deine Geräte, die darüber beigetreten sind, werden ebenfalls getrennt. Um es wieder zu nutzen, lass es dir erneut freigeben.",
           "switchConfirm": "Wechseln",
-          "switchFromOfficial": "Die Fernsteuerung zwischen Geräten läuft künftig über „{{name}}“. Agent-Net-Freigaben folgen dem Relay der Einladung; ältere Freigaben verwenden weiterhin das Cindy-Relay.",
+          "switchFromOfficial": "Die Fernsteuerung zwischen Geräten läuft künftig über „{{name}}“. Agent-Net-Freigaben verwenden das in der Einladung angegebene Relay. Das offizielle OpenMo-Relay verbindet Geräte desselben Kontos.",
           "switchToAccount": "Dieses Relay gehört zu deinem Konto. „{{device}}“ gibt diesen Computer automatisch frei, ein Freigabelink ist nicht nötig.",
           "accountJoining": "Beitritt läuft – warten auf die Freigabe durch „{{device}}“…",
           "accountManagedOn": "Verwaltet auf „{{device}}“",
@@ -8866,7 +8866,7 @@
             "officialShort": "Offiziell",
             "selfHostedShort": "Selbst gehostet",
             "sharerRelayShort": "Teiler-Relay",
-            "officialFull": "Cindy Offizielles Relay",
+            "officialFull": "OpenMo Offizielles Relay",
             "selfHostedFull": "Selbst gehostetes Relay",
             "sharerRelayFull": "Selbst gehostetes Relay des Teilers"
           },
@@ -29885,6 +29885,21 @@
     "saveFailed": "Die Einstellung wurde möglicherweise gespeichert, aber einige laufende Aufgaben haben die Standardgeschwindigkeit noch nicht bestätigt. Prüfe die Verbindung und versuche es erneut."
   },
   "usageCost": {
+    "openmo": {
+      "pending": "Abrechnung läuft",
+      "unavailable": "Abrechnung nicht verfügbar",
+      "account": "OpenMo-Konto",
+      "key": "OpenMo-API-Schlüssel",
+      "charged": "Berechnet",
+      "original": "Grundpreis",
+      "multiplier": "Endfaktor",
+      "cacheRead": "Cache-Lesen zum Grundpreis",
+      "cacheWrite": "Schreiben zum Grundpreis",
+      "balance": "OpenMo-Guthaben",
+      "remaining": "Restkontingent des Schlüssels",
+      "used": "Verbraucht",
+      "subscription": "OpenMo-Abo"
+    },
     "title": "Kostendetails",
     "conversation": "Chat",
     "additional": "Zusätzliche Gebühren",

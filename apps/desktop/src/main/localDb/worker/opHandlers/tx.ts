@@ -1,3 +1,4 @@
+import { settleOpenMoBilling, type BillingWrite } from './openmoBillingTx.js';
 import { botDmThreadAnchorVisibleSql, botDmThreadAuthoritySql, type BotDmThreadAuthority } from '../../botDmThreadAuthorityCore.js';
 import { createBotLanePermissionTransactions } from './botLanePermissionTx.js';
 import { createBotProfileTransactions } from './botCreateProfileTx.js';
@@ -121,6 +122,8 @@ function dispatchTransaction(db: Database.Database, args: unknown, assertCommit?
   switch (name) {
     case 'usage.recordModelUsage':
       return db.transaction(() => writeModelUsage(db, txArgs as ModelUsageWrite))();
+    case 'usage.settleOpenMoBilling':
+      return settleOpenMoBilling(db, txArgs as BillingWrite, writeModelUsage);
     case 'usage.recordPiUsage':
       return recordPiUsage(db, txArgs as import('./piUsageTx.js').PiUsageWrite[]);
     case 'chatCache.execute':

@@ -1,4 +1,5 @@
 import { useChatServerRoster } from '@/chat/useChatServer';
+import { openMo } from '@/config/openmo';
 import { BOT_GROUP_ASSISTANT_SESSION_LINK_REL, BOT_GROUP_REMOTE_COLLECTION_ID, BOT_GROUP_REMOTE_RESOURCE_KIND } from '@cindy/maker-shared/botGroupChat';
 import { useRevokedDevices } from '@/device-link/revokedDevicesStore';
 import type { RemoteResourceLink } from '@cindy/device-link';
@@ -8,9 +9,9 @@ import { useRemoteResourceList } from './useRemoteResourceList';
 const NO_TARGETS: RemoteResourceHostTarget[] = [];
 
 export function useBotGroupRoster(targets: readonly RemoteResourceHostTarget[], enabled: boolean) {
-  const server = useChatServerRoster(enabled);
+  const server = useChatServerRoster(enabled && !openMo);
   const revoked = useRevokedDevices();
-  const hosts = targets.length ? targets : NO_TARGETS;
+  const hosts = !openMo && targets.length ? targets : NO_TARGETS;
   const list = useRemoteResourceList(BOT_GROUP_REMOTE_COLLECTION_ID, hosts, enabled && hosts.length > 0);
   const seen = new Set(server.serverIds);
   const serverIds = new Set(server.items.map(row => row.item.ref.id));
@@ -38,12 +39,14 @@ export function useBotGroupRoster(targets: readonly RemoteResourceHostTarget[], 
     return links?.size ? { ...row, item: { ...row.item, links: [...row.item.links, ...links.values()] } } : row;
   });
   return {
-    items: [...serverRows, ...legacy],
-    loading: server.loading || (hosts.length > 0 && list.loading),
-    refreshing: server.refreshing || list.refreshing,
-    error: server.error ?? (hosts.length ? list.error : null),
-    supported: true,
-    isOnline: (host: RemoteResourceHostTarget) => !host.deviceId || (!revoked.has(host.deviceId) && list.isOnline(host)),
-    refresh: async () => { await Promise.all([server.refresh(), ...(hosts.length ? [list.refresh()] : [])]); },
+    items: openMo ? [] : [...serverRows, ...legacy],
+    loading: !openMo && (server.loading || (hosts.length > 0 && list.loading)),
+    refreshing: !openMo && (server.refreshing || list.refreshing),
+    error: openMo ? null : server.error ?? (hosts.length ? list.error : null),
+    supported: !openMo,
+    isOnline: (host: RemoteResourceHostTarget) => !openMo && (!host.deviceId || (!revoked.has(host.deviceId) && list.isOnline(host))),
+    refresh: async () => {
+      if (!openMo) await Promise.all([server.refresh(), ...(hosts.length ? [list.refresh()] : [])]);
+    },
   };
 }

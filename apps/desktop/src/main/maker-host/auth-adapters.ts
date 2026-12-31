@@ -7,6 +7,7 @@ import { subscriptionAccountKind, subscriptionAccountState } from './subscriptio
 import { attachDefaultSubscriptionPool, disconnectSubscriptionPool } from '../subscription-accounts/runtime.js';
 import { readPool as readSubscriptionPoolConfig } from '../subscription-accounts/store.js';
 import { getCodexHome } from './codex-home-path.js';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 export { getCodexHome } from './codex-home-path.js';
 
 import { app, safeStorage } from 'electron';
@@ -423,7 +424,10 @@ export class DesktopClaudeAuthAdapter implements AuthAdapter {
         else env.ANTHROPIC_API_KEY = CLAUDE_PROVIDER_AUTH_PLACEHOLDER_KEY;
       }
     }
-    await ensureLegacyClaudeConfigMigrated();
+    if (!IS_OPENMO_DESKTOP) await ensureLegacyClaudeConfigMigrated();
+    else if (options?.credentialMode !== 'oauth-bearer' && (env.ANTHROPIC_API_KEY || !hasClaudeNativeLogin())) {
+      env.CLAUDE_CONFIG_DIR = path.join(app.getPath('userData'), 'claude-home');
+    }
     return env;
   }
 
@@ -622,6 +626,8 @@ export class DesktopCodexAuthAdapter implements AuthAdapter {
     allowCurrentLogin?: boolean;
     ignoreBackoff?: boolean;
   }): Promise<void> {
+    if (IS_OPENMO_DESKTOP && app.isPackaged && !(isNativeProviderAuthBound('openai')
+      && isNativeProviderAuthSharedSystemCredential('openai'))) return Promise.resolve();
     if (!options?.allowCurrentLogin && (this.pendingLogin || this.loginCancellationOpen)) {
       return Promise.resolve();
     }

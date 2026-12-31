@@ -10,6 +10,7 @@ import {
   BOT_GROUP_REMOTE_COLLECTION_ID,
 } from '@cindy/maker-shared/botGroupChat';
 import { useAuth } from '@/auth/AuthContext';
+import { openMo } from '@/config/openmo';
 import { Text, TextInput } from '@/components/AppText';
 import { mobileInteractionStyles } from '@/components/mobileInteractionStyles';
 import { useDeviceLinkActions } from '@/device-link/useDeviceLinkActions';
@@ -38,6 +39,7 @@ export function BotGroupCreateSheet(props: {
   onCreated(groupId: string): void;
 }) {
   const { accountGeneration } = useAuth();
+  if (openMo) return null;
   return <CreateSheetContent key={String(accountGeneration)} {...props} />;
 }
 

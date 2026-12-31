@@ -33,6 +33,7 @@ import { createDeviceCredential, initializeRelay, startRelayServer, type RelaySe
 import { startChallengeServer } from '../certificates';
 import { turnIceConfig } from '../turn';
 import { DEFAULT_MEDIA_LIMITS, MediaStore } from '../media';
+import type { PushDelivery } from '../pushDelivery';
 
 const OWNER_USER = 'user-owner';
 const OWNER_DEVICE = 'owner-desktop';
@@ -56,7 +57,8 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 });
 
-async function setup(options: { publicUrl?: string; trustProxyHeaders?: boolean; agentNet?: boolean;
+async function setup(options: { publicUrl?: string; trustProxyHeaders?: boolean; agentNet?: boolean; openMoOfficial?: boolean;
+  pushDelivery?: PushDelivery; pushCleanupToken?: string;
   turnUrl?: string; turnReady?: (relayId: string) => Promise<boolean> } = {}): Promise<Harness> {
   const dataDir = await mkdtemp(path.join(os.tmpdir(), 'cindy-relay-test-'));
   const owner = createDeviceCredential();
@@ -826,5 +828,160 @@ describe('agent-net datagram relay (experimental)', () => {
     const listedAfter = await api(h.base, 'GET', '/api/device-link/devices', { credential: h.ownerCredential });
     const devicesAfter = (listedAfter.json as { devices: Array<Record<string, unknown>> }).devices;
     expect(devicesAfter.find((d) => d.deviceId === 'member-desktop')).toMatchObject({ remoteDesktopEnabled: true });
+  });
+});
+
+describe('OpenMo account relay', () => {
+  const origin = 'https://relay.openmo.dev';
+  const enrollPath = '/api/device-link/openmo/enroll';
+  const clients = '/api/device-link/devices';
+  const pushPath = '/api/device-link/push-token';
+  const body = { token: 'A'.repeat(64), platform: 'ios', apnsEnv: 'production' };
+  const notify = (device: string) => ({ v: 1, kind: 'notify', payload: {
+    category: 'session-needs-reply', deepLink: '/sessions/abc?deviceId=' + device,
+    title: 'private-title', body: 'private-body', action: { details: 'private-command' },
+  } });
+
+  it('declines unconfigured push and reports the capability accurately', async () => {
+    const h = await setup({ pushDelivery: { configured: () => false, send: async () => 'failed' } });
+    const info = await api(h.base, 'GET', '/api/device-link/relay/info');
+    expect(info.json.capabilities.push).toBe(false);
+    const result = await api(h.base, 'PUT', pushPath, { credential: h.ownerCredential, body });
+    expect(result.json).toEqual({ accepted: false, deliveryConfigured: false });
+    expect((await api(h.base, 'PUT', pushPath, { body })).status).toBe(401);
+    expect((await api(h.base, 'DELETE', '/api/device-link/openmo/push-tokens/42')).status).toBe(404);
+  });
+
+  it('keeps offline notification registrations after lease expiry until authenticated cleanup', async () => {
+    const send = vi.fn<PushDelivery['send']>(async () => 'sent');
+    const cleanup = 'fixture'.repeat(8);
+    const h = await setup({ openMoOfficial: true, publicUrl: origin, pushCleanupToken: cleanup,
+      pushDelivery: { configured: platform => platform === 'ios', send } });
+    const network = globalThis.fetch;
+    const grants = new Map<string, unknown>();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      if (String(url).startsWith(h.base + '/')) return network(url, init);
+      expect(url).toBe('https://openmo.dev/api/v1/relay/redeem');
+      const key = new Headers(init?.headers).get('authorization')!;
+      const grant = grants.get(key);
+      grants.delete(key);
+      return grant ? Response.json(grant) : new Response(null, { status: 401 });
+    });
+    const enroll = async (account: string, device: string) => {
+      const authorization = 'Bearer omrt_' + createRelayPairSecret(crypto);
+      grants.set(authorization, { account_id: account, device_id: device,
+        public_key: createRelaySigningKey(crypto).publicKey, audience: origin });
+      const reply = await api(h.base, 'POST', enrollPath, { headers: { authorization }, body: {} });
+      expect(reply.status).toBe(200);
+      return reply.json.credential as string;
+    };
+    const phone = await enroll('42', 'phone');
+    expect((await api(h.base, 'PUT', pushPath, { credential: phone, body })).json.deliveryConfigured).toBe(true);
+    h.clock.now += 301000;
+    expect((await api(h.base, 'GET', clients, { credential: phone })).status).toBe(401);
+    const desktop = await connect(h, await enroll('42', 'mac'), true);
+    expect((await desktop.waitFor(frame => frame.kind === 'hello-ack')).payload).toMatchObject({ capabilities: ['notify'] });
+    const other = await connect(h, await enroll('43', 'mac'), true);
+    other.send(notify('mac'));
+    desktop.send(notify('mac'));
+    await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());
+    expect(send.mock.calls[0][1]).toEqual({ category: 'session-needs-reply', sessionId: 'abc', deviceId: 'mac' });
+    const path = '/api/device-link/openmo/push-tokens/42';
+    expect((await api(h.base, 'DELETE', path, { headers: { authorization: 'Bearer wrong' } })).status).toBe(401);
+    expect((await api(h.base, 'DELETE', path, { headers: { authorization: 'Bearer ' + cleanup } })).status).toBe(204);
+    await desktop.closed;
+    const next = await connect(h, await enroll('42', 'mac'), true);
+    next.send(notify('mac'));
+    next.send({ v: 1, kind: 'ping' });
+    await next.waitFor(frame => frame.kind === 'pong');
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it('purges a custom push registration when the administrator removes its device', async () => {
+    const send = vi.fn<PushDelivery['send']>(async () => 'sent');
+    const h = await setup({ pushDelivery: { configured: () => true, send } });
+    const phone = await pair(h, 'phone');
+    expect((await api(h.base, 'PUT', pushPath, { credential: phone, body })).json.accepted).toBe(true);
+    const desktop = await connect(h, h.ownerCredential, true);
+    desktop.send(notify(OWNER_DEVICE));
+    await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());
+    expect((await api(h.base, 'DELETE', clients + '/phone', { credential: h.ownerCredential })).status).toBe(200);
+    desktop.send(notify(OWNER_DEVICE));
+    desktop.send({ v: 1, kind: 'ping' });
+    await desktop.waitFor(frame => frame.kind === 'pong');
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it('keeps website access disabled on custom deployments', async () => {
+    const h = await setup();
+    expect((await api(h.base, 'POST', enrollPath)).status).toBe(404);
+    expect((await api(h.base, 'GET', '/api/device-link/relay/info')).json.features).not.toContain('openmo-account-v1');
+  });
+
+  it('isolates directories, device signatures, media, pairing and routed traffic by verified website subject', async () => {
+    const h = await setup({ openMoOfficial: true, publicUrl: origin });
+    const realFetch = globalThis.fetch;
+    const grants = new Map<string, unknown>();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      if (String(url).startsWith(h.base + '/')) return realFetch(url, init);
+      expect(url).toBe('https://openmo.dev/api/v1/relay/redeem');
+      expect(init?.redirect).toBe('error');
+      const ticket = new Headers(init?.headers).get('authorization')!;
+      const grant = grants.get(ticket);
+      grants.delete(ticket);
+      return grant ? Response.json(grant) : new Response(null, { status: 401 });
+    });
+    const enroll = (account: string, id: string, publicKey = createRelaySigningKey(crypto).publicKey,
+      previous?: string, audience = origin) => {
+      const authorization = 'Bearer omrt_' + createRelayPairSecret(crypto);
+      grants.set(authorization, { account_id: account, device_id: id, public_key: publicKey, audience });
+      return api(h.base, 'POST', enrollPath, { headers: { authorization }, body: { previous, account_id: 'fake' } });
+    };
+    expect((await api(h.base, 'POST', enrollPath, { body: { account_id: '42' } })).status).toBe(401);
+    expect((await enroll('42', 'phone', undefined, undefined, 'https://example.com')).status).toBe(401);
+    const key = createRelaySigningKey(crypto);
+    const a = (await enroll('42', 'mac', key.publicKey)).json;
+    const b = (await enroll('42', 'phone')).json;
+    const other = (await enroll('43', 'phone')).json;
+    expect(a.accountId).toBe('42');
+    expect(a.ownerPublicKey).toBe(b.ownerPublicKey);
+    expect(other.ownerPublicKey).not.toBe(a.ownerPublicKey);
+    const mac = await connect(h, a.credential, true);
+    const phone = await connect(h, b.credential, false);
+    const stranger = await connect(h, other.credential, false);
+    expect((await phone.waitFor(e => e.kind === 'hello-ack')).payload).toMatchObject({userId:'42'});
+    expect((await api(h.base, 'GET', clients, b)).json.devices).toMatchObject([
+      {deviceId:'mac', online:true, remoteControlEnabled:true}, {deviceId:'phone',isSelf:true},
+    ]);
+    expect((await api(h.base, 'GET', clients, other)).json.devices).toHaveLength(1);
+    expect((await api(h.base, 'GET', clients, {credential: h.ownerCredential})).json.devices).toHaveLength(1);
+    expect((await api(h.base, 'GET', '/api/device-link/relay/certs', a)).json.certs).toEqual([a.certificate, b.certificate]);
+    expect((await api(h.base, 'GET', '/api/device-link/relay/admin/status', a)).status).toBe(403);
+    const frame = {v:1, kind:'invoke', id:'msg', dst:'mac', payload:{}};
+    stranger.send(frame);
+    expect((await stranger.waitFor(e => e.kind === 'relay-error')).payload).toMatchObject({code:'DEVICE_OFFLINE'});
+    phone.send(frame);
+    expect((await mac.waitFor(e => e.kind === 'invoke')).src).toBe('phone');
+    expect(mac.frames.filter(e => e.kind === 'invoke')).toHaveLength(1);
+    const media = '/api/device-link/media';
+    const put = await api(h.base, 'POST', media+'/presign-put', {credential:a.credential, body:{size:4,ext:'txt',contentType:'text/plain'}});
+    expect(put.status).toBe(200);
+    const body = {key:put.json.key};
+    expect((await realFetch(put.json.putUrl.replace(origin,h.base),{method:'PUT',body:'test'})).ok).toBe(true);
+    for (const credential of [other.credential, h.ownerCredential]) {
+      expect((await api(h.base,'POST',media+'/presign-get',{credential,body})).status).toBe(404);
+      expect((await api(h.base,'DELETE',media,{credential,body})).status).toBe(404);
+    }
+    expect((await api(h.base,'POST',media+'/presign-get',{credential:b.credential,body})).status).toBe(200);
+    h.clock.now += 220000;
+    const renewed = await enroll('42','mac',key.publicKey,a.credential);
+    expect(renewed.json.credential).toBe(a.credential);
+    h.clock.now += 90000;
+    expect((await api(h.base,'GET',clients,b)).status).toBe(401);
+    expect((await phone.closed).code).toBe(4001);
+    expect((await api(h.base,'GET',clients,a)).json.devices).toHaveLength(1);
+    expect((await api(h.base,'DELETE',clients+'/mac',a)).status).toBe(200);
+    expect((await mac.closed).code).toBe(4001);
+    expect((await api(h.base,'GET',clients,a)).status).toBe(401);
   });
 });

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
+import { openMo } from '@/config/openmo';
 import { mobileDebugLog } from '@/debug/mobileDebugLog';
 import { getEffectiveAppState, subscribeAppForegroundState } from '@/platform/appForegroundState';
 import { useDeviceLinkAvailabilityState } from '@/device-link/deviceLinkStateStore';
@@ -251,7 +252,7 @@ export function useTeammateRoster(enabled = true) {
     isOnline: (host: RemoteResourceHostTarget) => ready && !revoked.has(host.deviceId) && list.isOnline(host),
     isHostPending,
     targets: ready ? discovery.targets : NO_TARGETS,
-    groupTargets: ready ? discovery.groupTargets : NO_TARGETS,
+    groupTargets: ready && !openMo ? discovery.groupTargets : NO_TARGETS,
     createTargets: ready && status === 'online' ? discovery.createTargets.filter((host) => !revoked.has(host.deviceId) && list.isOnline(host)) : NO_TARGETS,
     authoritative: ready && !discovery.loading && !list.loading && !list.syncing && status === 'online' && !discovery.error
       && (!discovery.targets.length || (!list.error && discovery.targets.every(list.isOnline))),

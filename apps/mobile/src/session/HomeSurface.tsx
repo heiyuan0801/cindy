@@ -281,7 +281,7 @@ import {
   describeRemoteError,
   formatRemoteError,
 } from '@/device-link/remoteStatus';
-import { useLocalNetworkStatus } from '@/device-link/localNetworkStatus';
+import { localNetworkStore } from '@/device-link/localNetworkStatus';
 import { withTransientRemoteRetry } from '@/device-link/remoteRetry';
 import { ConnectionRecoveryProgress, ConnectionRejoinButton } from '@/components/ConnectionBanner';
 import { AgentNetRefusalBanner } from '@/device-link/AgentNetRefusalBanner';
@@ -720,7 +720,7 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
   const [restoredView] = useState(() => viewSession.has('preferencesHydrated'));
   const routeFocused = useIsFocused();
   const screenFocused = routeFocused;
-  const network = useLocalNetworkStatus();
+  const localNetwork = useSyncExternalStore(localNetworkStore.subscribe, localNetworkStore.getSnapshot);
   const screenFocusedRef = useRef(screenFocused);
   screenFocusedRef.current = screenFocused;
   const styles = useHomeStyles(embedded ? 'effective' : 'app');
@@ -2371,7 +2371,7 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
   }, [deviceIdentityCacheReady, homeListCacheHydrated, homeViewPreferencesHydrated, loadHome, requestHomeFullReload, yielding]);
 
   const shouldRetryHomeDirectory = screenFocused && active && homeAppActive && status === 'online'
-    && network !== 'unavailable' && !isBlockingConnectionIssue(connectionIssue)
+    && (localNetwork.status !== 'unavailable' || !!localNetwork.connectedType) && !isBlockingConnectionIssue(connectionIssue)
     && homeDirectoryRetryAttempt > 0;
   useEffect(() => {
     if (!shouldRetryHomeDirectory) return;
@@ -2501,6 +2501,11 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
     [visibleDevices, i18nInstance.resolvedLanguage, revokedDevices],
   );
   const deviceModels = useHomeDeviceModels(deviceRows);
+  const rawAvatarConnection = useMemo(() => resolveHomeAvatarConnection(
+    localNetwork.status === 'unavailable', status, connectionIssue?.kind, deviceRows,
+    getPresenceAvailability, getConnectionState, localNetwork.connectedType,
+  ), [localNetwork, status, connectionIssue?.kind, deviceRows, getPresenceAvailability, getConnectionState, availabilityVersion, connectionEpoch]);
+  const network = rawAvatarConnection === 'connected' ? 'available' : localNetwork.status;
   useEffect(() => {
     const policy = homeDeviceRosterPublisher.canPublish(
       accountGeneration,
@@ -3643,9 +3648,6 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
     ? connectionIssue
     : null;
   const networkUnavailable = network === 'unavailable';
-  const rawAvatarConnection = useMemo(() => resolveHomeAvatarConnection(
-    networkUnavailable, status, connectionIssue?.kind, deviceRows, getPresenceAvailability, getConnectionState,
-  ), [networkUnavailable, status, connectionIssue?.kind, deviceRows, getPresenceAvailability, getConnectionState, availabilityVersion, connectionEpoch]);
   const avatarNotice = resolveHomeAvatarNoticeState(
     rawAvatarConnection, networkUnavailable, connectionIssue?.kind, homeAppBackgrounded,
   );

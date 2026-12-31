@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { act, renderHook } from '@testing-library/react';
+import type { MessageTurnCostPayload } from '../../../shared/turnCostPayload';
+import type { DataOwnerPushStamp } from '../../../shared/dataOwnerPush';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { OpenMoBrowserAction, OpenMoBrowserResult } from '../../../shared/openmoAccount';
 
@@ -19,6 +22,62 @@ afterEach(() => {
   vi.clearAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+it('accepts balances only for the matching account, active provider, key and data owner', async () => {
+  const { useOpenMoAccount, runOpenMoAccount, useOpenMoBillingBalance } = await import('../useOpenMoAccount');
+  const { setDataOwnerGeneration, __testing } = await import('../../contexts/dataOwnerGeneration');
+  setDataOwnerGeneration('local', 2);
+  let change!: (value: MessageTurnCostPayload, stamp?: DataOwnerPushStamp) => void;
+  let changedKey!: () => void;
+  Object.assign(window.electronAPI, {
+    onUsageMessageTurnCost: (cb: typeof change) => { change = cb; return () => undefined; },
+    maker: { onProvidersChanged: (cb: () => void) => { changedKey = cb; return () => undefined; } },
+  });
+  const authorized = { agent: 'pi' as const, providerId: 'openmo-account-one', authMode: 'openmo-authorized' as const, scopeKey: 'b'.repeat(64) };
+  const manual = { ...authorized, providerId: 'openmo', authMode: 'openmo-api-key' as const, scopeKey: 'a'.repeat(64) };
+  type Balance = NonNullable<MessageTurnCostPayload['openmoBalance']>;
+  const push = (values: Partial<Balance>, ownerGeneration = 2) => act(() => change({
+    sessionId: 'task', clientId: 'answer', openmoBalance: { ...authorized, scope: 'user_balance', userId: '9',
+      remaining: 16, quota: null, quotaUsed: null, ...values },
+  }, { dataOwnerId: 'local', ownerGeneration }));
+  const login = runOpenMoAccount('login');
+  await vi.advanceTimersByTimeAsync(2001);
+  expect(await login).toBe('connected');
+  const hook = renderHook(() => ({
+    profile: useOpenMoAccount().profile,
+    key: useOpenMoBillingBalance('openmo', manual),
+    other: useOpenMoBillingBalance('other', manual),
+    website: useOpenMoBillingBalance(authorized.providerId, authorized),
+  }));
+  try {
+    push({}, 1);
+    push({ userId: '8' });
+    push({ remaining: null });
+    expect(hook.result.current.profile?.balance).toBe(0);
+    push({});
+    expect(hook.result.current.profile?.balance).toBe(16);
+    expect(hook.result.current.website?.remaining).toBe(16);
+    push({ ...manual, scope: 'key_quota', quota: 10, quotaUsed: 2, remaining: 8 });
+    expect(hook.result.current.key?.remaining).toBe(8);
+    expect(hook.result.current.other).toBeUndefined();
+    expect(hook.result.current.profile?.balance).toBe(16);
+    push({ ...manual, scopeKey: 'c'.repeat(64) });
+    expect(hook.result.current.key).toBeUndefined();
+    push({ ...manual, remaining: 5 });
+    act(() => changedKey());
+    expect(hook.result.current.key).toBeUndefined();
+    push({ ...manual, remaining: 6 });
+    act(() => setDataOwnerGeneration('other', 3));
+    expect(hook.result.current.key).toBeUndefined();
+    await act(async () => { await runOpenMoAccount('logout'); });
+    push({}, 3);
+    expect(hook.result.current.profile).toBeNull();
+    expect(hook.result.current.website).toBeUndefined();
+  } finally {
+    hook.unmount();
+    __testing.reset();
+  }
 });
 
 it.each(['login', 'link'] as const)('handles %s then restores the correct profile without exposing credentials', async action => {

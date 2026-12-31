@@ -1,4 +1,5 @@
 import { allowedRelay, openMo } from '@/config/openmo';
+import { deleteOpenMoPush } from '@/notifications/openmoPush';
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { sha256 } from '@noble/hashes/sha256';
@@ -245,6 +246,10 @@ async function saveSelfHostedRelayNow(input: {
     throw error;
   }
   if (!isMobileAuthOwnerCurrent(input.owner)) return;
+  if (openMo?.push && previousRoute && (previousRoute.official || previousRoute.relayId !== config.relayId || previousRoute.baseUrl !== baseUrl)) {
+    await deleteOpenMoPush(previousRoute);
+    if (!isMobileAuthOwnerCurrent(input.owner)) return;
+  }
   currentConfig = config;
   setActiveSelfHostedRelay(routeFromConfig(config, secrets));
   if (previousConfig && previousRoute?.credential && previousConfig.baseUrl !== baseUrl) {
@@ -278,14 +283,19 @@ export function completeSelfHostedAgentNetMembership(input: {
   });
 }
 
-export function clearSelfHostedRelay(): Promise<void> {
+export function clearSelfHostedRelay(options?: { pushDetached: true }): Promise<void> {
   const owner = getMobileAuthOwner();
-  return mutateRelay(owner, () => clearSelfHostedRelayNow(owner));
+  return mutateRelay(owner, () => clearSelfHostedRelayNow(owner, options?.pushDetached));
 }
-async function clearSelfHostedRelayNow(owner: MobileAuthOwnerGeneration): Promise<void> {
+async function clearSelfHostedRelayNow(owner: MobileAuthOwnerGeneration, pushDetached = false): Promise<void> {
   assertOwnerCurrent(owner);
   const leavingConfig = currentConfig;
-  const leavingCredential = getActiveSelfHostedRelay()?.credential ?? null;
+  const leaving = getActiveSelfHostedRelay();
+  const leavingCredential = leaving?.credential ?? null;
+  if (!pushDetached && openMo?.push && leaving && !leaving.official) {
+    await deleteOpenMoPush(leaving);
+    assertOwnerCurrent(owner);
+  }
   await AsyncStorage.removeItem(configKey(owner.accountKey));
   await deleteSecureItem(secretsKey(owner.accountKey)).catch((error: unknown) => {
     mobileDebugLog('warn', 'device-link', 'self-hosted relay credential cleanup failed',
@@ -316,7 +326,7 @@ async function leaveRelayBestEffort(config: StoredRelayConfig, credential: strin
 
 export function createRelayJoinFetch(timeoutMs: number): RelayFetch {
   return async (url, init) => {
-    if (openMo && new URL(url).origin !== openMo.relay) throw new Error('UNTRUSTED_RELAY');
+    if (openMo && !allowedRelay(new URL(url).origin)) throw new Error('UNTRUSTED_RELAY');
     const controller = new AbortController();
     const abort = () => controller.abort();
     const timer = setTimeout(abort, timeoutMs);

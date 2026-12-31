@@ -1,3 +1,4 @@
+const { extensionBundleId, extensionDisplayName } = require('./extension-identity');
 const fs = require('node:fs');
 const path = require('node:path');
 const plist = require('@expo/plist');
@@ -6,9 +7,9 @@ const { withXcodeProject } = require('@expo/config-plugins');
 const TARGET = 'CindyNotificationContent';
 const CATEGORY = 'cindy.question.card';
 
-function extensionInfo() {
+function extensionInfo(config) {
   return {
-    CFBundleDisplayName: 'Cindy',
+    CFBundleDisplayName: extensionDisplayName(config),
     CFBundleIdentifier: '$(PRODUCT_BUNDLE_IDENTIFIER)',
     CFBundleExecutable: '$(EXECUTABLE_NAME)',
     CFBundleName: '$(PRODUCT_NAME)',
@@ -29,11 +30,11 @@ function extensionInfo() {
 }
 
 function configureProject(project, config, platformRoot) {
-  const bundleId = `${config.ios.bundleIdentifier}.${TARGET}`;
+  const bundleId = extensionBundleId(config, TARGET);
   const directory = path.join(platformRoot, TARGET);
   fs.mkdirSync(directory, { recursive: true });
   fs.copyFileSync(path.join(__dirname, 'notification-content/NotificationViewController.swift'), path.join(directory, 'NotificationViewController.swift'));
-  fs.writeFileSync(path.join(directory, 'Info.plist'), plist.default.build(extensionInfo()));
+  fs.writeFileSync(path.join(directory, 'Info.plist'), plist.default.build(extensionInfo(config)));
   let target = Object.entries(project.pbxNativeTargetSection())
     .find(([key, value]) => !key.endsWith('_comment') && value.name?.replaceAll('"', '') === TARGET);
   if (!target) {
@@ -73,7 +74,7 @@ module.exports = function withNotificationContent(config) {
       ...experimental.ios,
       appExtensions: [
         ...(experimental.ios?.appExtensions ?? []).filter(item => item.targetName !== TARGET),
-        { targetName: TARGET, bundleIdentifier: `${config.ios.bundleIdentifier}.${TARGET}` },
+        { targetName: TARGET, bundleIdentifier: extensionBundleId(config, TARGET) },
       ],
     } },
   } } };

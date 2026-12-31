@@ -39,13 +39,16 @@
     "sharedHint": "Tus dispositivos se conectan a través de un relé compartido contigo en {{address}} y solo llegan a tus propios dispositivos. El inicio de sesión, los modelos, las tareas compartidas y otros servicios siguen usando {{appName}}.",
     "sharedCurrent": "{{name}} (compartido por {{owner}})",
     "accountSharedBy": "Compartido por {{owner}} · unido en «{{device}}»",
-    "accountSharedOn": "Unido en «{{device}}»"
+    "accountSharedOn": "Unido en «{{device}}»",
+    "openmoOfficialHint": "Los dispositivos con la misma cuenta de OpenMo se detectan automáticamente a través de {{address}}. Activa el control remoto en el ordenador para permitir el acceso. Escanea el código QR de una invitación para usar un retransmisor personalizado."
   },
   "issue": {
     "removedTitle": "Eliminado del relé",
     "removedHint": "Este teléfono fue eliminado del relé o el relé fue desactivado. Puedes volver al relé oficial en Configuración."
   },
   "join": {
+    "openmoBody": "Este teléfono se conectará al ordenador mediante este servidor de retransmisión. OpenMo seguirá gestionando el inicio de sesión y la facturación.",
+    "openmoPush": "Si las notificaciones de tareas están activadas, el servidor recibirá el token de notificaciones del teléfono. Necesita un servicio de notificaciones configurado para enviarlas.",
     "title": "Unirse al relé",
     "checking": "Conectando al relé…",
     "body": "Después de unirte, este teléfono se conecta a tus computadoras a través de este relé. El inicio de sesión, los modelos, las tareas compartidas y otros servicios todavía usan {{appName}}. Mientras uses tu propio relé, las notificaciones de tareas de tus computadoras no se envían a este teléfono.",

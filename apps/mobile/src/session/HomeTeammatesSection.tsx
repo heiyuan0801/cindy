@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronRight, ChevronUp, CircleUserRound, Eye, LayoutList, Plus, RefreshCw } from 'lucide-react-native';
 import { resolveRemoteText } from '@cindy/device-link';
 import { useAuth } from '@/auth/AuthContext';
+import { openMo } from '@/config/openmo';
 import { openManualChatInvite } from '@/chat/chatInviteIntent';
 import { useChatClient } from '@/chat/useChatServer';
 import { Text } from '@/components/AppText';
@@ -549,9 +550,9 @@ function SectionContent({ shared, active, refreshKey, visible, query, viewMode, 
   }, [onChangeViewMode, owner, runDisclosure, setShowAll, setTeammatesCollapsed, stored, swipeRegistry, viewMode]);
   const createTargets = useStableValue(roster.createTargets, sameHosts);
   const groupCreateTargets = useStableValue(roster.groupTargets, sameHosts);
-  const canCreate = createTargets.length > 0 || groupCreateTargets.length > 0;
+  const canCreate = createTargets.length > 0 || (!openMo && groupCreateTargets.length > 0);
   const chatClient = useChatClient();
-  const canInvite = !!user;
+  const canInvite = !openMo && !!user;
   const canRecoverGroups = canInvite && chatClient.enabled;
   const showCreate = (canCreate || canInvite) && !search;
   const creator = useTeammateCreateController({ targets: createTargets, groupTargets: groupCreateTargets,

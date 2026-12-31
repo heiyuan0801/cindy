@@ -1,9 +1,11 @@
+import { installOpenMoBilling } from './usage/openmoBillingRuntime.desktop.js';
 import { app, safeStorage, shell } from 'electron';
 import { readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createOpenMoAuthorization } from './openmoAuthorization.js';
 import { setOpenMoModelAccess } from './maker-host/openmo-model-access.js';
+import { bindOpenMoRelayAccess } from './device-link/openmoRelayIdentity.js';
 
 function filename() {
   return join(app.getPath('userData'), 'openmo-desktop-session.enc');
@@ -22,6 +24,8 @@ export function desktopAuthorization(focus: () => void) {
     open: url => shell.openExternal(url),
     focus,
     models: setOpenMoModelAccess,
+    relayAccess: bindOpenMoRelayAccess,
+    onBalance: installOpenMoBilling,
     read: () => {
       try {
         const encrypted = readFileSync(filename());

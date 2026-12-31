@@ -1,4 +1,5 @@
 import { isRemoteResourcesUnsupported } from './remoteResourcesUnsupported';
+import { openMo } from '@/config/openmo';
 export { isRemoteResourcesUnsupported } from './remoteResourcesUnsupported';
 import { deviceDisplayName } from '@/device-link/deviceName';
 import { normalizeUnreadCount } from './unreadCount';
@@ -56,6 +57,7 @@ const RICH_REMOTE_RESOURCE_PRIMITIVES: readonly string[] = [
 ];
 
 export function isMobileRemoteCollectionSupported(collectionId: string): boolean {
+  if (openMo && (collectionId === BOT_GROUP_REMOTE_COLLECTION_ID || collectionId === 'openmo-shared-groups')) return false;
   return collectionId !== 'routines';
 }
 

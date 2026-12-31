@@ -1,3 +1,4 @@
+import { openMoTarget } from '../usage/openmoBillingTarget.js';
 import { setImmediate as yieldImmediate } from 'node:timers/promises';
 import { mayRecordTurnUsage, turnUsageAdmission } from '../usage/turnUsageAdmission.js';
 import { getDbClient, getCurrentDbClientSnapshot } from '../localDb/client/current.js';
@@ -101,6 +102,7 @@ async function persistPiUsageReceipts(owner: PiUsageOwner, sessionId: string, us
         : undefined) ?? getSubscriptionValuePriceFor('pi', model, initialReferencePricing)
     )?.currency;
   };
+  const openmo = execution === 'local' && !recovery && openMoTarget(context.providerId, 'pi');
   const receipts = usage.receipts.flatMap(raw => {
     if (!raw || typeof raw !== 'object') return [];
     const value = raw as Record<string, unknown>;
@@ -110,7 +112,7 @@ async function persistPiUsageReceipts(owner: PiUsageOwner, sessionId: string, us
     const { route, billing } = piModelBilling(context, model);
     const subscription = route === 'subscription';
     const unpriced = value.unpriced === true;
-    const needsPricing = !unpriced && (route !== 'provider-api' || context.accessKind === 'managed');
+    const needsPricing = !openmo && !unpriced && (route !== 'provider-api' || context.accessKind === 'managed');
     const rowCurrency = (subscription ? subscriptionCurrencyFor(model) : undefined) ?? tokenCurrency;
     const row: PiUsageWrite = {
       attribution: execution === 'local' ? tokenAttribution(billing, context)

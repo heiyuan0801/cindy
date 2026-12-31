@@ -1,7 +1,7 @@
 import { useWallpaperReadingSurface } from '@/theme/useWallpaperReadingSurface';
 import { useRouter } from 'expo-router';
 import { createContext, useContext, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/AppText';
 import { SimpleStackHeader, simpleScrollInsetProps, simpleScrollScreenSafeAreaEdges } from '@/platform/chrome';
@@ -57,7 +57,7 @@ export function SettingsSubpage({
   testID,
   title,
 }: {
-  children: ReactNode;
+  children: ReactNode | ((props: { contentContainerStyle: StyleProp<ViewStyle>; testID: string }) => ReactNode);
   headerRight?: ReactNode;
   keyboardShouldPersistTaps?: 'always' | 'handled' | 'never';
   overlays?: ReactNode;
@@ -67,15 +67,19 @@ export function SettingsSubpage({
   const embedded = useContext(SettingsPaneContext);
   const styles = useThemedStyles(makeStyles);
   const floatingTopInset = useMobileVoiceFloatingTopInset();
-  const scroll = (
+  const contentContainerStyle: StyleProp<ViewStyle> = [
+    styles.content,
+    floatingTopInset > 0 && !embedded && { paddingTop: spacing.lg + floatingTopInset },
+  ];
+  const scrollProps = {
+    ...simpleScrollInsetProps,
+    contentContainerStyle,
+    testID: `${testID}.scroll`,
+  };
+  const scroll = typeof children === 'function' ? children(scrollProps) : (
     <ScrollView
-      {...simpleScrollInsetProps}
-      contentContainerStyle={[
-        styles.content,
-        floatingTopInset > 0 && !embedded && { paddingTop: spacing.lg + floatingTopInset },
-      ]}
+      {...scrollProps}
       keyboardShouldPersistTaps={keyboardShouldPersistTaps}
-      testID={`${testID}.scroll`}
     >
       {children}
     </ScrollView>

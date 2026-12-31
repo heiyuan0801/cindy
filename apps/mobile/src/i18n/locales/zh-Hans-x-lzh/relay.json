@@ -39,13 +39,16 @@
     "sharedHint": "诸设备经他人所分享之中继 {{address}} 相连，唯连君己之设备；登录、模型与共事等仍用 {{appName}} 官方服务。",
     "sharedCurrent": "{{name}}（{{owner}} 所分享）",
     "accountSharedBy": "{{owner}} 所分享 · 由「{{device}}」入之",
-    "accountSharedOn": "由「{{device}}」入之"
+    "accountSharedOn": "由「{{device}}」入之",
+    "openmoOfficialHint": "诸机同登 OpenMo 一账号，即由 {{address}} 自相寻见。远控须在电脑启用。欲入自设中继，可扫邀请二维码。"
   },
   "issue": {
     "removedTitle": "已出中继",
     "removedHint": "此手机已被移出中继，或中继已停。可于规制中归官方中继。"
   },
   "join": {
+    "openmoBody": "此机将由此中转连至电脑。登录、账单仍由 OpenMo 官网办理。",
+    "openmoPush": "若已启任务通知，手机将推送令牌交予此中转。中转须配推送服务，方能送达通知。",
     "title": "入中继",
     "checking": "方连中继…",
     "body": "入之后，此手机经此中继连君之机；登录、模型与共事等仍用 {{appName}} 官方服务。用自建中继之时，此手机不得机上差事之告。",

@@ -18,6 +18,8 @@ export interface OpenMoModelAccess {
 type ModelConnection = { providerId: string; modelCount: number };
 interface Session {
   id: string;
+  userId: string;
+  keyId: number;
   token: string;
   lifetime: AbortController;
   loading: Promise<ModelConnection | null>;
@@ -25,6 +27,13 @@ interface Session {
 }
 
 let session: Session | undefined;
+
+export function readOpenMoBillingAccount(providerId: string, agent: 'pi' | 'codex' | 'claude-code') {
+  if (!session?.local || session.id !== providerId) return;
+  const upstream = session.local.config.runtimes[agent]?.baseUrl;
+  if (!upstream) return;
+  return { userId: session.userId, keyId: session.keyId, token: session.token, upstream, signal: session.lifetime.signal };
+}
 
 export function readOpenMoRuntimeKey(providerId: string, agent: string): string | null {
   const local = session?.local;
@@ -111,7 +120,7 @@ export async function setOpenMoModelAccess(access: OpenMoModelAccess | null): Pr
   if (session?.id === id && session.token === access.token) return session.loading;
   if (session) disconnect(session);
   const current: Session = {
-    id, token: access.token, lifetime: new AbortController(),
+    id, userId: access.userId, keyId: access.id, token: access.token, lifetime: new AbortController(),
     loading: Promise.resolve(null),
   };
   session = current;

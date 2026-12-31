@@ -39,13 +39,16 @@
     "sharedHint": "Vos appareils se connectent via un relais partagé avec vous à {{address}} et n’atteignent que vos propres appareils. La connexion, les modèles, les tâches partagées et les autres services utilisent toujours {{appName}}.",
     "sharedCurrent": "{{name}} (partagé par {{owner}})",
     "accountSharedBy": "Partagé par {{owner}} · rejoint sur « {{device}} »",
-    "accountSharedOn": "Rejoint sur « {{device}} »"
+    "accountSharedOn": "Rejoint sur « {{device}} »",
+    "openmoOfficialHint": "Les appareils connectés au même compte OpenMo se détectent automatiquement via {{address}}. Activez le contrôle à distance sur l’ordinateur pour autoriser l’accès. Scannez le code QR d’une invitation pour rejoindre un relais personnalisé."
   },
   "issue": {
     "removedTitle": "Retiré du relais",
     "removedHint": "Ce téléphone a été retiré du relais, ou le relais a été arrêté. Vous pouvez revenir au relais officiel dans les Paramètres."
   },
   "join": {
+    "openmoBody": "Ce téléphone se connectera à votre ordinateur via ce relais. OpenMo continuera de gérer la connexion au compte et la facturation.",
+    "openmoPush": "Si les notifications de tâches sont activées, le téléphone transmettra son jeton de notification à ce relais. Le relais doit disposer d’un service d’envoi configuré.",
     "title": "Rejoindre le relais",
     "checking": "Connexion au relais…",
     "body": "Une fois connecté, ce téléphone communique avec vos ordinateurs via ce relais. La connexion, les modèles, les tâches partagées et les autres services passent toujours par {{appName}}. Tant que vous utilisez votre propre relais, les notifications de tâches de vos ordinateurs ne sont pas envoyées sur ce téléphone.",

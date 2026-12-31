@@ -39,13 +39,16 @@
     "sharedHint": "设备之间经别人分享的中转 {{address}} 连接，只能连接你自己的设备；登录、模型和共享任务等仍使用 {{appName}} 官方服务。",
     "sharedCurrent": "{{name}}（{{owner}} 分享）",
     "accountSharedBy": "{{owner}} 分享 · 由「{{device}}」加入",
-    "accountSharedOn": "由「{{device}}」加入"
+    "accountSharedOn": "由「{{device}}」加入",
+    "openmoOfficialHint": "登录同一个 OpenMo 账号后，设备会通过 {{address}} 自动发现彼此。远程控制需在电脑上开启。要加入自定义中转，请扫描邀请二维码。"
   },
   "issue": {
     "removedTitle": "已移出中转",
     "removedHint": "这台手机已被移出中转，或中转已停用。可以在设置里切回官方中转。"
   },
   "join": {
+    "openmoBody": "手机将通过这个中转连接电脑。登录和账单仍由 OpenMo 官网处理。",
+    "openmoPush": "如果你已开启任务通知，手机会向这个中转发送推送令牌。只有配置了推送服务的中转才能发送通知。",
     "title": "加入中转",
     "checking": "正在连接中转…",
     "body": "加入后，这台手机经这个中转连接你的电脑；登录、模型和共享任务等仍使用 {{appName}} 官方服务。使用自建中转时，这台手机收不到电脑上的任务通知。",

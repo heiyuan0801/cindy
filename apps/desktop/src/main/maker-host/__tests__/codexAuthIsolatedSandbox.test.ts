@@ -30,12 +30,18 @@ vi.mock('../codex-auth-file-move', () => ({
 
 const dirs: string[] = [];
 const h = vi.hoisted(() => ({
+  openMo: false,
   userDataDir: '',
   appDataDir: '',
   isPackaged: false,
   dataOwnerId: null as string | null,
   generation: 1,
   logEntries: [] as Array<{ level: string; scope: string; msg: string; meta?: Record<string, unknown> }>,
+}));
+
+vi.mock('@cindy/maker-shared/brand-identity', async original => ({
+  ...await original<typeof import('@cindy/maker-shared/brand-identity')>(),
+  get IS_OPENMO_DESKTOP() { return h.openMo; },
 }));
 
 vi.mock('../../logger.js', async (importOriginal) => {
@@ -178,6 +184,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  h.openMo = false;
   h.isPackaged = false;
   h.logEntries.length = 0;
   vi.restoreAllMocks();
@@ -189,6 +196,22 @@ afterEach(() => {
 });
 
 describe('dev 沙箱凭证隔离(XDT_ISOLATED_AUTH)', () => {
+  it('OpenMo leaves system ChatGPT credentials alone until the user connects the local account', async () => {
+    const { localAuth, systemAuth } = fixture();
+    h.isPackaged = true;
+    h.openMo = true;
+    h.dataOwnerId = 'owner-a';
+    const original = fs.readFileSync(systemAuth);
+    const adapter = new DesktopCodexAuthAdapter();
+    await expect(adapter.getState()).resolves.toMatchObject({ authenticated: false });
+    expect(fs.lstatSync(localAuth, { throwIfNoEntry: false })).toBeUndefined();
+    await expect(adapter.triggerLogin({ mode: 'local' })).resolves.toMatchObject({
+      authenticated: true, credentialScope: 'system-shared',
+    });
+    await expect(new DesktopCodexAuthAdapter().getState()).resolves.toMatchObject({ authenticated: true });
+    expect(fs.readFileSync(systemAuth)).toEqual(original);
+  });
+
   it('开关开:不建共享硬链,本地保持无凭证(登录后走独立文件)', async () => {
     const { localAuth, systemAuth } = fixture();
     trustIsolatedAuthSandbox();

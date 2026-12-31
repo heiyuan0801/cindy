@@ -5,6 +5,7 @@ import { Alert, Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
 import { AUTH_API_BASE_URL, AUTH_REGION } from '@/config/env';
+import { openMo } from '@/config/openmo';
 import { AgentNetSettingsGroup } from '@/device-link/AgentNetSettingsGroup';
 import { useDeviceLink } from '@/device-link/DeviceLinkContext';
 import { buildMobileDeviceName } from '@/device-link/mobileDeviceIdentity';
@@ -23,7 +24,8 @@ export default function ConnectionSettingsScreen() {
   const push = useGuardedPush();
   const auth = useAuth();
   const { status, connectionIssue } = useDeviceLink();
-  const selfHostedRelay = useSelfHostedRelay();
+  const currentRelay = useSelfHostedRelay();
+  const selfHostedRelay = currentRelay?.official ? null : currentRelay;
   const accountRelays = useRelayAccountOffers().filter((offer) => offer.relayId !== selfHostedRelay?.relayId);
   const [relaySwitching, setRelaySwitching] = useState(false);
   const [relayMessage, setRelayMessage] = useState<string | null>(null);
@@ -77,7 +79,8 @@ export default function ConnectionSettingsScreen() {
     Alert.alert(
       t('relay.settings.accountSwitchTitle', { name: offer.name }),
       [
-        t('relay.settings.accountSwitchBody', { device: offer.ownerDeviceName }),
+        openMo ? t('relay.join.openmoBody') : t('relay.settings.accountSwitchBody', { device: offer.ownerDeviceName }),
+        openMo?.push ? t('relay.join.openmoPush') : '',
         selfHostedRelay ? t('relay.join.switchNote', { current: selfHostedRelay.name }) : '',
       ].filter(Boolean).join('\n\n'),
       [
@@ -108,7 +111,9 @@ export default function ConnectionSettingsScreen() {
           ? t('relay.settings.sharedHint', { address: selfHostedRelay.baseUrl })
           : selfHostedRelay
             ? t('relay.settings.selfHostedHint', { address: selfHostedRelay.baseUrl })
-            : t('relay.settings.officialHint')}
+            : openMo
+              ? t('relay.settings.openmoOfficialHint', { address: openMo.relay })
+              : t('relay.settings.officialHint')}
         messages={[
           relayIssueMessage ? { text: relayIssueMessage, testID: 'settings.relay.issue' } : null,
           relayMessage ? { text: relayMessage, testID: 'settings.relay.message' } : null,

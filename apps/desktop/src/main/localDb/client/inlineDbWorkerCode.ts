@@ -1,3 +1,4 @@
+import { settleOpenMoBilling } from '../worker/opHandlers/openmoBillingTx.js';
 import { groupLaneGuestPolicy } from '@cindy/maker-shared/botGroupChat';
 import { createBotLanePermissionEvaluator } from '@cindy/maker-shared/execution-policy';
 import { normalizeBotName } from '../../../shared/botCreation.js';
@@ -160,6 +161,7 @@ const videoSettlementFromRow = ${videoSettlementFromRow.toString()};
 const updateVideoSettlementTurn = ${updateVideoSettlementTurn.toString()};
 const writeVideoSettlement = ${writeVideoSettlement.toString()};
 const writeModelUsage = ${writeModelUsage.toString()};
+const settleOpenMoBilling = ${settleOpenMoBilling.toString()};
 const recordPiUsage = ${recordPiUsage.toString()};
 const fastModeToStorage = ${fastModeToStorage.toString()};
 const UI_ACTION_TRIGGER_PREFIX = ${JSON.stringify(UI_ACTION_TRIGGER_PREFIX)};
@@ -636,6 +638,8 @@ function dispatchTransaction(readyDb, payload, admitted) {
       return recordMediaSpend(readyDb, request.args);
     case 'usage.recordModelUsage':
       return readyDb.transaction(() => writeModelUsage(readyDb, request.args))();
+    case 'usage.settleOpenMoBilling':
+      return settleOpenMoBilling(readyDb, request.args, writeModelUsage);
     case 'usage.recordPiUsage':
       return recordPiUsage(readyDb, request.args, writeModelUsage);
     case 'chatCache.execute':

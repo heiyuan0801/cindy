@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { openMoProfile } from '../../../shared/openmoAccount';
-import { acceptOpenMoRelayResult, onOpenMoRelayChange, relayAccountId, relayScope } from '../openmoRelayIdentity';
+import { acceptOpenMoRelayResult, bindOpenMoRelayAccess, onOpenMoRelayChange, readOpenMoRelayAccess, relayAccountId, relayScope } from '../openmoRelayIdentity';
 
 const build = vi.hoisted(() => ({ IS_OPENMO_DESKTOP: true }));
 vi.mock('@cindy/maker-shared/brand-identity', () => build);
@@ -16,6 +16,17 @@ it('keeps regional identities separate from verified website profiles', () => {
   connect(52);
   expect(relayAccountId(() => 'regional')).toBe('regional');
   expect(relayScope('local')).toBe('local');
+});
+
+it('only allows ticket issuance for the verified current account and forgets access after logout', () => {
+  bindOpenMoRelayAccess('52', 'session');
+  expect(readOpenMoRelayAccess('52')).toBeNull();
+  connect(52);
+  expect(readOpenMoRelayAccess('52')).toBe('session');
+  expect(readOpenMoRelayAccess('53')).toBeNull();
+  acceptOpenMoRelayResult({ status: 'signed-out' });
+  connect(52);
+  expect(readOpenMoRelayAccess('52')).toBeNull();
 });
 
 it('isolates relay state on account changes and logout without reading regional tokens', () => {

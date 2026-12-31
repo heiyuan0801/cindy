@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
+import { openMo } from '@/config/openmo';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -42,6 +43,10 @@ import {
 } from '@/theme/tokens';
 
 export default function AccountDeletionScreen() {
+  return openMo ? <Redirect href="/settings/account" /> : <RegionalAccountDeletion />;
+}
+
+function RegionalAccountDeletion() {
   useTranslation();
   const auth = useAuth();
   const router = useRouter();

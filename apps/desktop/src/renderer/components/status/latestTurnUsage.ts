@@ -1,3 +1,5 @@
+import type { OpenMoCost } from '@cindy/maker-shared/usage-cost-details';
+import { openMoCostText } from './OpenMoCost';
 import type { TFunction } from 'i18next';
 import type { ChatMessage } from '@/lib/makerChatStore';
 import {
@@ -107,7 +109,7 @@ export function toQuotaHoverCardTurnUsage(
   const costIsEstimate = details.userTurnAmounts?.length
     ? details.userTurnAmounts.some(money => money.kind === 'value-estimate')
     : summary.isEstimate;
-  const costText = details.userTurnAmounts?.length
+  const baseCost = details.userTurnAmounts?.length
     ? details.userTurnAmounts.map(formatTurnCostMoney).join(' + ')
     : summary.money
       ? formatTurnCostMoney(summary.money)
@@ -115,9 +117,18 @@ export function toQuotaHoverCardTurnUsage(
         ? formatTurnCostUsd(summary.costUsd)
         : null;
 
+  const bill = details.openmoBilling;
+  const openmo: OpenMoCost | undefined = bill && {
+    authMode: bill.authMode, status: bill.status, originalUsd: bill.originalUsd, actualUsd: bill.recordedActualUsd,
+    rateMultiplier: bill.rateMultiplier, cacheReadCostUsd: bill.cacheReadCostUsd, cacheCreationCostUsd: bill.cacheCreationCostUsd,
+    requestCount: bill.requestIds.length, settledCount: bill.items.length,
+    billingType: bill.items.every(item => item.billingType === bill.items[0]?.billingType) ? bill.items[0]?.billingType : undefined,
+  };
+  const mixed = details.additionalCosts?.length || details.userTurnAmounts?.length;
   return {
-    costText,
-    costIsEstimate,
+    ...(openmo && { openmo }),
+    costText: openmo ? openMoCostText(openmo, t, mixed ? baseCost : undefined) : baseCost,
+    costIsEstimate: openmo && !mixed ? false : costIsEstimate,
     costIsSubscriptionValue: costIsEstimate
       && summary.money?.kind !== 'actual-cost'
       && !details.additionalCosts?.length

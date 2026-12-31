@@ -39,13 +39,16 @@
     "sharedHint": "Seus dispositivos se conectam por um relay compartilhado com você em {{address}} e alcançam só seus próprios dispositivos. Login, modelos, tarefas compartilhadas e outros serviços continuam usando o {{appName}}.",
     "sharedCurrent": "{{name}} (compartilhado por {{owner}})",
     "accountSharedBy": "Compartilhado por {{owner}} · entrou em “{{device}}”",
-    "accountSharedOn": "Entrou em “{{device}}”"
+    "accountSharedOn": "Entrou em “{{device}}”",
+    "openmoOfficialHint": "Os dispositivos com a mesma conta OpenMo se encontram automaticamente por meio de {{address}}. Ative o controle remoto no computador para permitir o acesso. Leia o código QR do convite para usar um retransmissor personalizado."
   },
   "issue": {
     "removedTitle": "Removido do relay",
     "removedHint": "Este celular foi removido do relay ou o relay foi desativado. Você pode voltar ao relay oficial nas Configurações."
   },
   "join": {
+    "openmoBody": "O celular se conectará ao computador por este servidor de retransmissão. O OpenMo continuará cuidando do login e da cobrança.",
+    "openmoPush": "Se as notificações de tarefas estiverem ativas, o celular enviará seu token de notificações a este servidor. O servidor precisa de um serviço de notificações configurado.",
     "title": "Entrar no relay",
     "checking": "Conectando ao relay…",
     "body": "Após entrar, este celular se conectará aos seus computadores por este relay. Login, modelos, tarefas compartilhadas e outros serviços continuarão usando o {{appName}}. Enquanto você usa seu próprio relay, as notificações de tarefas dos seus computadores não são enviadas para este celular.",

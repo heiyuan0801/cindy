@@ -126,6 +126,7 @@ jobs:
       - name: Package OpenMo for macOS
         env:
           CINDY_AUTH_REGION: global
+          CINDY_FORGE_DEFER_MAC_SIGNING: '1'
           APP_VERSION: ${{ needs.plan.outputs.version }}
           NODE_ENV: production
           NODE_OPTIONS: --max-old-space-size=10240

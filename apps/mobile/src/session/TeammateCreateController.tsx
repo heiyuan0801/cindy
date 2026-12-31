@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { RemoteResourceRef } from '@cindy/device-link';
 import { useAuth } from '@/auth/AuthContext';
+import { openMo } from '@/config/openmo';
 import type { RemoteResourceHostTarget } from '@/device-link/remoteResources';
 import { NativePullDownMenu, usesNativePullDownMenu, type NativePullDownAction } from '@/platform/chrome/NativePullDownMenu';
 import { BotGroupCreateSheet } from './BotGroupCreateSheet';
@@ -43,11 +44,11 @@ export function useTeammateCreateController({ targets, groupTargets = [], prefer
     setAccount(accountGeneration); setOpen(null); setVisible(false); setKindChoosing(false);
   }
   useEffect(() => { pendingKind.current = null; receipt.current = null; groupReceipt.current = null; }, [accountGeneration]);
-  const withGroups = groupTargets.length > 0 && !!onGroupCreated;
+  const withGroups = !openMo && groupTargets.length > 0 && !!onGroupCreated;
   const order = (hosts: readonly RemoteResourceHostTarget[]) => [...hosts]
     .sort((a, b) => Number(b.deviceId === preferredDeviceId) - Number(a.deviceId === preferredDeviceId));
   const ordered = order(targets);
-  const orderedGroups = order(groupTargets);
+  const orderedGroups = withGroups ? order(groupTargets) : [];
   const hostIsOnline = (kind: CreateKind, host: RemoteResourceHostTarget) => isOnline?.(kind, host)
     ?? (kind === 'bot' ? targets : groupTargets).some((item) => item.deviceId === host.deviceId);
   const formHosts = (kind: CreateKind, currentHost: RemoteResourceHostTarget | null) => {
@@ -57,6 +58,7 @@ export function useTeammateCreateController({ targets, groupTargets = [], prefer
     return order(current ? [current, ...available.filter((host) => host.deviceId !== current.deviceId)] : available);
   };
   const start = (kind: CreateKind, deviceId: string) => {
+    if (kind === 'group' && !withGroups) return;
     const target = (kind === 'bot' ? targets : groupTargets).find((item) => item.deviceId === deviceId);
     if (!mounted.current || currentAccount.current !== account || !target) return;
     setOpen({ kind, host: target }); setVisible(true);
@@ -74,7 +76,7 @@ export function useTeammateCreateController({ targets, groupTargets = [], prefer
       title: groupLabel,
       image: 'person.2',
     }] : []),
-    ...(onInvite ? [{
+    ...(!openMo && onInvite ? [{
       id: 'invite' as const,
       title: t('groupChat.invitation.entry'),
       image: 'link',
@@ -95,9 +97,10 @@ export function useTeammateCreateController({ targets, groupTargets = [], prefer
     if (id === 'invite') { onInvite?.(); return; }
     if (id === 'bot' || id === 'group') chooseKind(id);
   };
-  const label = t('devices.companions.createMenu');
-  const hasMenu = menuActions.length > 0;
+  const label = openMo ? botLabel : t('devices.companions.createMenu');
+  const hasMenu = !openMo && menuActions.length > 0;
   const press = () => {
+    if (openMo) return chooseKind('bot');
     if (!hasMenu) {
       Alert.alert(label, t('devices.companions.noCreateHosts'));
       return;

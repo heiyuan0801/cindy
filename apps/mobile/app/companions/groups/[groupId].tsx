@@ -1,4 +1,5 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
+import { openMo } from '@/config/openmo';
 import { useAuth } from '@/auth/AuthContext';
 import { BotGroupChatScreen } from '@/session/BotGroupChatScreen';
 import { BotGroupPaneLayout } from '@/session/BotGroupPaneLayout';
@@ -13,6 +14,7 @@ export default function BotGroupChatRoute() {
     threadRootId?: string | string[]; notificationResponse?: string | string[]; mentionLocate?: string | string[]; sessionEntry?: string | string[];
   }>();
   const { accountGeneration } = useAuth();
+  if (openMo) return <Redirect href="/" />;
   const groupId = firstParam(params.groupId);
   const deviceId = firstParam(params.deviceId);
   const sessionEntry = firstParam(params.sessionEntry) === 'drillDown' ? 'drillDown' : undefined;

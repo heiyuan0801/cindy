@@ -39,13 +39,16 @@
     "sharedHint": "Perangkat terhubung lewat relay yang dibagikan orang lain di {{address}} dan hanya bisa menjangkau perangkatmu sendiri. Login, model, tugas bersama, dan layanan lain tetap memakai layanan resmi {{appName}}.",
     "sharedCurrent": "{{name}} (dibagikan {{owner}})",
     "accountSharedBy": "Dibagikan {{owner}} · bergabung lewat “{{device}}”",
-    "accountSharedOn": "Bergabung lewat “{{device}}”"
+    "accountSharedOn": "Bergabung lewat “{{device}}”",
+    "openmoOfficialHint": "Perangkat dengan akun OpenMo yang sama saling menemukan secara otomatis melalui {{address}}. Aktifkan kendali jarak jauh di komputer untuk mengizinkan akses. Pindai kode QR undangan untuk bergabung dengan relay kustom."
   },
   "issue": {
     "removedTitle": "Dikeluarkan dari relay",
     "removedHint": "Ponsel ini dikeluarkan dari relay, atau relay-nya sudah dihentikan. Kamu bisa kembali ke relay resmi di Pengaturan."
   },
   "join": {
+    "openmoBody": "Ponsel ini akan terhubung ke komputer melalui relai ini. Login dan tagihan tetap dikelola OpenMo.",
+    "openmoPush": "Jika notifikasi tugas aktif, ponsel akan membagikan token notifikasi ke relai ini. Relai perlu dikonfigurasi dengan layanan notifikasi untuk mengirimnya.",
     "title": "Gabung ke relay",
     "checking": "Menyambungkan ke relay…",
     "body": "Setelah bergabung, ponsel ini terhubung ke komputermu lewat relay ini. Login, model, tugas bersama, dan layanan lain tetap memakai layanan resmi {{appName}}. Saat memakai relay sendiri, ponsel ini tidak menerima notifikasi tugas dari komputer.",

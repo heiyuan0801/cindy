@@ -1,5 +1,6 @@
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
+import { allowedRelay } from './openmo';
 
 import {
   CLIENT_ENDPOINT_KEYS,
@@ -285,9 +286,11 @@ export function getOfficialAgentNetApiBaseUrl(): string {
   return endpoints?.agentNetApiBaseUrl?.replace(/\/+$/, '') ?? '';
 }
 
-export function setDeviceLinkApiBaseOverride(baseUrl: string | null): void {
+export function setDeviceLinkApiBaseOverride(baseUrl: string | null, selectedRelay?: string): void {
   const normalized = baseUrl?.trim().replace(/\/+$/, '') ?? '';
-  if (openMo && normalized && normalized !== openMo.relay) throw new Error('UNTRUSTED_RELAY');
+  if (openMo && normalized && normalized !== openMo.relay && (normalized !== selectedRelay || !allowedRelay(normalized))) {
+    throw new Error('UNTRUSTED_RELAY');
+  }
   deviceLinkApiBaseOverride = normalized || null;
   DEVICE_LINK_API_BASE_URL = deviceLinkApiBaseOverride ?? officialDeviceLinkApiBaseUrl;
 }

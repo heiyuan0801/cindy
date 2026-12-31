@@ -1,3 +1,4 @@
+import { openMoOrigin, openMoTarget } from '../usage/openmoBillingTarget.js';
 import { copilotModelsUrl, isMiniMaxPlanDeepSeekFlash, providerPresetModelRecord, providerModelAdapterId, providerBaseUrlForApi } from '@cindy/model-providers';
 import type { PiNativeApi, PiNativeModelSpec, PiNativeProviderSpec, PiNativeProvidersResult } from '@cindy/maker-core';
 import { PI_REASONING_EFFORTS, discoveredVideoModelMaxOutput, resolvePiModelRoute, runtimeCustomProviderId } from '@cindy/model-providers';
@@ -428,6 +429,13 @@ export function buildPiNativeProvidersFromConfigs(
             }),
           )
         : undefined;
+    const openMo = authMethod === 'apiKey' && oauthProxyEndpoint && openMoOrigin(oauthProxyEndpoint)?.startsWith('http://127.0.0.1:')
+      ? openMoTarget(cfg.id, 'pi') : null;
+    const billingProxy = openMo && openMo.upstream === openMoOrigin(rt.baseUrl) &&
+      rt.models.every((model, index) => openMoOrigin(model.route?.baseUrl ?? rt.baseUrl) === openMo.upstream &&
+        ['anthropic-messages', 'openai-responses', 'openai-completions'].includes(modelApis[index]!))
+      ? oauthProxyEndpoint!.replace(/\/+$/, '') : undefined;
+    const proxyUrl = (api: string) => billingProxy + (api === 'anthropic-messages' ? '' : '/v1');
     let apiKeyEnvVar: string | undefined;
     if (authMethod === 'apiKey') {
       const key = readKey(cfg.id, 'pi');
@@ -437,7 +445,7 @@ export function buildPiNativeProvidersFromConfigs(
       }
       if (key) {
         apiKeyEnvVar = uniqueEnvVar(cfg.id);
-        env[apiKeyEnvVar] = key;
+        env[apiKeyEnvVar] = billingProxy ? 'openmo-local-proxy' : key;
       }
     }
     if (rt.models.some((model, index) => {
@@ -483,12 +491,12 @@ export function buildPiNativeProvidersFromConfigs(
       ...(adapterProvider ? { adapterProvider } : {}),
       id: runtimeCustomProviderId(cfg.id),
       name: cfg.name,
-      baseUrl: authMethod === 'oauth' ? oauthProxyEndpoint! : rt.baseUrl,
-      ...(authMethod === 'oauth' ? { cacheIdentityBaseUrl: rt.baseUrl } : {}),
+      baseUrl: billingProxy ? proxyUrl(providerApi) : authMethod === 'oauth' ? oauthProxyEndpoint! : rt.baseUrl,
+      ...(billingProxy || authMethod === 'oauth' ? { cacheIdentityBaseUrl: rt.baseUrl } : {}),
       api: providerApi,
       apiKeyEnvVar,
       ...(headers && Object.keys(headers).length > 0 ? { headers } : {}),
-      ...(authMethod === 'oauth' ? { headers: piSubscriptionHeaders(cfg.id) } : {}),
+      ...(billingProxy || authMethod === 'oauth' ? { headers: piSubscriptionHeaders(cfg.id) } : {}),
       models: rt.models.map((configuredModel, index) => {
         const runtimeProvider = resolvedCatalog?.providers.find(p => p.id === runtimeCustomProviderId(cfg.id));
         const catalogProvider = resolvedCatalog?.providers.find(p => p.id === cfg.id);
@@ -540,7 +548,7 @@ export function buildPiNativeProvidersFromConfigs(
         const modelBaseUrl =
           nativeAnthropicBaseUrl ?? (m.api && matchingModelRoute ? matchingModelRoute.baseUrl :
             m.route && explicitRouteApi === modelApi ? explicitRoute?.baseUrl : nativeGoogleBaseUrl);
-        const modelHeaders = authMethod === 'oauth' ? bundledModel?.headers
+        const modelHeaders = billingProxy ? undefined : authMethod === 'oauth' ? bundledModel?.headers
           : withProviderAppAttribution(modelBaseUrl ?? rt.baseUrl, headers, bundledModel?.headers);
         const reasoningOffEffort = m.reasoning && modelApi === 'openai-completions' &&
           (!bundledModel?.compat?.thinkingFormat || bundledModel.compat.thinkingFormat === 'openai') &&
@@ -556,10 +564,10 @@ export function buildPiNativeProvidersFromConfigs(
         const spec: PiNativeModelSpec = {
           id: m.id,
           ...(m.selectedInterface ? { wireId: m.selectedInterface.wireModelId } : {}),
-          ...(authMethod === 'oauth' ? { cacheIdentityBaseUrl: modelBaseUrl ?? rt.baseUrl } : {}),
+          ...(billingProxy || authMethod === 'oauth' ? { cacheIdentityBaseUrl: modelBaseUrl ?? rt.baseUrl } : {}),
           ...(resolved?.supportsFastMode !== undefined ? { supportsFastMode: resolved.supportsFastMode } : {}),
           ...(m.api || m.piApi || modelApi !== providerApi ? { api: modelApi } : {}),
-          ...(authMethod === 'oauth'
+          ...(billingProxy ? { baseUrl: proxyUrl(modelApi) } : authMethod === 'oauth'
             ? { baseUrl: oauthProxyEndpoint! }
             : modelBaseUrl && modelBaseUrl !== rt.baseUrl ? { baseUrl: modelBaseUrl } : {}),
           name: m.name ?? bundledModel?.name,

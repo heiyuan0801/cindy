@@ -1,4 +1,6 @@
 import { localEngine, windowsSource } from './windows-local.js';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { openMoRuntimePin, reuseOpenMoRuntime } from './openMoRuntimeCore.js';
 import fs from 'node:fs';
 import {
   activeEngineRoot,
@@ -175,12 +177,19 @@ function getBase(kind: AgentBinaryKind): BinaryProvisioner {
   let base = baseProvisioners.get(kind);
   if (!base) {
     const cfg = CONFIG[kind];
+    const pin = IS_OPENMO_DESKTOP && app.isPackaged && kind !== 'pi'
+      ? openMoRuntimePin(kind, getPlatformKey()) : null;
     base = createBinaryProvisioner({
       vendorKey: cfg.vendorKey,
       manifestField: cfg.manifestField,
       installSubdir: cfg.installSubdir,
       artifact: { kind: cfg.artifactKind, binaryName: cfg.binaryName },
       optionalAsset: cfg.optionalAsset,
+      reuseLocal: pin && kind !== 'pi' ? (root, signal) => reuseOpenMoRuntime(kind, pin, root, {
+        home: app.getPath('home'),
+        appData: app.getPath('appData'),
+        searchPath: process.env.PATH ?? '',
+      }, signal) : undefined,
       localVersionResolver: cfg.preserveLocalVersion ? probeBinaryVersion : undefined,
     });
     baseProvisioners.set(kind, base);
@@ -770,7 +779,7 @@ async function prepareInternal(
       return { ready: false, error: local.error, downloaded: false };
     }
     let localPath = local.ready ? local.binaryPath : null;
-    if (process.platform === 'linux' && kind !== 'pi') {
+    if (process.platform === 'linux' && kind !== 'pi' && !(IS_OPENMO_DESKTOP && localPath)) {
       const fallback = await findUsableLinuxRuntimeFallbackBinary(kind, opts.signal);
       if (fallback && fallback !== localPath) {
         const fallbackVersion = await probeBinaryVersion(fallback, opts.signal);
@@ -925,7 +934,15 @@ async function prepareViaCdn(
   if (!broadcastProgress) {
     const result = await base.prepare({ signal: opts.signal, checkForUpdates: opts.checkForUpdates, allowDownload: opts.allowDownload });
     if (result.ready) {
-      return rememberReadyPath(kind, result.binaryPath);
+      const firstInstall = IS_OPENMO_DESKTOP && !lastReadyPath.has(kind);
+      const ready = rememberReadyPath(kind, result.binaryPath);
+      if (firstInstall && ready.ready && kind !== 'pi' && !opts.signal?.aborted) {
+        const managed = resolveManagedVersionDir(kind, result.binaryPath);
+        if (managed) notifyReadyBinaryChanged({
+          kind, previousPath: undefined, binaryPath: result.binaryPath, version: managed.versionDir,
+        });
+      }
+      return ready;
     }
     return { ready: false, error: result.error ?? 'unknown' };
   }

@@ -483,7 +483,7 @@
     "skippedMore_many": "Mais {{count}} não indicados."
   },
   "sharedTask": {
-    "officialRelayNote": "O Agent-Net usa o relay indicado no convite; as partilhas antigas continuam a usar o relay da Cindy.",
+    "officialRelayNote": "As partilhas do Agent-Net usam o relay indicado no convite. O relay oficial da OpenMo liga dispositivos da mesma conta.",
     "selfJoin": "Iniciou esta tarefa partilhada, por isso não precisa de aderir. Abra-a em «Partilhadas por mim».",
     "manageSharing": "Gerir partilhas",
     "manageMembers": "Gerir membros…",
@@ -592,7 +592,7 @@
     "guestDelegationLoadError": "Não foi possível carregar esta definição. Tente novamente."
   },
   "providerShare": {
-    "officialRelayNote": "O Agent-Net usa o relay indicado no convite; as partilhas antigas continuam a usar o relay da Cindy.",
+    "officialRelayNote": "As partilhas do Agent-Net usam o relay indicado no convite. O relay oficial da OpenMo liga dispositivos da mesma conta.",
     "owned": {
       "title": "Fornecedores que partilho"
     },
@@ -7852,16 +7852,16 @@
     "remoteControl": {
       "relay": {
         "summary": {
-          "official": "Relay da Cindy"
+          "official": "Relay da OpenMo"
         },
-        "description": "O controlo remoto entre os seus dispositivos passa pelo relay da Cindy por predefinição. Em alternativa, pode implementar um relay no seu servidor, executar um neste computador ou aderir a um relay noutro computador seu. O início de sessão, os modelos e outros serviços não são afetados.",
+        "description": "Os dispositivos com a mesma conta OpenMo encontram-se automaticamente através de relay.openmo.dev. Ative o controlo remoto no computador para permitir o acesso. Também pode configurar ou usar um relay personalizado.",
         "current": "Em utilização",
         "ownerName": "Este computador",
-        "unavailable": "Para utilizar o seu próprio relay, inicie sessão na Cindy e certifique-se de que o porta-chaves do sistema está disponível.",
-        "limits": "As partilhas do Agent-Net usam o relay indicado no convite. As notificações do sistema requerem um serviço de push configurado nesse relay. As partilhas antigas continuam a usar o relay da Cindy.",
+        "unavailable": "Para utilizar o seu próprio relay, inicie sessão na OpenMo e certifique-se de que o porta-chaves do sistema está disponível.",
+        "limits": "As partilhas do Agent-Net usam o relay indicado no convite. As notificações do sistema requerem um serviço de push configurado nesse relay. O relay oficial da OpenMo liga dispositivos da mesma conta.",
         "actions": {
           "join": "Aderir a outro relay",
-          "useOfficial": "Voltar ao relay da Cindy",
+          "useOfficial": "Voltar ao relay da OpenMo",
           "editHost": "Alterar definições",
           "deploy": "Implementar no meu servidor"
         },
@@ -7905,7 +7905,7 @@
           "calloutIsolation": "A outra pessoa só chega aos próprios dispositivos e não vê os seus. Para que use os seus Agents ou modelos, partilhe-os à parte.",
           "calloutPrivacy": "As ligações são encriptadas ponto a ponto, pelo que não vê o conteúdo. Como dono do relay, vê quando os dispositivos dela comunicam e quantos dados usam.",
           "calloutOwnDevices": "Os seus próprios dispositivos não precisam desta ligação: com sessão iniciada na mesma conta, veem este relay na lista de rotas.",
-          "calloutOwnFallback": "Os dispositivos com sessão iniciada na sua conta costumam ver este relay na lista sem ligação. Use esta ligação quando não for possível contactar o serviço de contas da Cindy.",
+          "calloutOwnFallback": "Os dispositivos com sessão iniciada na sua conta costumam ver este relay na lista sem ligação. Use esta ligação quando não for possível contactar o serviço de contas da OpenMo.",
           "done": "Concluído",
           "regenerate": "Criar nova ligação",
           "regenerated": "Nova ligação criada"
@@ -7953,7 +7953,7 @@
         },
         "join": {
           "title": "Aderir a outro relay",
-          "hint": "Cole a ligação de partilha que recebeu. A Cindy muda assim que o pedido for aprovado.",
+          "hint": "Cole a ligação de partilha que recebeu. A OpenMo muda assim que o pedido for aprovado.",
           "placeholder": "Colar a ligação de partilha",
           "submit": "Aderir",
           "connecting": "A ligar ao relay…",
@@ -7963,32 +7963,32 @@
         "issue": {
           "removed": "Este computador foi removido do relay ou o relay foi parado.",
           "unauthorized": "O relay já não aceita a credencial deste computador.",
-          "next": "Volte a aderir ou volte ao relay da Cindy."
+          "next": "Volte a aderir ou volte ao relay da OpenMo."
         },
         "confirm": {
           "ownerTitle": "Parar o relay neste computador?",
-          "ownerDescription": "Os dispositivos que aderiram serão desligados e informados de que o relay foi parado. Este computador volta ao relay da Cindy.",
-          "memberTitle": "Voltar ao relay da Cindy?",
-          "memberDescription": "Este computador sai de «{{name}}» e utiliza o relay da Cindy. Para voltar a aderir, peça uma nova ligação de partilha.",
-          "sharedOwnerTitle": "Voltar ao relay da Cindy?",
-          "sharedOwnerDescription": "Este computador sai de «{{name}}» e usa o relay da Cindy; os seus dispositivos que aderiram através dele também são desligados. Para voltar a usá-lo, peça uma nova partilha.",
-          "serverTitle": "Voltar ao relay da Cindy?",
+          "ownerDescription": "Os dispositivos que aderiram serão desligados e informados de que o relay foi parado. Este computador volta ao relay da OpenMo.",
+          "memberTitle": "Voltar ao relay da OpenMo?",
+          "memberDescription": "Este computador sai de «{{name}}» e utiliza o relay da OpenMo. Para voltar a aderir, peça uma nova ligação de partilha.",
+          "sharedOwnerTitle": "Voltar ao relay da OpenMo?",
+          "sharedOwnerDescription": "Este computador sai de «{{name}}» e usa o relay da OpenMo; os seus dispositivos que aderiram através dele também são desligados. Para voltar a usá-lo, peça uma nova partilha.",
+          "serverTitle": "Voltar ao relay da OpenMo?",
           "serverDescription": "O relay «{{name}}» continua em execução no seu servidor e os dispositivos que aderiram continuam a poder comunicar através dele. Pode voltar a mudar este computador a qualquer momento."
         },
         "errors": {
           "INVALID_LINK": "A ligação de partilha ou o endereço não é válido.",
           "UNREACHABLE": "Não é possível aceder a este relay. Certifique-se de que este computador consegue abrir o endereço na ligação.",
-          "NOT_A_RELAY": "Este endereço não é um relay da Cindy.",
+          "NOT_A_RELAY": "Este endereço não é um relay da OpenMo.",
           "INCOMPATIBLE": "A versão deste relay não é compatível. Atualize a OpenMo em ambos os computadores.",
-          "ACCOUNT_MISMATCH": "Este relay pertence a outra conta Cindy.",
+          "ACCOUNT_MISMATCH": "Este relay pertence a outra conta OpenMo.",
           "CODE_INVALID": "Esta ligação de partilha expirou ou já foi utilizada. Peça uma nova.",
           "RATE_LIMITED": "Demasiadas tentativas. Tente novamente dentro de alguns minutos.",
           "REJECTED": "O pedido foi recusado.",
           "EXPIRED": "O tempo de espera pela aprovação expirou. Volte a aderir.",
           "CANCELLED": "Cancelado.",
           "FAILED": "A ação não foi concluída.",
-          "HOSTING": "Este computador está a executar um relay. Volte ao relay da Cindy antes de aderir a outro.",
-          "NOT_SIGNED_IN": "Inicie sessão na Cindy primeiro.",
+          "HOSTING": "Este computador está a executar um relay. Volte ao relay da OpenMo antes de aderir a outro.",
+          "NOT_SIGNED_IN": "Inicie sessão na OpenMo primeiro.",
           "SECURE_STORAGE_UNAVAILABLE": "O porta-chaves do sistema não está disponível, pelo que não é possível guardar a credencial do relay em segurança.",
           "PORT_IN_USE": "A porta {{port}} já está em utilização. Escolha outra porta.",
           "START_FAILED": "Não foi possível iniciar o relay. Tente outra porta.",
@@ -8018,7 +8018,7 @@
           "OWNER_MISMATCH": "O relay devolveu um certificado que não foi emitido pelo proprietário indicado na ligação de partilha. Pode estar ligado a um relay falso, pelo que a adesão foi interrompida.",
           "OWNER_UNAVAILABLE": "«{{device}}» não respondeu. Verifique se a OpenMo está aberta e online nesse computador, ou peça uma ligação de partilha.",
           "RELAY_UNAVAILABLE": "«{{device}}» já não usa este relay.",
-          "ACCOUNT_DIRECTORY_UNAVAILABLE": "Não foi possível contactar o serviço de contas da Cindy, pelo que os relays da sua conta não foram carregados. Pode pedir uma ligação de partilha.",
+          "ACCOUNT_DIRECTORY_UNAVAILABLE": "Não foi possível contactar o serviço de contas da OpenMo, pelo que os relays da sua conta não foram carregados. Pode pedir uma ligação de partilha.",
           "SHARE_UNSUPPORTED": "Este relay pertence a outra conta e ainda não pode ser partilhado com outras contas. Peça que ativem o Agent-Net (um relay no servidor também precisa da versão mais recente) e o partilhem de novo."
         },
         "deploy": {
@@ -8047,7 +8047,7 @@
           "check": {
             "checking": "A verificar o servidor…",
             "checkingHint": "A ligar ao servidor para verificar o sistema, as portas e os serviços existentes.",
-            "idle": "Depois de escolher um servidor, a Cindy verifica se é possível implementar nele.",
+            "idle": "Depois de escolher um servidor, a OpenMo verifica se é possível implementar nele.",
             "ready": "Pronto para implementar",
             "blocked": "Não é possível implementar automaticamente",
             "recheck": "Verificar novamente",
@@ -8137,7 +8137,7 @@
           "switchFromMember": "Este computador sai de {{name}}. Para voltar a aderir mais tarde, o proprietário tem de criar uma nova ligação de partilha.",
           "switchFromShared": "Este computador sai de «{{name}}», e os seus dispositivos que aderiram através dele também são desligados. Para voltar a usá-lo, peça uma nova partilha.",
           "switchConfirm": "Mudar",
-          "switchFromOfficial": "O controlo remoto entre dispositivos usará «{{name}}». As partilhas do Agent-Net usam o relay do convite; as partilhas antigas continuam a usar o relay da Cindy.",
+          "switchFromOfficial": "O controlo remoto entre dispositivos usará «{{name}}». As partilhas do Agent-Net usam o relay indicado no convite. O relay oficial da OpenMo liga dispositivos da mesma conta.",
           "switchToAccount": "Este relay é da sua conta. «{{device}}» autoriza este computador automaticamente, sem ligação de partilha.",
           "accountJoining": "A aderir, à espera de que «{{device}}» autorize…",
           "accountManagedOn": "Gerido em «{{device}}»",
@@ -8956,7 +8956,7 @@
             "officialShort": "Oficial",
             "selfHostedShort": "Próprio",
             "sharerRelayShort": "Relay partilhado",
-            "officialFull": "Relay oficial da Cindy",
+            "officialFull": "Relay oficial da OpenMo",
             "selfHostedFull": "Relay próprio",
             "sharerRelayFull": "Relay próprio de quem partilhou"
           },
@@ -30265,6 +30265,21 @@
     "saveFailed": "A definição pode ter sido guardada, mas algumas tarefas em execução não confirmaram a velocidade padrão. Verifique a ligação e tente novamente."
   },
   "usageCost": {
+    "openmo": {
+      "pending": "A calcular",
+      "unavailable": "Fatura indisponível",
+      "account": "Conta OpenMo",
+      "key": "Chave de API OpenMo",
+      "charged": "Cobrado",
+      "original": "Preço base",
+      "multiplier": "Fator final",
+      "cacheRead": "Leitura da cache sem fator",
+      "cacheWrite": "Escrita sem fator",
+      "balance": "Saldo OpenMo",
+      "remaining": "Quota restante da chave",
+      "used": "Quota usada",
+      "subscription": "Subscrição OpenMo"
+    },
     "title": "Detalhes dos custos",
     "conversation": "Conversa",
     "additional": "Custos adicionais",

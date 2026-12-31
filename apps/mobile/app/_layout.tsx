@@ -379,8 +379,8 @@ function NavigationGate() {
       </RemoteDesktopHost>
       <TaskArchiveUndoHost />
       <MobileVoiceCallHost />
-      <ChatInviteHost ready={auth.initialized && auth.isAuthenticated
-        && segments[0] !== '(auth)' && segments[0] !== 'add-account'} />
+      {(!openMo || openMo.chat) && <ChatInviteHost ready={auth.initialized && auth.isAuthenticated
+        && segments[0] !== '(auth)' && segments[0] !== 'add-account'} />}
       <GiftCardHost ready={auth.initialized && auth.isAuthenticated
         && segments[0] !== '(auth)' && segments[0] !== 'add-account'} />
     </NavigationThemeProvider>
@@ -506,7 +506,7 @@ function DeferredStartupBridges() {
       <RemoteHistoryPrefetchBridge />
       <CloudComputerEntryPrefetchBridge />
       <UsageWidgetBridge />
-      {(!openMo || openMo.push) && <AgentActivityBridge />}
+      {!openMo && <AgentActivityBridge />}
       <ShortcutsRuntimeBridge />
       <HandheldModeBridge />
     </DeferredStartupMount>
@@ -534,8 +534,8 @@ function RootAfterUpdateChannel({ channel }: { channel: UpdateChannel }) {
       <AuthHandoffBridge />
       {(!openMo || openMo.push) && <PushNotificationsBridge />}
       <DeviceLinkProvider>
-        {(!openMo || openMo.push) && <NotificationActionBridge />}
-        {(!openMo || openMo.push) && <TaskBadgeBridge />}
+        {!openMo && <NotificationActionBridge />}
+        {!openMo && <TaskBadgeBridge />}
         <PeerFileTransport />
         <FileDownloadBridge />
         <PrecreatedWorktreeRecoveryBridge />

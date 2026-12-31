@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { Button } from '@/components/ui/button';
 import { getDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -18,6 +19,21 @@ export function BotCreateMenu({ variant, label }: {
   const [dialog, setDialog] = useState<'bot' | 'group' | 'join' | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
+  const addButton = (
+    <button
+      ref={trigger}
+      type="button"
+      className={variant === 'header'
+        ? 'flex h-5 w-5 shrink-0 items-center justify-center rounded-lg text-[var(--sidebar-list-muted)] transition-colors hover:text-[var(--sidebar-nav-text)]'
+        : 'flex h-7 w-7 items-center justify-center rounded-full text-[var(--sidebar-list-muted)] transition-colors hover:bg-sidebar-item-hover hover:text-[var(--sidebar-nav-text)]'
+      }
+      aria-label={t(IS_OPENMO_DESKTOP ? 'bots.list.createTeammate' : 'bots.list.createMenu')}
+      onClick={IS_OPENMO_DESKTOP ? () => setDialog('bot') : undefined}
+    >
+      <Plus size={variant === 'header' ? 13 : 15} strokeWidth={variant === 'header' ? 2 : undefined} />
+    </button>
+  );
+
   return (
     <>
       {label ? (
@@ -31,20 +47,10 @@ export function BotCreateMenu({ variant, label }: {
           <Plus size={15} />
           {label}
         </Button>
-      ) : (
+      ) : IS_OPENMO_DESKTOP ? addButton : (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button
-              ref={trigger}
-              type="button"
-              className={variant === 'header'
-              ? 'flex h-5 w-5 shrink-0 items-center justify-center rounded-lg text-[var(--sidebar-list-muted)] transition-colors hover:text-[var(--sidebar-nav-text)]'
-              : 'flex h-7 w-7 items-center justify-center rounded-full text-[var(--sidebar-list-muted)] transition-colors hover:bg-sidebar-item-hover hover:text-[var(--sidebar-nav-text)]'
-              }
-              aria-label={t('bots.list.createMenu')}
-            >
-              <Plus size={variant === 'header' ? 13 : 15} strokeWidth={variant === 'header' ? 2 : undefined} />
-            </button>
+            {addButton}
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" onCloseAutoFocus={event => {
             if (dialog) event.preventDefault();
@@ -71,7 +77,7 @@ export function BotCreateMenu({ variant, label }: {
           onClose={() => setDialog(null)}
         />
       ) : null}
-      {dialog === 'group' ? (
+      {!IS_OPENMO_DESKTOP && dialog === 'group' ? (
         <BotGroupCreateDialog
           onOpenChange={open => { if (!open) { setDialog(null); trigger.current?.focus(); } }}
           onCreated={(id, serverBacked) => {
@@ -82,7 +88,7 @@ export function BotCreateMenu({ variant, label }: {
           }}
         />
       ) : null}
-      {dialog === 'join' ? (
+      {!IS_OPENMO_DESKTOP && dialog === 'join' ? (
         <ChatInviteDialog
           onClose={() => { setDialog(null); trigger.current?.focus(); }}
           onJoined={(id, configureMask) => navigate(`/bots/groups/${encodeURIComponent(id)}${configureMask ? '?groupSettings=1&groupMask=1' : ''}`)}

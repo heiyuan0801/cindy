@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { timingSafeEqual } from 'node:crypto';
 import { createServer as createHttpServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import { isIP, type AddressInfo, type Socket } from 'node:net';
@@ -16,6 +17,10 @@ import { normalizeName, RelayStore, type StoredDevice } from './store';
 import { RELAY_VERSION } from './version';
 import { turnIceConfig } from './turn';
 import { createTurnIngress } from './turnIngress';
+import { OFFICIAL_ORIGIN, OpenMoDirectory } from './openmo';
+import { accountPushSubject, RelayPush } from './push';
+import { createPushDelivery, type PushDelivery } from './pushDelivery';
+import { parsePushRegistration, PushTokenStore } from './pushStore';
 
 const API_PREFIX = '/api/device-link';
 const WS_PATH = `${API_PREFIX}/ws`;
@@ -25,6 +30,9 @@ const MAX_POLL_WAIT_MS = 25_000;
 const POLL_TOKEN_HEADER = 'x-cindy-relay-poll-token';
 
 export interface RelayServerOptions {
+  openMoOfficial?: boolean;
+  pushDelivery?: PushDelivery;
+  pushCleanupToken?: string;
   dataDir: string;
   host?: string;
   port?: number;
@@ -100,6 +108,7 @@ function headerValue(value: string | string[] | undefined): string | undefined {
 const HOST_PATTERN = /^[A-Za-z0-9.-]+(:\d{1,5})?$|^\[[0-9A-Fa-f:.]+\](:\d{1,5})?$/;
 
 export async function startRelayServer(options: RelayServerOptions): Promise<RelayServerHandle> {
+  if (options.openMoOfficial && options.publicUrl !== OFFICIAL_ORIGIN) throw new Error('Invalid OpenMo relay origin');
   const now = options.now ?? Date.now;
   const logger = options.logger ?? silentLogger;
   const host = options.host ?? '127.0.0.1';
@@ -113,7 +122,13 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
     now,
   );
   await media.init();
-  const hub = new Hub(store, store.ownerUserId, now, logger, { ...DEFAULT_HUB_LIMITS, ...options.hub });
+  const tokens = await PushTokenStore.open(options.dataDir, store.mediaSigningKey, now);
+  const delivery = options.pushDelivery ?? createPushDelivery(process.env, provider => logger.warn('push provider unavailable', { provider }));
+  const push = new RelayPush(tokens, delivery, now);
+  const manualSubject = 'private:' + store.relayId + ':' + store.ownerUserId;
+  const hub = new Hub(store, store.ownerUserId, now, logger, { ...DEFAULT_HUB_LIMITS, ...options.hub }, { push, subject: manualSubject });
+  const official = options.openMoOfficial
+    ? new OpenMoDirectory(now, logger, { ...DEFAULT_HUB_LIMITS, ...options.hub }, push) : null;
   const agentNet = options.agentNet
     ? new AgentNetHub(logger, { ...DEFAULT_AGENT_NET_LIMITS, ...(typeof options.agentNet === 'object' ? options.agentNet : {}) })
     : null;
@@ -147,12 +162,16 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
     return options.trustProxyHeaders && loopback && forwarded && isIP(forwarded) ? forwarded : remote;
   }
 
-  function authenticate(req: IncomingMessage): StoredDevice {
+  function access(req: IncomingMessage) {
     const credential = parseRelayAuthorization(req.headers.authorization);
+    const lease = credential && official?.find(credential);
+    if (lease) return { device: lease.device, hub: lease.directory.hub, store: lease.directory, lease, owner: lease.directory.subject };
     const device = credential ? store.findByCredential(credential) : undefined;
     if (!device) throw new RelayError('RELAY_CREDENTIAL_INVALID', 'missing or invalid relay credential');
-    return device;
+    return { device, hub, store, lease: null, owner: undefined };
   }
+
+  function authenticate(req: IncomingMessage): StoredDevice { return access(req).device; }
 
   function requireOwner(req: IncomingMessage): StoredDevice {
     const device = authenticate(req);
@@ -163,13 +182,33 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
   const routes: Array<{ method: string; pattern: RegExp; handler: Route }> = [];
   const route = (method: string, pattern: RegExp, handler: Route) => routes.push({ method, pattern, handler });
 
+  const cleanup = options.pushCleanupToken ?? process.env.OPENMO_RELAY_INTERNAL_TOKEN;
+  if (official && cleanup && /^[A-Za-z0-9._~-]{32,256}$/.test(cleanup)) {
+    const expected = Buffer.from('Bearer ' + cleanup);
+    route('DELETE', /^\/api\/device-link\/openmo\/push-tokens\/([1-9]\d{0,19})$/, async ({ req, res, params }) => {
+      const provided = Buffer.from(req.headers.authorization ?? '');
+      if (provided.length !== expected.length || !timingSafeEqual(provided, expected)) {
+        throw new RelayError('RELAY_CREDENTIAL_INVALID', 'invalid cleanup authorization');
+      }
+      official.revokeAccount(params[0]);
+      await tokens.remove(accountPushSubject(params[0]));
+      sendEmpty(res, 204);
+    });
+  }
+
+  if (official) route('POST', /^\/api\/device-link\/openmo\/enroll$/, async ({ req, res }) => {
+    const { previous } = await readJson(req);
+    sendJson(res, 200, await official.enroll(req.headers.authorization, previous, pairingSource(req)));
+  });
+
   route('GET', /^\/api\/device-link\/relay\/info$/, async ({ res }) => {
     sendJson(res, 200, {
       relayId: store.relayId,
       name: store.relayName,
       protocolVersion: PROTOCOL_VERSION,
+      capabilities: { push: push.enabled },
       relayVersion: RELAY_VERSION,
-      features: ['pairing-v1', 'device-signatures-v1', ...(agentNet ? [AGENT_NET_RELAY_FEATURE] : [])],
+      features: ['pairing-v1', 'device-signatures-v1', ...(official ? ['openmo-account-v1'] : []), ...(agentNet ? [AGENT_NET_RELAY_FEATURE] : [])],
       ownerPublicKey: store.ownerPublicKey,
     });
   });
@@ -191,11 +230,11 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
   });
 
   route('GET', /^\/api\/device-link\/devices$/, async ({ req, res }) => {
-    const self = authenticate(req);
+    const { device: self, store, hub } = access(req);
     sendJson(res, 200, { devices: store.list().map((device) => hub.deviceView(device, self.deviceId)) });
   });
   route('PATCH', /^\/api\/device-link\/devices\/([^/]+)$/, async ({ req, res, params }) => {
-    authenticate(req);
+    const { store, hub } = access(req);
     const body = await readJson(req);
     const deviceId = decodeURIComponent(params[0]);
     if (!store.get(deviceId)) throw new RelayError('NOT_FOUND', 'device not found');
@@ -209,8 +248,15 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
     sendJson(res, 200, { deviceId, name: device.customName ?? device.reportedName });
   });
   route('DELETE', /^\/api\/device-link\/devices\/([^/]+)$/, async ({ req, res, params }) => {
-    const self = authenticate(req);
+    const { device: self, lease } = access(req);
     const deviceId = decodeURIComponent(params[0]);
+    if (lease) {
+      if (self.deviceId !== deviceId) throw new RelayError('FORBIDDEN', 'can only leave this device');
+      official!.leave(lease);
+      await tokens.remove(accountPushSubject(lease.directory.subject), deviceId);
+      sendJson(res, 200, { deviceId, deleted: true });
+      return;
+    }
     const target = store.get(deviceId);
     if (!target) throw new RelayError('NOT_FOUND', 'device not found');
     if (target.role === 'owner') throw new RelayError('FORBIDDEN', 'the owner device cannot be removed');
@@ -220,28 +266,30 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
     store.remove(deviceId);
     hub.disconnectDevice(target, CLOSE_DEVICE_REMOVED, 'device removed');
     agentNet?.disconnectDevice(deviceId);
+    await tokens.remove(manualSubject, deviceId);
     logger.info('device removed', { bySelf: self.deviceId === deviceId });
     sendJson(res, 200, { deviceId, deleted: true });
   });
 
   route('GET', /^\/api\/device-link\/relay\/certs$/, async ({ req, res }) => {
-    authenticate(req);
-    sendJson(res, 200, { ownerPublicKey: store.ownerPublicKey, certs: store.certificates() });
+    const { lease } = access(req);
+    sendJson(res, 200, lease ? { ownerPublicKey: lease.directory.key.publicKey, certs: lease.directory.list().map(d => d.cert) }
+      : { ownerPublicKey: store.ownerPublicKey, certs: store.certificates() });
   });
 
   route('POST', /^\/api\/device-link\/media\/presign-put$/, async ({ req, res }) => {
-    authenticate(req);
-    sendJson(res, 200, media.presignPut(await readJson(req), externalBase(req)));
+    const { owner } = access(req);
+    sendJson(res, 200, media.presignPut(await readJson(req), externalBase(req), owner));
   });
   route('POST', /^\/api\/device-link\/media\/presign-get$/, async ({ req, res }) => {
-    authenticate(req);
+    const { owner } = access(req);
     const body = await readJson(req);
-    sendJson(res, 200, await media.presignGet(body.key, externalBase(req)));
+    sendJson(res, 200, await media.presignGet(body.key, externalBase(req), owner));
   });
   route('DELETE', /^\/api\/device-link\/media$/, async ({ req, res }) => {
-    authenticate(req);
+    const { owner } = access(req);
     const body = await readJson(req);
-    await media.delete(body.key);
+    await media.delete(body.key, owner);
     sendJson(res, 200, { deleted: true });
   });
 
@@ -254,11 +302,22 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
     sendJson(res, 200, turnIceConfig(options.turnUrl, store.mediaSigningKey, device.deviceId, now()));
   });
   route('PUT', /^\/api\/device-link\/push-token$/, async ({ req, res }) => {
-    authenticate(req);
-    sendEmpty(res, 204);
+    const { device, owner } = access(req);
+    const registration = parsePushRegistration(await readJson(req), req.headers['accept-language']);
+    const subject = owner ? accountPushSubject(owner) : manualSubject;
+    const configured = delivery.configured(registration.platform);
+    if (configured) {
+      await tokens.upsert(subject, device.deviceId, registration, () => access(req).device.credentialHash === device.credentialHash);
+    }
+    sendJson(res, 200, { accepted: configured, deliveryConfigured: configured });
   });
   route('DELETE', /^\/api\/device-link\/push-token$/, async ({ req, res }) => {
-    authenticate(req);
+    const { token } = await readJson(req);
+    const { device, owner } = access(req);
+    if (token !== undefined && (typeof token !== 'string' || !token || token.length > 512)) {
+      throw new RelayError('BAD_REQUEST', 'invalid notification token');
+    }
+    await tokens.remove(owner ? accountPushSubject(owner) : manualSubject, device.deviceId, token);
     sendEmpty(res, 204);
   });
   route('GET', /^\/api\/device-link\/provider-shares$/, async ({ req, res }) => {
@@ -353,6 +412,12 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
       return;
     }
     const credential = parseRelayAuthorization(req.headers.authorization);
+    const lease = credential && url.pathname === WS_PATH && official?.find(credential);
+    if (lease) {
+      wss.handleUpgrade(req, socket, head, ws => lease.directory.hub.attach(ws, lease.device,
+        () => official!.find(credential) === lease));
+      return;
+    }
     const device = credential ? store.findByCredential(credential) : undefined;
     const known = url.pathname === WS_PATH || (agentNet !== null && url.pathname === AGENT_NET_PATH);
     if (!known || !device) {
@@ -379,6 +444,7 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
 
   const sweepTimer = setInterval(() => {
     void media.sweep().catch(() => logger.warn('media sweep failed'));
+    void push.sweep().catch(() => logger.warn('notification cleanup failed'));
   }, options.sweepIntervalMs ?? 10 * 60 * 1000);
   sweepTimer.unref?.();
 
@@ -399,6 +465,8 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
     close(closeOptions) {
       closing ??= (async () => {
         clearInterval(sweepTimer);
+        official?.close();
+        await push.close();
         pairing.wakeAll();
         if (closeOptions?.retire) hub.closeAll(CLOSE_DEVICE_REMOVED, 'relay retired');
         else hub.closeAll(1001, 'relay shutting down');

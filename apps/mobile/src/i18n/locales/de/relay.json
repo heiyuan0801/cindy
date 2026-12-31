@@ -39,13 +39,16 @@
     "sharedHint": "Deine Geräte verbinden sich über ein mit dir geteiltes Relay unter {{address}} und erreichen nur deine eigenen Geräte. Anmeldung, Modelle, geteilte Aufgaben und andere Dienste nutzen weiterhin {{appName}}.",
     "sharedCurrent": "{{name}} (geteilt von {{owner}})",
     "accountSharedBy": "Geteilt von {{owner}} · beigetreten auf „{{device}}“",
-    "accountSharedOn": "Beigetreten auf „{{device}}“"
+    "accountSharedOn": "Beigetreten auf „{{device}}“",
+    "openmoOfficialHint": "Geräte mit demselben OpenMo-Konto finden sich automatisch über {{address}}. Aktiviere die Fernsteuerung auf dem Computer, um den Zugriff zu erlauben. Scanne den QR-Code einer Einladung, um einem eigenen Relay beizutreten."
   },
   "issue": {
     "removedTitle": "Aus Relay entfernt",
     "removedHint": "Dieses Handy wurde aus dem Relay entfernt oder das Relay wurde ausgeschaltet. Du kannst in den Einstellungen zum offiziellen Relay zurückwechseln."
   },
   "join": {
+    "openmoBody": "Dieses Gerät verbindet sich über diesen Relay-Server mit deinem Computer. Anmeldung und Abrechnung laufen weiter über OpenMo.",
+    "openmoPush": "Bei aktivierten Aufgabenbenachrichtigungen erhält dieser Server das Push-Token deines Geräts. Zum Senden benötigt er einen eingerichteten Push-Dienst.",
     "title": "Relay beitreten",
     "checking": "Verbindung zum Relay wird hergestellt…",
     "body": "Nach dem Beitritt verbindet sich dieses Handy über dieses Relay mit deinen Computern. Anmeldung, Modelle, geteilte Aufgaben und andere Dienste nutzen weiterhin {{appName}}. Während du dein eigenes Relay nutzt, werden Aufgabenbenachrichtigungen von deinen Computern nicht an dieses Handy gesendet.",

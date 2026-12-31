@@ -6,7 +6,7 @@
 
 网站改动见 [sub2api-us #18](https://github.com/heiyuan0801/sub2api-us/pull/18)。只有网站前后端同时上线后，正式域名才能生成有效链接。未上线时，使用「邮箱密码登录」或「进入本地模式」。
 
-1. 打开 OpenMo。首次使用如提示选择引擎目录，可以使用默认目录。阅读启动页条款，选择「浏览器一键登录」，客户端会打开默认浏览器。选择「复制授权链接」则只复制链接，粘贴到自己常用的浏览器即可。两种方式均需保持桌面应用运行。
+1. 打开 OpenMo。首次启动会自动使用默认引擎目录，可在「设置 → 关于」更改。阅读启动页条款，选择「浏览器一键登录」，客户端会打开默认浏览器。选择「复制授权链接」则只复制链接，粘贴到自己常用的浏览器即可。两种方式均需保持桌面应用运行。
 2. 在 openmo.dev 登录并核对账号和授权码。链接仅供本人使用，5 分钟有效。使用邮箱密码登录时，在独立的官网窗口完成同一授权流程。
 3. 选择用于计费的密钥，核对所属分组。仅有一把可用密钥时页面会预选，仍需手动确认。新用户可以选择可用分组并明确点「创建桌面密钥」。创建后，密钥会留在网站账号中，即使取消授权或退出客户端也不会删除。
 4. 同意授权模型后，应用回到前台，自动获取该分组的可用模型。在对话的模型选择器选择「OpenMo · 分组名」下的模型即可。若选择仅登录，客户端只读账号资料和余额。以后可从侧栏账号菜单或设置中的个人卡片授权模型或更换计费密钥。
@@ -16,9 +16,15 @@
 
 已授权账号在应用可见时每分钟刷新，回到应用时也会刷新。可在账号菜单或个人卡片点「刷新」立即重试。「充值」依据网站设置打开购买或兑换页面，「消费记录」打开官网用量明细。请在付款前核对浏览器当前登录的账号，特别是通过另一台设备授权的情况。账号余额和手填密钥可能属于不同账号。
 
+## 本机引擎与个人账号
+
+桌面安装版会先检查 OpenMo 的托管目录，再查找本机的 Claude Code 和 Codex，包括常用安装位置、命令搜索路径和 Cindy 的托管目录。外部程序只有与当前平台锁定发行包的文件大小、SHA-256 全部相符时才会复用。Codex 需要完整程序包，单独的启动命令不够。缺少可用版本时，OpenMo 在后台下载缺少的引擎。已停用的引擎不会自动安装。
+
+复用只复制校验通过的程序和运行资源。OpenMo 不会从引擎目录导入账号、配置、对话或密钥，也不会修改原安装。用户依然可以登录个人 ChatGPT 和 Claude 订阅、主动连接已有的本机账号，或添加其他模型渠道。主动关联的原生账号沿用其授权，切换引擎路径不会解除已有连接。
+
 ## 手动连接模型
 
-1. 首次调用引擎可能需要下载运行组件。手动添加的渠道独立于账号授权，退出登录不会移除这些配置。
+1. 如果首次使用时引擎仍在下载，请等待安装完成。手动添加的渠道独立于账号授权，退出登录不会移除这些配置。
 2. 登录 [OpenMo 密钥管理](https://openmo.dev/keys)，选择所需分组并获取 API Key。在客户端的「连接模型」页选择服务。OpenAI 分组选 **OpenMo**，Claude 分组从「其他供应商与 API Key」选 **OpenMo · Claude**。
 3. 把密钥填入对应服务商的 API Key 输入框，点「下一步」，勾选分组允许的模型，再点「完成」。可在设置的模型供应商页添加其他渠道。
 4. 用量可在 [单密钥查询](https://openmo.dev/key-usage) 查看。客户端不会把密钥放进打开的网页地址。
@@ -42,14 +48,22 @@ pnpm dev:desktop
 
 在 Apple 芯片 Mac 上打包并运行隔离的启动检查。
 
+长期在同一台 Mac 上测试时，建议用同一团队的 Developer ID Application 签名，便于系统识别更新后的 OpenMo。下列签名命令只在本机签名和验证，不上传公证或发布。如果有多个团队，可设置 `APPLE_TEAM_ID` 选定原团队。没有证书时去掉 `--developer-id` 可生成临时签名的测试包，换包后钥匙串可能再次请求授权。
+
 ```sh
 export CINDY_AUTH_REGION=global APP_VERSION=0.2.0
 NODE_ENV=production NODE_OPTIONS=--max-old-space-size=10240 CINDY_VITE_CONCURRENCY=1 pnpm --filter desktop package
-node apps/desktop/scripts/sign-openmo-local.mjs
+node apps/desktop/scripts/sign-openmo-local.mjs --developer-id
 node apps/desktop/scripts/smoke-packaged.mjs
 ```
 
 默认产物为 `apps/desktop/out/OpenMo-darwin-arm64/OpenMo.app`。默认数据目录为 `~/Library/Application Support/OpenMo`。OpenMo 创建的 Git 工作树位于项目下的 `.openmo-worktrees`。主应用注册 `openmo://`。程序启动时不主动预取引擎更新。缺少引擎时的恢复、手动安装和插件下载有独立来源。
+
+升级 Codex 时，用以下命令更新本机复用的文件清单。第一个目录按 OpenMo 镜像路径放置两种 Mac 归档，第二个目录放置 `tools/codex-package/latest.json` 指定的 Windows 和 Linux 官方包，按平台命名为 `win32-x64.tar.gz` 等。生成脚本先验证每个归档的 SHA-256。Claude Code 直接使用 `tools/claude/latest.json` 中的可执行文件摘要。
+
+```sh
+node apps/desktop/scripts/openmo-runtime-files.mjs "$OPENMO_MIRROR_DIR" "$CODEX_ARCHIVE_DIR"
+```
 
 ## macOS 引擎资源
 
@@ -98,6 +112,10 @@ OpenMo 0.2.2 的正式构建和有版本号测试包都在包内保存 Apple 芯
 
 自动更新只接受当前平台对应的附件。安装前再次核对 SHA-256、应用标识 `dev.openmo.desktop`、版本、架构、开发者团队与系统策略。GitHub 不可用或限流时保留当前版本。没有匹配的自动安装包时，可从「设置 → 关于」打开发布页。
 
+## AI 伙伴
+
+桌面、iOS 和 Android 客户端的「伙伴」加号用于新建个人伙伴。OpenMo 暂停本机和共享群聊，保留已有群聊数据。个人伙伴仍可单聊，同账号手机可在电脑允许远程控制时连接电脑。
+
 ## 帮助与反馈
 
 从设置里的帮助页打开[使用文档](https://openmo.dev/docs)或[支持中心](https://openmo.dev/support)。输入 `/issue` 可在本机整理反馈，复制后到[反馈中心](https://openmo.dev/tickets)粘贴、提交并跟进。复制操作不会发送内容，也不会附上对话、截图或日志。请先移除密码、密钥与个人信息。
@@ -115,7 +133,7 @@ OpenMo 0.2.2 的正式构建和有版本号测试包都在包内保存 Apple 芯
 | 服务与反馈 | 启动端点和供应商目录随包提供。引擎支持构建时指定自有镜像，未设置时仍用原下载站。插件市场、语音及部分资源仍依赖上游。发布前逐项复核托管和再分发条件。 |
 | macOS | 本地脚本按组件签名，保留小组件和实时活动扩展的权限。公开发行需自有 Developer ID、签名与公证，验证自动更新和回滚。 |
 | Windows | [远程桌面服务](apps/desktop/native/remote-desktop/windows-host/src/security.rs)和[签名工具](scripts/host-signing/windows.mts)仍校验上游可执行文件名。需要按构建身份适配并在 Windows 验证。 |
-| Linux 和移动端 | [Linux 安装脚本](apps/desktop/resources/linux/)仍有上游下载地址、路径和链接协议。移动端和 HarmonyOS 尚未进行独立适配。 |
+| Linux 和移动端 | [Linux 安装脚本](apps/desktop/resources/linux/)仍有上游下载地址、路径和链接协议。iOS 和 Android 见[移动端构建与联调清单](docs/OPENMO-MOBILE-PLAN.md)。HarmonyOS 尚未进行独立适配。 |
 
 ## 兼容性
 

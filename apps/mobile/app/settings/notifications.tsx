@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { openMo } from '@/config/openmo';
+import { onOpenMoPushChange, openMoPushAvailable } from '@/notifications/openmoPush';
 import { AppState, Linking, Platform, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -30,6 +32,7 @@ export default function NotificationSettingsScreen() {
   const { t } = useTranslation();
   const auth = useAuth();
   const selfHostedRelay = useSelfHostedRelay();
+  const deliveryReady = useSyncExternalStore(onOpenMoPushChange, openMoPushAvailable, openMoPushAvailable);
   const windowDimensions = useWindowDimensions();
   const safeAreaInsets = useSafeAreaInsets();
   const [pushEnabled, setPushEnabled] = useState(false);
@@ -96,7 +99,7 @@ export default function NotificationSettingsScreen() {
         setPushMessage(t('settings.notifications.permissionDenied'));
         return;
       }
-      if (result === 'local-only') setPushMessage(t('settings.notifications.googleUnavailable'));
+      if (!openMo && result === 'local-only') setPushMessage(t('settings.notifications.googleUnavailable'));
     } catch (error) {
       setPushMessage(formatRemoteError(error));
     } finally {
@@ -162,10 +165,12 @@ export default function NotificationSettingsScreen() {
     >
       {isPushSupported() ? (
         <SettingsGroup
-          footer={t('settings.notifications.taskDoneHint')
+          footer={openMo ? t('settings.openmoPush.privacy') : t('settings.notifications.taskDoneHint')
             + (isChatBackgroundSupported() ? ` ${t('settings.notifications.backgroundHint')}` : '')
             + (selfHostedRelay ? ` ${t('relay.settings.pushUnavailable')}` : '')}
-          messages={[pushMessage ? { text: pushMessage, testID: 'settings.pushMessage' } : null]}
+          messages={[pushMessage ? { text: pushMessage, testID: 'settings.pushMessage' }
+            : openMo && pushEnabled && !deliveryReady && !pushBusy
+              ? { text: t('settings.openmoPush.pending'), testID: 'settings.pushNotReady' } : null]}
           testID="settings.notifications.push"
         >
           <SettingsSwitchRow
@@ -178,7 +183,7 @@ export default function NotificationSettingsScreen() {
             testID="settings.pushToggleRow"
             value={pushEnabled}
           />
-          <SettingsSwitchRow
+          {!openMo && <SettingsSwitchRow
             accessibilityLabel={t('settings.notifications.preview')}
             label={t('settings.notifications.preview')}
             value={pushPreview}
@@ -192,8 +197,8 @@ export default function NotificationSettingsScreen() {
                 return syncPushRegistration({ enabled: pushEnabled, apiFetch: auth.apiFetch });
               }).catch(error => setPushMessage(formatRemoteError(error))).finally(() => setPushBusy(false));
             }}
-          />
-          {isChatBackgroundSupported() ? <ChoicePickerRow
+          />}
+          {!openMo && isChatBackgroundSupported() ? <ChoicePickerRow
             expanded={backgroundPickerOpen}
             label={t('settings.notifications.background')}
             value={t(`settings.notifications.backgroundModes.${chatBackground}`)}
@@ -202,7 +207,7 @@ export default function NotificationSettingsScreen() {
           /> : null}
         </SettingsGroup>
       ) : null}
-      {agentActivityNative ? <LiveActivitySettingsGroup /> : null}
+      {!openMo && agentActivityNative ? <LiveActivitySettingsGroup /> : null}
     </SettingsSubpage>
   );
 }

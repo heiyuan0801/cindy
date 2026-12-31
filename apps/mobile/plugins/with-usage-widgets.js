@@ -1,3 +1,4 @@
+const { extensionBundleId, extensionDisplayName } = require('./extension-identity');
 const fs = require('node:fs');
 const path = require('node:path');
 const plist = require('@expo/plist');
@@ -28,7 +29,7 @@ function appGroupOf(config) {
 
 function extensionInfo(config) {
   return {
-    CFBundleDisplayName: 'Cindy',
+    CFBundleDisplayName: extensionDisplayName(config),
     CFBundleIdentifier: '$(PRODUCT_BUNDLE_IDENTIFIER)',
     CFBundleExecutable: '$(EXECUTABLE_NAME)',
     CFBundleName: '$(PRODUCT_NAME)',
@@ -52,7 +53,7 @@ function copyDirectory(from, to) {
 }
 
 function configureProject(project, config, platformRoot, projectRoot) {
-  const bundleId = `${config.ios.bundleIdentifier}.${TARGET}`;
+  const bundleId = extensionBundleId(config, TARGET);
   const directory = path.join(platformRoot, TARGET);
   const assets = path.join(__dirname, 'usage-widgets');
   fs.mkdirSync(directory, { recursive: true });
@@ -141,7 +142,7 @@ module.exports = function withUsageWidgets(config) {
       ...experimental.ios,
       appExtensions: [
         ...(experimental.ios?.appExtensions ?? []).filter(item => item.targetName !== TARGET),
-        { targetName: TARGET, bundleIdentifier: `${config.ios.bundleIdentifier}.${TARGET}`, entitlements: { [APP_GROUPS]: [appGroupOf(config)] } },
+        { targetName: TARGET, bundleIdentifier: extensionBundleId(config, TARGET), entitlements: { [APP_GROUPS]: [appGroupOf(config)] } },
       ],
     } },
   } } };

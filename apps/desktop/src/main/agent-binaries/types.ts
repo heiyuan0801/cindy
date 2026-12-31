@@ -12,6 +12,7 @@ export interface BinaryProvisionerConfig {
     | { kind: 'raw'; binaryName: string }
     | { kind: 'tar-gz-dir'; binaryName: string };
   optionalAsset?: boolean;
+  reuseLocal?: (root: string, signal?: AbortSignal) => Promise<{ version: string; binaryPath: string } | null>;
   localVersionResolver?: (binaryPath: string, signal?: AbortSignal) => Promise<string | null>;
 }
 

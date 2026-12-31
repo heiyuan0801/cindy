@@ -1,3 +1,5 @@
+import { openMoRequests } from '../usage/openmoTurnRequestTracker.js';
+import { recordOpenMoTurn } from './openmoTurnUsageCore.js';
 import { recordCompanyPiRoots } from '../usage/companyPiReceipts.js';
 import { takeCompanyTurn } from '../usage/companyTokenFacts.js';
 import { piModelBilling, captureTurnUsageContext, sshTokenAttribution, tokenAttribution, turnBillingSource, type TurnUsageContext } from './turnUsageContextCore.js';
@@ -81,6 +83,7 @@ export function recordSessionPiTurnUsage(
   if ((event.type === 'done' || (identified && isTerminalAgentErrorEvent(event))) && event.source === 'pi') {
     const turnContext = deps.turnUsageContextBySession.get(session.id) ?? captureTurnUsageContext(session.id, undefined, 'pi', session.model);
     const sessionProvider = turnContext.providerId;
+    const openmo = openMoRequests.seal(session, sessionProvider, 'pi');
     const piPriceVariant =
       turnContext.piFastMode
         ? 'priority'
@@ -90,6 +93,9 @@ export function recordSessionPiTurnUsage(
       deps.turnModelPromiseBySession.get(session.id) ?? deps.readSessionModelForUsage(session.id);
     deps.turnModelPromiseBySession.delete(session.id);
     const rawUsage = (event.data as { usage?: unknown } | undefined)?.usage;
+    if (openmo && (!rawUsage || typeof rawUsage !== 'object')) {
+      return recordOpenMoTurn(session, event, turnAssistantPersistId, openmo);
+    }
     if (rawUsage && typeof rawUsage === 'object') {
       const recordedAt = Date.now();
       const tokens = piUsageToTokens(
@@ -299,6 +305,7 @@ export function recordSessionPiTurnUsage(
                 segments: pricingSegments,
               }).money;
             }
+            if (openmo) money = null;
             if (money?.amount) {
               perModelCost.push({ model, money });
               (money.kind === 'actual-cost' ? actualMonies : estimatedMonies).push(money);
@@ -344,6 +351,10 @@ export function recordSessionPiTurnUsage(
           }
           await Promise.allSettled(modelWrites);
           void rebroadcastTodaySpend();
+          if (openmo) {
+            await recordOpenMoTurn(session, event, turnAssistantPersistId, openmo, usageOnlyDetails);
+            return;
+          }
           const actualAmounts = sumMoneyByCurrency(actualMonies);
           const estimatedAmounts = sumMoneyByCurrency(estimatedMonies);
           const messageMoney = actualAmounts[0] ?? estimatedAmounts[0];
@@ -403,7 +414,9 @@ export function recordSessionPiTurnUsage(
             );
           await Promise.allSettled(writes);
           void rebroadcastTodaySpend();
-          if (turnAssistantPersistId && usageOnlyDetails) {
+          if (openmo) {
+            await recordOpenMoTurn(session, event, turnAssistantPersistId, openmo, usageOnlyDetails);
+          } else if (turnAssistantPersistId && usageOnlyDetails) {
             await recordTurnUsageOnMessage({
               sessionId: session.id,
               clientId: turnAssistantPersistId,

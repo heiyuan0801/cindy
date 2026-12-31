@@ -1,3 +1,4 @@
+import type { BillingMessage } from './usage/openmoBillingReconciler.js';
 import type { VideoSettlementDisplay } from '../shared/videoSettlementDisplay.js';
 import { mayRecordTurnUsage, turnUsageBroadcastScope } from './usage/turnUsageAdmission.js';
 
@@ -31,6 +32,12 @@ import {
 
 const log = createLogger('turnCostBroadcaster');
 type OwnerScope = ReturnType<typeof broadcastTap.captureDataOwnerBroadcastScope> | null;
+
+let pendingBilling: ((message: BillingMessage) => void) | undefined;
+
+export function onPendingOpenMoBilling(listener: (message: BillingMessage) => void) {
+  pendingBilling = listener;
+}
 
 export const MESSAGE_TURN_COST_CHANGED = 'usage:message-turn-cost';
 
@@ -75,12 +82,13 @@ function isOwnerScopeCurrent(scope: OwnerScope): boolean {
 }
 
 export function broadcastTurnCostPayload(payload: MessageTurnCostPayload, ownerScope: OwnerScope): void {
+  const { openmoBalance: _localBalance, ...publicPayload } = payload;
   if (ownerScope === null) {
-    broadcastTap.tapWindowBroadcast(MESSAGE_TURN_COST_CHANGED, payload);
+    broadcastTap.tapWindowBroadcast(MESSAGE_TURN_COST_CHANGED, publicPayload);
   } else {
     broadcastTap.tapWindowBroadcast(
       MESSAGE_TURN_COST_CHANGED,
-      payload,
+      publicPayload,
       ownerScope.ownerStamp,
     );
   }
@@ -126,6 +134,7 @@ async function patchAgentMetaPreservingTurnDuration(
   if (!previousUsage) return { result: first, turnUsageDetails };
   const mergedUsage = mergeTurnUsageDetailsForMessage(previousUsage, turnUsageDetails);
   const needsMergePatch =
+    Boolean(previousUsage.openmoBilling || turnUsageDetails.openmoBilling) ||
     (turnUsageDetails.totalTokens <= 0 && previousUsage.totalTokens > 0) ||
     (turnUsageDetails.outputTokens <= 0 && previousUsage.outputTokens > 0) ||
     (previousUsage.turnDurationMs ?? 0) > (turnUsageDetails.turnDurationMs ?? 0);
@@ -168,6 +177,7 @@ export async function recordTurnCostOnMessage(
     let persistedTurnUsageDetails = turnUsageDetails;
     const patched = await deps.enqueue(`turn-cost:${sessionId}:${clientId}`, async () => {
       const prior = await deps.readPriorUserRoundCost(sessionId, clientId);
+      if (prior.targetUsage?.openmoBilling) return null;
       const round = userRoundCostProjection(prior, normalized, turnUsageDetails);
       const roundDetails = round?.userTurnAmounts || round?.userTurnConversationAmounts
         ? buildTurnUsageDetails({ ...turnUsageDetails, userTurnAmounts: round.userTurnAmounts,
@@ -318,6 +328,9 @@ export async function recordTurnUsageOnMessage(
     ownerScope = turnUsageBroadcastScope(ownerScope, captureOwnerScope);
     if (!mayRecordTurnUsage() || !isOwnerScopeCurrent(ownerScope)) return true;
     try {
+      if (persistedTurnUsageDetails.openmoBilling?.status === 'pending') {
+        pendingBilling?.({ sessionId, clientId, billing: persistedTurnUsageDetails.openmoBilling });
+      }
       const { userTurnMoney, userTurnCostIsEstimate } = outcome;
       const payload: MessageTurnCostPayload = {
         sessionId,

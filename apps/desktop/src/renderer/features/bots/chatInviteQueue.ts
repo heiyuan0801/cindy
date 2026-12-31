@@ -1,3 +1,5 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+
 let pending: readonly string[] = [];
 export const MALFORMED_CHAT_INVITE = 'malformed';
 const listeners = new Set<() => void>();
@@ -12,7 +14,7 @@ export const subscribeChatInvite = (listener: () => void): (() => void) => {
 };
 
 function enqueue(entry: string): void {
-  if (pending.includes(entry)) return;
+  if (IS_OPENMO_DESKTOP || pending.includes(entry)) return;
   pending = [...pending, entry];
   for (const listener of listeners) listener();
 }

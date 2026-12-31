@@ -31,6 +31,35 @@ function turn(second: string, priced = true) {
   };
 }
 
+describe('latest OpenMo turn', () => {
+  const item = { model: 'flash', actualCost: 0.6, totalCost: 1.2, rateMultiplier: 0.5,
+    cacheReadCost: 0.02, cacheCreationCost: 0.01, billingType: 'balance' as const, clientRequestId: 'request-1' };
+  const message = (status: string, items: typeof item[] = [], requestIds = ['request-1']) => ({
+    clientId: requestIds[0]!, role: 'assistant' as const, content: 'result',
+    turnUsageDetails: buildTurnUsageDetails({
+      inputTokens: 20, model: 'flash', providerId: 'openmo', billingSource: 'provider',
+      openmoBilling: { agent: 'pi', authMode: 'openmo-api-key', providerId: 'openmo',
+        scopeKey: 'f'.repeat(64), recordedAt: 42, requestIds, status, items,
+        recordedActualUsd: items[0]?.actualCost ?? 0 } as import('../../../../shared/openmoBilling').OpenMoBilling,
+    })!,
+  });
+  it('distinguishes missing, pending and confirmed zero from an estimate', () => {
+    const quota = (value: ReturnType<typeof message>) => toQuotaHoverCardTurnUsage(findLatestTurnUsageSummary([value]), t);
+    expect(quota(message('pending'))?.costText).toBe('usageCost.openmo.pending');
+    expect(quota(message('unavailable'))?.costText).toBe('usageCost.openmo.unavailable');
+    expect(quota(message('settled', [{ ...item, actualCost: 0 }]))?.costText).toBe('$0.00');
+    expect(quota(message('settled', [item]))).toMatchObject({ costText: '$0.60', costIsEstimate: false,
+      openmo: { originalUsd: 1.2, rateMultiplier: 0.5, cacheReadCostUsd: 0.02 } });
+  });
+  it('keeps partial charges on a continued user turn', () => {
+    const turn = findLatestTurnUsageSummary([{ clientId: 'u', content: 'start', role: 'user' },
+      message('settled', [item]), message('pending', [], ['request-2'])]);
+    expect(toQuotaHoverCardTurnUsage(turn, t)).toMatchObject({
+      costText: '$0.60 · usageCost.openmo.pending', openmo: { requestCount: 2, settledCount: 1 },
+    });
+  });
+});
+
 describe('latest user turn across assistant segments', () => {
   it.each([base, windowed])('shows one model and the full estimate for %s', second => {
     const { quota, tooltip, details } = turn(second);

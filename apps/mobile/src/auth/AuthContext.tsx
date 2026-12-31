@@ -1,4 +1,9 @@
 import { openMo } from '@/config/openmo';
+import { readOpenMoAccount } from '@/api/openmoAccount';
+import {
+  deleteVerifiedAccount, openMoReceiptKey, readDeletionStatus, requestDeletionReauth, restoreReceipt,
+  type AccountDeletionInput, type OpenMoDeletionProof, type ReceiptNotice,
+} from './openmoDeletion';
 import { OpenMoAuth, OpenMoAuthError } from './openmoAuth';
 import * as WebBrowser from 'expo-web-browser';
 import { isAgentNetMediaReference } from '@cindy/agent-net-protocol';
@@ -350,11 +355,9 @@ export interface AuthContextValue {
   terminateSession(reason?: 'ACCOUNT_UNAVAILABLE' | 'SESSION_EXPIRED'): Promise<void>;
   getAccountDeletionAvailability(): Promise<AccountDeletionAvailability>;
   requestAccountDeletionChallenge(): Promise<AccountDeletionChallenge>;
-  confirmAccountDeletion(input: {
-    challengeId: string;
-    receiptToken: string;
-    code: string;
-  }): Promise<AccountDeletionStatus>;
+  requestAccountDeletionReauth?(): Promise<OpenMoDeletionProof>;
+  openMoReceipt?: ReceiptNotice | null;
+  confirmAccountDeletion(input: AccountDeletionInput): Promise<AccountDeletionStatus>;
   getAccountDeletionStatus(): Promise<AccountDeletionStatus | null>;
   clearAccountDeletionReceipt(): Promise<void>;
   getAccessToken(): Promise<string | null>;
@@ -400,6 +403,9 @@ function OpenMoAuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<{ user: MobileUser | null; deviceId: string | null; generation: number }>(
     { user: null, deviceId: null, generation: 0 },
   );
+  const deleting = useRef(false);
+  const receiptRemoval = useRef(Promise.resolve());
+  const [receipt, setReceipt] = useState<ReceiptNotice | null>(null);
   const [manager] = useState(() => {
     const key = 'openmo.mobile.session.v1';
     return new OpenMoAuth({
@@ -411,44 +417,85 @@ function OpenMoAuthProvider({ children }: { children: ReactNode }) {
       load: () => getSecureItem(key),
       save: raw => raw ? setSecureItem(key, raw, { thisDeviceOnly: true }) : deleteSecureItem(key),
       changed(user, deviceId) {
+        if (user && getMobileAuthOwner().accountId !== user.id) {
+          setReceipt(null);
+          receiptRemoval.current = deleteSecureItem(openMoReceiptKey).catch(() => undefined);
+        }
         setMobileAuthOwner(user?.id, 'global');
         const generation = getMobileAuthOwner().generation;
         setSession({ user, deviceId, generation });
       },
       async cleanup(access) {
+        let timeout: ReturnType<typeof setTimeout> | undefined;
+        try {
+          await Promise.race([
+            Promise.allSettled([unregisterActivityPush(access, 'global'), unregisterPushTokenBestEffort(access, 'global')]),
+            new Promise<void>(resolve => { timeout = setTimeout(resolve, 3500); }),
+          ]);
+        } finally { clearTimeout(timeout); }
         if (getMobileAuthOwner().accountKey) {
           const { clearSelfHostedRelay } = await import('@/device-link/selfHostedRelay');
-          await clearSelfHostedRelay().catch(() => undefined);
+          await clearSelfHostedRelay({ pushDetached: true }).catch(() => undefined);
         }
         setMobileAuthOwner(null);
-        await Promise.all([
-          unregisterActivityPush(access, 'global'),
-          unregisterPushTokenBestEffort(access, 'global'),
-          clearAccountCaches(),
-        ]);
+        await clearAccountCaches();
       },
     });
   });
   const report = useCallback((error: unknown) => {
     setError(error instanceof OpenMoAuthError ? error.reason : 'unavailable');
   }, []);
+  const relayAccountId = session.user?.id;
+  useEffect(() => {
+    if (!relayAccountId || !session.deviceId) return;
+    const deviceId = session.deviceId;
+    let live = true;
+    let stop: (() => void) | undefined;
+    void import('@/device-link/openmoOfficialRelay').then(({ connectOfficialRelay }) => {
+      if (live) stop = connectOfficialRelay(relayAccountId, deviceId, () => manager.access());
+    }).catch(report);
+    return () => { live = false; stop?.(); };
+  }, [manager, relayAccountId, session.deviceId, session.generation, report]);
   useEffect(() => {
     let live = true;
+    void getSecureItem(openMoReceiptKey).then(raw => {
+      if (live && !getMobileAuthOwner().accountKey) setReceipt(restoreReceipt(raw)?.notice ?? null);
+    }).catch(() => undefined);
     void manager.restore().catch(error => { if (live) report(error); }).finally(() => { if (live) setInitialized(true); });
     const urls = Linking.addEventListener('url', event => manager.callback(event.url));
     const state = AppState.addEventListener('change', next => {
-      if (next === 'active') void manager.validate().catch(report);
+      if (next === 'active' && !deleting.current) void manager.validate().catch(report);
     });
     return () => { live = false; urls.remove(); state.remove(); manager.cancel(); };
   }, [manager, report]);
   useEffect(() => {
     if (!session.user) return;
     const timer = setInterval(() => {
-      if (AppState.currentState === 'active') void manager.validate().catch(report);
+      if (AppState.currentState === 'active' && !deleting.current) void manager.validate().catch(report);
     }, 60_000);
     return () => clearInterval(timer);
   }, [manager, report, session.user]);
   const actions = useMemo(() => {
+    async function apiFetch<T>(path: string, opts: Omit<ApiFetchOptions, 'token'>) {
+      const owner = getMobileAuthOwner();
+      const route = getSelfHostedRelayRouteGeneration();
+      const websiteRequest = opts.baseUrl === openMo?.origin && path.startsWith('/api/v1/mobile/');
+      const guard = () => {
+        opts.assertCurrent?.();
+        if (!owner.accountKey || !isMobileAuthOwnerCurrent(owner) || (!websiteRequest && route !== getSelfHostedRelayRouteGeneration())) {
+          throw new Error('ACCOUNT_CHANGED');
+        }
+      };
+      guard();
+      if (!path.startsWith('/') || path.startsWith('//') || !openMo ||
+          (opts.baseUrl !== openMo.origin && !isSelfHostedRelayBaseUrl(opts.baseUrl))) throw new Error('UNTRUSTED_ENDPOINT');
+      const token = opts.baseUrl === openMo.origin ? await manager.access() : null;
+      guard();
+      if (!token && opts.baseUrl === openMo.origin) throw new Error('UNAUTHENTICATED');
+      const result = await apiFetchRaw<T>(path, { ...opts, token, redirect: 'error', assertCurrent: guard });
+      guard();
+      return result;
+    }
     const noop = async () => {};
     const unsupported = async (): Promise<never> => { throw new Error('UNAVAILABLE'); };
     return {
@@ -466,35 +513,44 @@ function OpenMoAuthProvider({ children }: { children: ReactNode }) {
       syncSavedAccounts: noop, switchAccount: unsupported, beginAddAccount: unsupported,
       beginQrLogin: async () => false, cancelAddAccount: noop,
       logout: () => manager.logout(), terminateSession: () => manager.logout(),
-      getAccountDeletionAvailability: async () => ({ available: false, manualAppleRevocationRequired: false }),
-      requestAccountDeletionChallenge: unsupported, confirmAccountDeletion: unsupported,
-      getAccountDeletionStatus: async () => null, clearAccountDeletionReceipt: noop,
-      getAccessToken: () => manager.access(), refreshAccessToken: () => manager.refresh(),
-      async apiFetch<T>(path: string, opts: Omit<ApiFetchOptions, 'token'>) {
-        const owner = getMobileAuthOwner();
-        const route = getSelfHostedRelayRouteGeneration();
-        const guard = () => {
-          opts.assertCurrent?.();
-          if (!owner.accountKey || !isMobileAuthOwnerCurrent(owner) || route !== getSelfHostedRelayRouteGeneration()) {
-            throw new Error('ACCOUNT_CHANGED');
-          }
-        };
-        guard();
-        if (!path.startsWith('/') || path.startsWith('//') || !openMo ||
-            (opts.baseUrl !== openMo.relay && opts.baseUrl !== openMo.origin)) throw new Error('UNTRUSTED_ENDPOINT');
-        const token = opts.baseUrl === openMo.origin ? await manager.access() : null;
-        guard();
-        if (!token && opts.baseUrl === openMo.origin) throw new Error('UNAUTHENTICATED');
-        const result = await apiFetchRaw<T>(path, { ...opts, token, redirect: 'error', assertCurrent: guard });
-        guard();
-        return result;
+      async getAccountDeletionAvailability() {
+        const account = await readOpenMoAccount(apiFetch, getMobileAuthOwner().accountId);
+        return { available: account.deletion.available, manualAppleRevocationRequired: false };
       },
+      requestAccountDeletionChallenge: unsupported,
+      requestAccountDeletionReauth: () => requestDeletionReauth(apiFetch, Platform.OS === 'ios' ? 'openmo-ios' : 'openmo-android', {
+        browser: (url, redirect) => WebBrowser.openAuthSessionAsync(url, redirect, { preferEphemeralSession: true }),
+        dismiss: () => { try { WebBrowser.dismissAuthSession(); } catch {} },
+        key: createState,
+      }),
+      async confirmAccountDeletion(input: AccountDeletionInput) {
+        if (!('ticket' in input) || deleting.current) throw new OpenMoAuthError('invalid');
+        deleting.current = true;
+        try {
+          return await deleteVerifiedAccount(apiFetch, input, {
+            save: async raw => {
+              await receiptRemoval.current;
+              if (!isMobileAuthOwnerCurrent(input.owner)) throw new OpenMoAuthError('cancelled');
+              await setSecureItem(openMoReceiptKey, raw, { thisDeviceOnly: true });
+            },
+            logout: () => manager.logout(), completed: setReceipt,
+          });
+        } finally { deleting.current = false; }
+      },
+      getAccountDeletionStatus: async () => readDeletionStatus(await getSecureItem(openMoReceiptKey)),
+      async clearAccountDeletionReceipt() {
+        await deleteSecureItem(openMoReceiptKey);
+        setReceipt(null);
+      },
+      getAccessToken: () => manager.access(), refreshAccessToken: () => manager.refresh(),
+      apiFetch,
     };
   }, [manager, report]);
   const value: AuthContextValue = {
     ...actions, initialized, recoveringSession: false, isBusy, isAuthenticated: !!session.user,
     user: session.user, deviceId: session.deviceId, accountGeneration: session.generation,
-    authError, loginState: null, captchaChallenge: null, accountDeletionReceipt: null,
+    authError, loginState: null, captchaChallenge: null, accountDeletionReceipt: receipt?.requestId ?? null,
+    openMoReceipt: receipt,
     accountDeletionRestored: false, savedAccounts: [], accountsLoading: false, accountsError: null,
   };
   return (
@@ -3655,11 +3711,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   ]);
 
   const confirmAccountDeletion = useCallback(
-    async (input: {
-      challengeId: string;
-      receiptToken: string;
-      code: string;
-    }): Promise<AccountDeletionStatus> => {
+    async (input: AccountDeletionInput): Promise<AccountDeletionStatus> => {
+      if ('ticket' in input) throw authCodeError('AUTH_FLOW_SUPERSEDED');
       const deletionGeneration = authGenerationRef.current;
       const deletedRealm = activeAuthRealmRef.current;
       const deletedPassportId = userRef.current?.passportId ?? '';

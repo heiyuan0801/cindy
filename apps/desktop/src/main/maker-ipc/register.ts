@@ -375,6 +375,7 @@ import { registerSessionSetModelHandler } from './sessionSetModelHandler.js';
 import { refreshSubscriptionAccountModels } from '../maker-host/subscription-account-models.js';
 import { syncSubscriptionAccountUsage } from '../usage/subscriptionAccountUsage.js';
 import { clearLocalCapacityTurnInFlight } from '../usage/subscriptionCapacityQuota.js';
+import { openMoRequests } from '../usage/openmoTurnRequestTracker.js';
 import { clearXaiRateLimitSnapshot } from '../usageBroadcaster.js';
 import { isXaiSubscriptionProviderId, subscriptionAccountKind, subscriptionAccountState, loginSubscriptionAccount, logoutSubscriptionAccount, cancelSubscriptionAccountLogin, removeSubscriptionAccountCredentialsReversibly } from '../maker-host/subscription-account-auth.js';
 import { isCodexAccountProvider, codexAccountState, codexAccountLoginName, loginCodexAccount, logoutCodexAccount, cancelCodexAccountLogin, removeCodexAccountCredentialsReversibly, retireCodexAccount } from '../maker-host/codex-account-auth.desktop.js';
@@ -8614,6 +8615,7 @@ function cleanupClosedSessionRuntime(session: WiredSession): void {
   lastReportedModelUsageBySession.delete(session.id);
   turnModelPromiseBySession.delete(session.id);
   turnUsageContextBySession.delete(session.id);
+  openMoRequests.discard(session.id);
   clearLocalCapacityTurnInFlight(session.id);
   productTurnWallClockTracker.clear(session.id);
   productTurnUsageTargetTracker.clear(session.id);
@@ -8928,6 +8930,7 @@ export function wireSessionToIpc(session: ReturnType<Maker['getSession']>): void
   const usageAccount = bindSessionUsageAccount(() => {
     turnModelPromiseBySession.delete(session.id);
     turnUsageContextBySession.delete(session.id);
+    openMoRequests.discard(session.id);
   });
   registration.disposers.push(installSessionTurnObserver(sessionTurnObserverDependencies, session, usageAccount));
 
@@ -13468,7 +13471,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
     broadcastSessionPatched(sessionId, { orcaRemoteLead: lead });
   };
   registerCompanionCloudControl(makerSessionRegistry, {
-    caps: () => ({ companionCloud: COMPANION_CLOUD_VERSION }),
+    caps: () => ({ companionCloud: IS_OPENMO_DESKTOP ? 0 : COMPANION_CLOUD_VERSION }),
     control: activeCompanionCloud,
   });
   let remoteWorkerSessionOpener: ReturnType<typeof createOrcaRemoteWorkerSessionOpener>;
@@ -18661,7 +18664,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
       if (payload.change === 'updated' || payload.change === 'deleted') notifyAgentIslandBotGroupChanged(payload.groupId);
       broadcastBotGroupRemoteResourceChanged(payload.groupId);
     },
-    companionCloud: createCompanionCloudHost({
+    companionCloud: IS_OPENMO_DESKTOP ? undefined : createCompanionCloudHost({
       log,
       ensureCanonicalSession: async (botId, options) => {
         const ensured = await ensureBotCanonicalSession(botId, {
@@ -18760,16 +18763,18 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
       return () => { stopNetworkWatch(); stopResumeWatch(); };
     },
   };
-  botGroupChatServiceHolder = withBotGroupUiMock(withChatServer(createBotGroupChatService(botGroupChatDeps), botGroupChatDeps), botGroupChatDeps);
+  botGroupChatServiceHolder = IS_OPENMO_DESKTOP
+    ? null
+    : withBotGroupUiMock(withChatServer(createBotGroupChatService(botGroupChatDeps), botGroupChatDeps), botGroupChatDeps);
   unsubscribeCompanionCloudBroadcast?.();
-  unsubscribeCompanionCloudBroadcast = companionHomes.onChange((snapshot) => {
+  unsubscribeCompanionCloudBroadcast = IS_OPENMO_DESKTOP ? null : companionHomes.onChange((snapshot) => {
     const scope = captureDataOwnerBroadcastScope();
     void companionCloudView(snapshot, listCompanionDevices, companionArrivalNotices).then((view) => {
       if (companionHomes.snapshot() !== snapshot) return;
       broadcastToAllWindows(MAKER_PUSH.COMPANION_CLOUD_CHANGED, view, scope);
     });
   });
-  registerBotGroupRemoteResourceProvider(() => botGroupChatServiceHolder);
+  if (!IS_OPENMO_DESKTOP) registerBotGroupRemoteResourceProvider(() => botGroupChatServiceHolder);
   setSessionStatusPatchedListener(scheduleBotRemoteResourceChangedForFollowedSession);
   setSessionSnoozePatchedListener((sessionId) => scheduleBotRemoteResourceChangedForSession(sessionId));
   registerBotLifecycleHandlers({
@@ -19003,6 +19008,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
   });
   ipcMain.handle(MAKER_INVOKE.BOT_GROUP_LIST, async (event) => {
     assertTrustedAppRendererEvent(event);
+    if (IS_OPENMO_DESKTOP) return { ok: true as const, groups: [] };
     return botGroupChatServiceHolder ? botGroupChatServiceHolder.listGroups() : botGroupNotReady;
   });
   ipcMain.handle(MAKER_INVOKE.BOT_GROUP_GET, async (event, groupId: unknown, options: unknown) => {
@@ -19011,6 +19017,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
   });
   ipcMain.handle(MAKER_INVOKE.BOT_GROUP_CREATE, async (event, input: unknown) => {
     assertTrustedAppRendererEvent(event);
+    if (IS_OPENMO_DESKTOP) throwIpcError('UNSUPPORTED_CAPABILITY', 'Group chat is disabled');
     return botGroupChatServiceHolder ? botGroupChatServiceHolder.createGroup(input) : botGroupNotReady;
   });
   ipcMain.handle(MAKER_INVOKE.BOT_GROUP_UPDATE, async (event, input: unknown) => {

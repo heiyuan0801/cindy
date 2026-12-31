@@ -261,16 +261,22 @@ export function createBinaryProvisioner(config: BinaryProvisionerConfig): Binary
       let preparedUpdateFallback: { version: string; binaryPath: string } | undefined;
       try {
         const binaryName = deriveBinaryName();
-        if (opts?.localOnly) {
-          const local = await findUsableLocalBinary(opts.signal);
+        if (opts?.localOnly || (config.reuseLocal && !opts?.checkForUpdates)) {
+          let local = await findUsableLocalBinary(opts?.signal);
           const cached = getCachedManifest();
           const asset = cached && getVendorAsset(cached, config.manifestField);
           if (!asset || !hasPreparedBinaryDownload(config.vendorKey, asset)) {
-            if (!local) return { ready: false, binaryPath: '', error: 'runtime_not_installed' };
-            emit({ status: 'ready', installedVersion: local.version, binaryPath: local.binaryPath }, onProgress);
-            return { ready: true, binaryPath: local.binaryPath };
+            if (!local && config.reuseLocal) {
+              local = await config.reuseLocal(getInstallRoot(config.installSubdir), opts?.signal);
+            }
+            if (local) {
+              emit({ status: 'ready', installedVersion: local.version, binaryPath: local.binaryPath }, onProgress);
+              return { ready: true, binaryPath: local.binaryPath };
+            }
+            if (opts?.localOnly) return { ready: false, binaryPath: '', error: 'runtime_not_installed' };
+          } else if (opts?.localOnly) {
+            opts = { ...opts, allowDownload: false, checkForUpdates: false };
           }
-          opts = { ...opts, allowDownload: false, checkForUpdates: false };
         }
         let manifest = opts?.manifest ?? getCachedManifest();
         if (!manifest) manifest = await fetchManifest(undefined, opts?.signal);

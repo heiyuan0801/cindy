@@ -154,6 +154,7 @@ export const aboutSettings = defineSettings({
   },
   officialGroup: {
     id: 'settings.about.social.officialGroupLabel',
+    isVisible: IS_OPENMO_DESKTOP ? () => false : undefined,
     fallbackTargetId: 'settings-panel-about',
     tab: 'about',
     targetId: 'settings-search-settings-about-officialGroup',

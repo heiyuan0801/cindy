@@ -1,3 +1,4 @@
+import { bindOpenMoBillingTarget, resolveOpenMoTarget } from '../../usage/openmoBillingTarget.js';
 import { request } from 'node:http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CustomProviderConfig } from '@cindy/model-providers';
@@ -7,7 +8,7 @@ import { buildPiNativeProvidersFromConfigs } from '../pi-native-catalog.js';
 import { hasCustomProviderCredential } from '../provider-connection-state.js';
 import { createProviderService } from '../provider-service.js';
 import { getProviderRouteCredentialRevision, resolveProviderRouteById, setCustomProviderKeyReader } from '../provider-route.js';
-import { readOpenMoRuntimeKey, setOpenMoModelAccess, withOpenMoRuntimeConfig } from '../openmo-model-access.js';
+import { readOpenMoBillingAccount, readOpenMoRuntimeKey, setOpenMoModelAccess, withOpenMoRuntimeConfig } from '../openmo-model-access.js';
 
 const access = {
   userId: '1', id: 2, name: 'Test', group_id: 3, group_name: 'Standard',
@@ -33,6 +34,7 @@ afterEach(async () => {
   await setOpenMoModelAccess(null);
   setCustomProviderConfigs([]);
   setCustomProviderKeyReader(() => null);
+  bindOpenMoBillingTarget(() => null);
   vi.unstubAllGlobals();
 });
 
@@ -148,6 +150,21 @@ describe('OpenMo session models', () => {
     const route = await resolveProviderRouteById(id, agent, model);
     expect(route?.routing.upstream).toMatch(/^http:\/\/127\.0\.0\.1:\d+/);
     const origin = new URL(route!.routing.upstream!).origin;
+    const catalog = getActiveCatalog();
+    const provider = catalog.providers.find(p => p.id === id)!;
+    bindOpenMoBillingTarget((providerId, kind) => resolveOpenMoTarget(kind, {
+      providerId, source: provider.source, authStrategy: provider.routing[kind]!.authStrategy,
+      upstream: provider.routing[kind]!.upstream!, account: readOpenMoBillingAccount(providerId, kind),
+      readKey: () => null,
+    }));
+    const pi = buildPiNativeProvidersFromConfigs(withOpenMoRuntimeConfig([]), readOpenMoRuntimeKey,
+      undefined, undefined, catalog, 'http://127.0.0.1:7001');
+    const proxy = 'http://127.0.0.1:7001' + (anthropic ? '' : '/v1');
+    expect(pi.providers[0]?.baseUrl).toBe(proxy);
+    expect(pi.providers[0]?.models[0]?.baseUrl).toBe(proxy);
+    expect(pi.providers[0]?.headers).toMatchObject({ 'x-cindy-pi-session-token': '$CINDY_PI_SESSION_TOKEN', 'x-cindy-pi-provider-id': id });
+    expect(JSON.stringify(pi)).not.toContain(access.token);
+    expect(JSON.stringify(pi)).not.toContain(route!.apiKey!);
     const path = anthropic ? '/v1/messages' : '/v1/responses';
     const target = origin + path;
     const headers = { authorization: 'Bearer ' + route!.apiKey, cookie: 'bad', 'x-test': 'bad' };
@@ -164,10 +181,11 @@ describe('OpenMo session models', () => {
       expect(forwarded.has('cookie')).toBe(false);
       expect(forwarded.has('x-test')).toBe(false);
       expect(await new Response(init?.body).json()).toEqual({ model });
-      return new Response('data: hello\n\n', { headers: { 'content-type': 'text/event-stream', 'set-cookie': 'private' } });
+      return new Response('data: hello\n\n', { headers: { 'content-type': 'text/event-stream', 'set-cookie': 'private', 'x-client-request-id': 'request-999' } });
     });
     const reply = await localFetch(target + '?ignored=1', { method: 'POST', headers, body: JSON.stringify({ model }) });
     expect(reply.headers.has('set-cookie')).toBe(false);
+    expect(reply.headers.get('x-client-request-id')).toBe('request-999');
     expect(await reply.text()).toBe('data: hello\n\n');
     upstream.mockResolvedValueOnce(new Response('private', { status: 401 }));
     const denied = await localFetch(target, { method: 'POST', headers, body: '{}' });

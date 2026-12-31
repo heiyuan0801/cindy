@@ -1,4 +1,5 @@
 import { openMo } from '@/config/openmo';
+import { deleteOpenMoPush, notificationScope, openMoPushScope, openMoPushTargets, reportOpenMoPush } from './openmoPush';
 import { setAndroidPushAvailability } from './androidPushAvailability';
 import { i18n } from '@/i18n';
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent, type MobileAuthOwnerGeneration } from '@/auth/authOwnerGeneration';
@@ -104,6 +105,7 @@ let eventRegistration: {
   agentNetScope: string | null;
   token: string;
   taskBadgeVersion: 0 | 1;
+  registeredAt: number;
 } | null = null;
 let activePushRegistrations = 0;
 type DevicePushToken = Awaited<ReturnType<typeof Notifications.getDevicePushTokenAsync>>;
@@ -200,7 +202,7 @@ function rememberRefusedPushToken(
 }
 
 function currentRefusedPushTokens(): RefusedPushToken[] {
-  const agentNetScope = mobileAgentNetPushScope();
+  const agentNetScope = openMo ? openMoPushScope() : mobileAgentNetPushScope();
   return refusedPushTokens.filter(refusal => refusal.agentNetScope === agentNetScope && isRefusalCurrent(refusal));
 }
 
@@ -257,7 +259,8 @@ export function isPushRegistrationInFlight(): boolean {
 export function hasConfirmedPushRegistration(expectedTaskBadgeVersion?: 0 | 1): boolean {
   return eventRegistration?.generation === pushLifecycleGeneration
     && isMobileAuthOwnerCurrent(eventRegistration.owner)
-    && eventRegistration.agentNetScope === mobileAgentNetPushScope()
+    && eventRegistration.agentNetScope === (openMo ? openMoPushScope() : mobileAgentNetPushScope())
+    && (!openMo || Date.now() - eventRegistration.registeredAt < 86_400_000)
     && (expectedTaskBadgeVersion === undefined || eventRegistration.taskBadgeVersion === expectedTaskBadgeVersion);
 }
 
@@ -371,11 +374,11 @@ async function getNativeDeviceTokenBestEffort(): Promise<string | null> {
 }
 
 function deviceLinkBaseForRealm(realm: ClientEndpointRegion): string {
-  return openMo?.origin ?? getMobileEndpointForRealm(realm, 'deviceLinkApiBaseUrl');
+  return getMobileEndpointForRealm(realm, 'deviceLinkApiBaseUrl');
 }
 
 function pushTargets(realm: ClientEndpointRegion, method: 'PUT' | 'DELETE' = 'DELETE') {
-  if (openMo && !openMo.push) return [];
+  if (openMo) return openMoPushTargets();
   const skipDeviceLink = method === 'PUT' && (getActiveSelfHostedRelay() !== null || mobileAgentNetPushSelected());
   const targets = skipDeviceLink
     ? []
@@ -394,17 +397,29 @@ async function mutatePushTokens(
   registration?: PushRegistrationStatus,
   taskBadgeVersion: 0 | 1 = 0,
 ) {
-  await mutateMobileAgentNetPush(method, body);
+  if (!openMo) await mutateMobileAgentNetPush(method, body);
   const targets = pushTargets(realm, method);
+  if (openMo && !targets.length) throw new Error('RELAY_NOT_SELECTED');
   const outcomes: NonNullable<PushRegistrationStatus['endpoints']> = [];
   const results = await Promise.allSettled(targets.map(async target => {
     const service = target.optional ? 'chat' as const : 'device-link' as const;
     try {
       let requestBody = body;
       if (method === 'PUT' && target.path === PUSH_TOKEN_PATH && body) {
-        requestBody = { ...body, ...(taskBadgeVersion === 1 ? { taskBadgeVersion: 1 } : {}) };
+        if (openMo) {
+          const { platform, token, apnsEnv } = body as Record<string, unknown>;
+          const openmoScope = openMoPushScope();
+          if (!openmoScope) throw new Error('RELAY_NOT_SELECTED');
+          requestBody = { platform, token, apnsEnv: apnsEnv === 'prod' ? 'production' : apnsEnv, openmoScope };
+        } else {
+          requestBody = { ...body, ...(taskBadgeVersion === 1 ? { taskBadgeVersion: 1 } : {}) };
+        }
       }
-      const response = await apiFetch<{ deliveryConfigured?: unknown } | null>(target.path, { baseUrl: target.baseUrl, method, headers: { 'Accept-Language': i18n.language || 'en' }, ...(requestBody ? { body: requestBody } : {}) });
+      const response = await apiFetch<{ accepted?: unknown; deliveryConfigured?: unknown } | null>(target.path, { baseUrl: target.baseUrl, method, headers: { 'Accept-Language': i18n.language || 'en' }, ...(requestBody ? { body: requestBody } : {}) });
+      if (openMo && method === 'PUT' && (response?.accepted !== true || response.deliveryConfigured !== true)) {
+        outcomes.push({ service, outcome: 'unsupported', deliveryConfigured: false });
+        return { service: target.service, deliveryConfigured: false };
+      }
       const deliveryConfigured = method === 'PUT' && typeof response?.deliveryConfigured === 'boolean'
         ? response.deliveryConfigured : undefined;
       outcomes.push({ service, outcome: 'accepted', ...(deliveryConfigured === undefined ? {} : { deliveryConfigured }) });
@@ -435,6 +450,10 @@ async function deletePushTokenWithAccessToken(
   realm: ClientEndpointRegion,
   accessToken: string,
 ): Promise<void> {
+  if (openMo) {
+    if (!await deleteOpenMoPush(getActiveSelfHostedRelay())) throw new Error('RELAY_UNAVAILABLE');
+    return;
+  }
   await loadMobileEndpointsForRealm(realm);
   const deviceToken = await getNativeDeviceTokenBestEffort();
   const controller = new AbortController();
@@ -479,7 +498,7 @@ export function subscribePushPreferences(listener: (signedOut?: boolean) => void
 export async function readPushPreviewEnabled() { return (await AsyncStorage.getItem('cindy.push.preview')) !== '0'; }
 export async function writePushPreviewEnabled(enabled: boolean) {
   await AsyncStorage.setItem('cindy.push.preview', enabled ? '1' : '0');
-  await refreshMobileAgentNetPushPreferences();
+  if (!openMo) await refreshMobileAgentNetPushPreferences();
   for (const listener of pushPreferenceListeners) listener();
 }
 export async function readPushEnabled(): Promise<boolean> {
@@ -492,6 +511,7 @@ export async function readPushEnabled(): Promise<boolean> {
 
 export async function writePushEnabled(enabled: boolean): Promise<void> {
   await AsyncStorage.setItem(PUSH_ENABLED_KEY, enabled ? '1' : '0');
+  if (!enabled && openMo) reportOpenMoPush(false);
   if (!enabled) clearMobileAgentNetPush();
   if (!enabled && isPushSupported()) await clearNotificationBadge().catch(() => undefined);
   for (const listener of pushPreferenceListeners) listener();
@@ -524,7 +544,9 @@ export function configureForegroundNotificationBehavior(
       const generation = pushLifecycleGeneration;
       const route = parseNotificationResponseDeepLink({ notification });
       const enabled = await readPushEnabled();
-      const stillCurrent = () => generation === pushLifecycleGeneration && current();
+      const scope = openMo ? notificationScope({ notification }) : null;
+      const stillCurrent = () => generation === pushLifecycleGeneration && current()
+        && (!openMo || (!!scope && scope === openMoPushScope()));
       const unread = enabled && stillCurrent() && !!route && !isReading(route);
       const undelivered = stillCurrent() && notification.request.content.data?.[ACTION_RESULT_DATA_KEY] === true;
       const show = undelivered || (unread && !!route?.startsWith('/companions/groups/'));
@@ -559,9 +581,12 @@ async function syncPushRegistrationInternal(
   stateScope: PushStateScope,
   owner: MobileAuthOwnerGeneration,
 ): Promise<PushSyncResult> {
+  const relayAtStart = openMo ? getActiveSelfHostedRelay() : null;
   const registrationCurrent = () => lifecycleGeneration === pushLifecycleGeneration
+    && (!openMo || relayAtStart === getActiveSelfHostedRelay())
     && (!opts.enabled || !!owner.accountKey && isMobileAuthOwnerCurrent(owner));
   if (!isPushSupported()) return 'unsupported';
+  if (openMo && opts.enabled && !openMoPushTargets(relayAtStart).length) return 'local-only';
   if (!registrationCurrent()) return 'skipped';
   const realm = stateScope.legacyRealm;
   if (opts.enabled && opts.deviceToken) {
@@ -583,7 +608,7 @@ async function syncPushRegistrationInternal(
     );
     if (!registrationCurrent()) return 'skipped';
     if (!registeredRealms.has(realm)) return 'skipped';
-    const token = await getNativeDeviceTokenBestEffort();
+    const token = openMo ? null : await getNativeDeviceTokenBestEffort();
     if (!registrationCurrent()) return 'skipped';
     try {
       await mutatePushTokens(opts.apiFetch, realm, 'DELETE', pushDeleteBody(token));
@@ -608,6 +633,13 @@ async function syncPushRegistrationInternal(
     if (!registrationCurrent()) return 'skipped';
   }
   if (permission.status !== 'granted') {
+    if (openMo && (await readPushRealms(PUSH_REGISTERED_KEY, stateScope)).has(realm) && registrationCurrent()) {
+      if (await deleteOpenMoPush(relayAtStart)) {
+        if (registrationCurrent()) await removePushRealm(PUSH_REGISTERED_KEY, realm, stateScope);
+      } else if (registrationCurrent()) {
+        await addPushRealm(PUSH_PENDING_UNREGISTER_KEY, realm, stateScope);
+      }
+    }
     mobileDebugLog('warn', 'network', 'push registration', { stage: 'permission-denied', realm });
     return 'permission-denied';
   }
@@ -656,7 +688,7 @@ async function syncPushRegistrationInternal(
       owner.accountKey,
     );
     if (!registrationCurrent()) return 'skipped';
-    agentNetScope = mobileAgentNetPushScope();
+    agentNetScope = openMo ? openMoPushScope() : mobileAgentNetPushScope();
     if (opts.automatic && isPushTokenRefused(body.token)) return 'skipped';
     delivery = await mutatePushTokens(opts.apiFetch, realm, 'PUT', { ...body, preview }, registration, taskBadgeVersion);
   } catch (error) {
@@ -685,9 +717,14 @@ async function syncPushRegistrationInternal(
     return 'skipped';
   }
   await removePushRealm(PUSH_PENDING_UNREGISTER_KEY, realm, stateScope);
-  eventRegistration = { generation: lifecycleGeneration, owner, agentNetScope, token: body.token, taskBadgeVersion };
+  if (openMo && !registrationCurrent()) return 'skipped';
+  if (openMo && !delivery.task) {
+    if (Platform.OS === 'android') setAndroidPushAvailability('unavailable');
+    return 'local-only';
+  }
+  eventRegistration = { generation: lifecycleGeneration, owner, agentNetScope, token: body.token, taskBadgeVersion, registeredAt: Date.now() };
   refusedPushTokens = withoutRefusal(body.token, agentNetScope);
-  if (Platform.OS === 'android') setAndroidPushAvailability(delivery.task && delivery.chat ? 'available' : 'unavailable');
+  if (Platform.OS === 'android') setAndroidPushAvailability(delivery.task && (openMo || delivery.chat) ? 'available' : 'unavailable');
   mobileDebugLog('info', 'network', 'push registration', { stage: 'registered', realm,
     appVariant: body.appVariant, apnsEnv: body.apnsEnv });
   return 'registered';
@@ -724,7 +761,8 @@ export function syncPushRegistration(opts: {
           : undefined;
         if (opts.skipConfirmed
           && lifecycleGeneration === pushLifecycleGeneration && isMobileAuthOwnerCurrent(owner)
-          && hasConfirmedPushRegistration(desiredTaskBadgeVersion)) {
+          && hasConfirmedPushRegistration(desiredTaskBadgeVersion)
+          && (!openMo || (await Notifications.getPermissionsAsync()).status === 'granted')) {
           return 'registered';
         }
         const check = await checkAutomaticPushRegistration(
@@ -737,13 +775,20 @@ export function syncPushRegistration(opts: {
       const fromTokenEvent = !!opts.deviceToken;
       let advanced = !fromTokenEvent;
       if (opts.enabled && !fromTokenEvent) await saveRegistrationStatus(registration, scope);
+      const route = openMo && getActiveSelfHostedRelay();
+      const canReport = () => openMo && route === getActiveSelfHostedRelay()
+        && lifecycleGeneration === pushLifecycleGeneration && isMobileAuthOwnerCurrent(owner);
       try {
         const result = await syncPushRegistrationInternal({ ...opts, automatic, deviceToken }, lifecycleGeneration, registration, scope, owner);
         advanced ||= registration.stage !== 'starting';
         registration.stage = result;
+        if (result !== 'skipped' && canReport()) {
+          reportOpenMoPush(result === 'registered');
+        }
         if (!opts.enabled) refusedPushTokens = [];
         return result;
       } catch (error: unknown) {
+        if (canReport()) reportOpenMoPush(false);
         advanced ||= registration.stage !== 'starting';
         const status = httpErrorStatus(error);
         const code = extractAllowedPushFailureCode(error);
@@ -785,6 +830,15 @@ async function unregisterPushTokenBestEffortInternal(
 ): Promise<void> {
   if (!isPushSupported()) return;
   const stateScope = capturePushStateScope(realm);
+  if (openMo) {
+    const route = getActiveSelfHostedRelay();
+    if (!route) return;
+    if (await deleteOpenMoPush(route)) {
+      await removePushRealm(PUSH_REGISTERED_KEY, realm, stateScope).catch(() => undefined);
+      await removePushRealm(PUSH_PENDING_UNREGISTER_KEY, realm, stateScope).catch(() => undefined);
+    }
+    return;
+  }
   try {
     const registeredRealms = await readPushRealms(
       PUSH_REGISTERED_KEY,
@@ -811,6 +865,7 @@ export function unregisterPushTokenBestEffort(
 ): Promise<void> {
   pushLifecycleGeneration += 1;
   pushTaskBadgePreferenceOwner = '';
+  if (openMo?.push) reportOpenMoPush(false);
   if (isPushSupported()) void clearNotificationBadge().catch(() => undefined);
   clearMobileAgentNetPush();
   eventRegistration = null;
@@ -835,7 +890,7 @@ async function retryPendingUnregisterInternal(
   eventRegistration = null;
 
   try {
-    const token = await getNativeDeviceTokenBestEffort();
+    const token = openMo ? null : await getNativeDeviceTokenBestEffort();
     await mutatePushTokens(apiFetch, realm, 'DELETE', pushDeleteBody(token));
     await removePushRealm(PUSH_PENDING_UNREGISTER_KEY, realm, stateScope);
     await removePushRealm(PUSH_REGISTERED_KEY, realm, stateScope);

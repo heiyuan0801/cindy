@@ -1,3 +1,4 @@
+const { extensionBundleId, extensionDisplayName } = require('./extension-identity');
 const fs = require('node:fs');
 const path = require('node:path');
 const plist = require('@expo/plist');
@@ -16,9 +17,9 @@ const androidPortraits = {
   lizi: 'assets/bot-presets/lizi.webp',
 };
 
-function extensionInfo() {
+function extensionInfo(config) {
   return {
-    CFBundleDisplayName: 'Cindy',
+    CFBundleDisplayName: extensionDisplayName(config),
     CFBundleIdentifier: '$(PRODUCT_BUNDLE_IDENTIFIER)',
     CFBundleExecutable: '$(EXECUTABLE_NAME)',
     CFBundleName: '$(PRODUCT_NAME)',
@@ -34,17 +35,18 @@ function extensionInfo() {
 }
 
 function configureProject(project, config, platformRoot, projectRoot) {
-  const bundleId = `${config.ios.bundleIdentifier}.${TARGET}`;
+  const bundleId = extensionBundleId(config, TARGET);
   const directory = path.join(platformRoot, TARGET);
   fs.mkdirSync(directory, { recursive: true });
   fs.copyFileSync(path.join(__dirname, 'communication-notifications/NotificationService.swift'), path.join(directory, 'NotificationService.swift'));
   fs.copyFileSync(path.resolve(projectRoot, 'modules/cindy-agent-net/ios/AgentNetNotifications.swift'), path.join(directory, 'AgentNetNotifications.swift'));
   fs.copyFileSync(path.resolve(projectRoot, 'modules/cindy-notification-state/ios/NotificationRetirement.swift'), path.join(directory, 'NotificationRetirement.swift'));
   const keychainGroup = `$(AppIdentifierPrefix)${config.ios.bundleIdentifier}.agent-net-notifications`;
-  fs.writeFileSync(path.join(directory, 'Info.plist'), plist.default.build({ ...extensionInfo(), CindyAgentNetKeychainGroup: keychainGroup }));
+  fs.writeFileSync(path.join(directory, 'Info.plist'), plist.default.build({ ...extensionInfo(config), CindyAgentNetKeychainGroup: keychainGroup }));
   fs.writeFileSync(path.join(directory, `${TARGET}.entitlements`), plist.default.build({ 'keychain-access-groups': [keychainGroup] }));
   for (const [name, file] of Object.entries(portraits)) {
-    fs.copyFileSync(path.resolve(projectRoot, file), path.join(directory, `teammate-${name}.png`));
+    const avatar = config.extra?.openmo && name === 'cindy' ? '../desktop/assets/openmo/icon.png' : file;
+    fs.copyFileSync(path.resolve(projectRoot, avatar), path.join(directory, `teammate-${name}.png`));
   }
   let target = Object.entries(project.pbxNativeTargetSection())
     .find(([key, value]) => !key.endsWith('_comment') && value.name?.replaceAll('"', '') === TARGET);
@@ -113,7 +115,7 @@ module.exports = function withCommunicationNotifications(config) {
       ...experimental.ios,
       appExtensions: [
         ...(experimental.ios?.appExtensions ?? []).filter(item => item.targetName !== TARGET),
-        { targetName: TARGET, bundleIdentifier: `${config.ios.bundleIdentifier}.${TARGET}`, entitlements: {
+        { targetName: TARGET, bundleIdentifier: extensionBundleId(config, TARGET), entitlements: {
           'keychain-access-groups': [`$(AppIdentifierPrefix)${config.ios.bundleIdentifier}.agent-net-notifications`] } },
       ],
     } },

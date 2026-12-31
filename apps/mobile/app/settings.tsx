@@ -20,6 +20,7 @@ import { Text } from '@/components/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
+import { openMo } from '@/config/openmo';
 import { loginText } from '@/auth/loginMessages';
 import { CLASSICAL_REPLY_STYLES, isClassicalReplyStyle } from '@cindy/maker-shared/classical-reply';
 import { SUPPORTED_LOCALES, type LocalePreference } from '@/i18n';
@@ -80,6 +81,9 @@ import { agentActivityNative } from '@/widgets/agentActivityPush';
 import { TestFlightUpdateBadge } from '@/update/TestFlightUpdateIndicators';
 import AboutSettingsScreen from './settings/about';
 import AppearanceSettingsScreen from './settings/appearance';
+import BillingSettingsScreen from './settings/billing';
+import AccountSettingsScreen from './settings/account';
+import { OpenMoBillingRow } from '@/settings/OpenMoBilling';
 import ConnectionSettingsScreen from './settings/connection';
 import McpSettingsScreen from './settings/mcp';
 import NotificationSettingsScreen from './settings/notifications';
@@ -98,8 +102,10 @@ const CLASSICAL_SCRIPTS: readonly { locale: ClassicalLocale; key: 'hans' | 'hant
   { locale: 'zh-Hant-x-lzh', key: 'hant' },
 ];
 type ClassicalPicker = 'script' | 'style';
-type SettingsCategory = 'notifications' | 'appearance' | 'voice' | 'connection' | 'mcp' | 'about';
+type SettingsCategory = 'notifications' | 'appearance' | 'voice' | 'connection' | 'mcp' | 'about' | 'billing' | 'account';
 const CATEGORY_PAGES: Record<SettingsCategory, ComponentType> = {
+  account: AccountSettingsScreen,
+  billing: BillingSettingsScreen,
   about: AboutSettingsScreen,
   appearance: AppearanceSettingsScreen,
   connection: ConnectionSettingsScreen,
@@ -248,7 +254,7 @@ export default function SettingsScreen() {
     return () => {
       cancelled = true;
     };
-  }, [auth.getAccountDeletionAvailability, auth.isAuthenticated]);
+  }, [auth.getAccountDeletionAvailability, auth.isAuthenticated, auth.accountGeneration]);
 
   const logoutMountedRef = useRef(true);
   useEffect(() => () => { logoutMountedRef.current = false; }, []);
@@ -276,10 +282,6 @@ export default function SettingsScreen() {
   }, [loggingOut, logout, t]);
 
 
-  const openAccountDeletion = useCallback(() => {
-    push('/account-deletion');
-  }, [push]);
-
   const openVoiceSettings = useCallback(() => {
     if (split) setSelectedCategory('voice');
     else push('/settings/voice');
@@ -292,8 +294,8 @@ export default function SettingsScreen() {
   }, [push]);
 
   const appVersion = APP_BINARY_VERSION || '0.0.0';
-  const relayName = selfHostedRelay?.name ?? t('relay.settings.official');
-  const notificationsAvailable = isPushSupported() || Boolean(agentActivityNative);
+  const relayName = selfHostedRelay && !selfHostedRelay.official ? selfHostedRelay.name : t('relay.settings.official');
+  const notificationsAvailable = isPushSupported() || (!openMo && Boolean(agentActivityNative));
   const [selectedCategory, setSelectedCategory] = useState<SettingsCategory>(
     notificationsAvailable ? 'notifications' : 'appearance',
   );
@@ -301,6 +303,10 @@ export default function SettingsScreen() {
     if (split) setSelectedCategory(category);
     else push(`/settings/${category}`);
   }, [push, split]);
+  const openAccountDeletion = useCallback(() => {
+    if (openMo) openCategory('account');
+    else push('/account-deletion');
+  }, [openCategory, push]);
   const categoryRow = (category: SettingsCategory) => (
     split ? { chevron: false, selected: selectedCategory === category } : {}
   );
@@ -322,6 +328,14 @@ export default function SettingsScreen() {
             </View>
           </View>
         </View>
+
+        {openMo && auth.user ? (
+          <SettingsGroup testID="settings.openmoAccount">
+            <ActionInfoRow accessibilityLabel={t('settings.openmoAccount.title')} label={t('settings.openmoAccount.title')}
+              onPress={() => openCategory('account')} testID="settings.account.row" {...categoryRow('account')} />
+            <OpenMoBillingRow onPress={() => openCategory('billing')} {...categoryRow('billing')} />
+          </SettingsGroup>
+        ) : null}
 
         <SettingsGroup
           footer={`${t('settings.voice.entryHint')}\n${t('settings.language.hint')}`}
@@ -436,7 +450,7 @@ export default function SettingsScreen() {
           />
         </SettingsGroup>
 
-        <SettingsGroup footer={t('giftCard.settingsFooter')} testID="settings.sharing" title={t('settings.sharing.title')}>
+        <SettingsGroup footer={openMo ? undefined : t('giftCard.settingsFooter')} testID="settings.sharing" title={t('settings.sharing.title')}>
           <ActionInfoRow
             accessibilityLabel={t('sharedTask.manageSharing')}
             label={t('sharedTask.title')}
@@ -449,13 +463,15 @@ export default function SettingsScreen() {
             onPress={() => push('/provider-shares')}
             testID="settings.providerShares.row"
           />
-          <ActionInfoRow
-            accessibilityLabel={t('giftCard.action')}
-            chevron={false}
-            label={t('giftCard.action')}
-            onPress={openManualGiftCard}
-            testID="settings.giftCard.redeem"
-          />
+          {!openMo ? (
+            <ActionInfoRow
+              accessibilityLabel={t('giftCard.action')}
+              chevron={false}
+              label={t('giftCard.action')}
+              onPress={openManualGiftCard}
+              testID="settings.giftCard.redeem"
+            />
+          ) : null}
         </SettingsGroup>
 
         <SettingsGroup testID="settings.version">

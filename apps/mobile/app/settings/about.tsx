@@ -8,6 +8,7 @@ import {
   officialCommunityGroupShareUrl,
 } from '@cindy/maker-shared/official-community-group';
 import { useAuth } from '@/auth/AuthContext';
+import { openMo } from '@/config/openmo';
 import { receiveChatInviteLink } from '@/chat/chatInviteIntent';
 import {
   clearAnalyticsEnabledOverride,
@@ -378,7 +379,7 @@ export default function AboutSettingsScreen() {
         ) : null}
       </SettingsGroup>
 
-      {!REVIEW_MODE ? (
+      {!openMo && !REVIEW_MODE ? (
         <SettingsGroup
           footer={t('settings.community.officialGroupHint')}
           testID="settings.communityGroup"

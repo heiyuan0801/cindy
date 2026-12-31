@@ -1,4 +1,5 @@
 import { hasOpenMoAccountWindow } from '@/hooks/useOpenMoAccount';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { createHashRouter, Navigate } from 'react-router-dom';
 
 import { MainLayout } from '@/components/layout/MainLayout';
@@ -123,10 +124,13 @@ export const router = createHashRouter([
                             path: 'market/:packageId?',
                             lazy: () => import('@/features/bots/BotMarketDialog').then(({ BotMarketRoute }) => ({ Component: BotMarketRoute })),
                           },
-                          {
+                          ...(IS_OPENMO_DESKTOP ? [
+                            { path: 'groups/*', element: <Navigate to="/bots" replace /> },
+                            { path: 'shared-groups/*', element: <Navigate to="/bots" replace /> },
+                          ] : [{
                             path: 'groups/:groupId',
                             lazy: () => loadBotGroupChatView().then(({ BotGroupChatView }) => ({ Component: BotGroupChatView })),
-                          },
+                          }]),
                           {
                             path: 'remote/:deviceId/:botId',
                             lazy: () =>

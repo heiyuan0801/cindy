@@ -688,7 +688,10 @@ export async function readPriorUserRoundCost(
     target,
     visibleAfterClear,
   );
-  if (!boundary) return { money: null, costUsd: 0, hasEstimatedValue: false };
+  const billingMeta = target.agentMeta?.includes('"openmoBilling"') ? parseAgentMetaRecord(target.agentMeta) : null;
+  const billingUsage = billingMeta && normalizeTurnUsageDetails(billingMeta.turnUsageDetails);
+  const billingTarget = billingUsage?.openmoBilling ? { targetUsage: billingUsage, targetCost: assistantSegmentCost(billingMeta) } : {};
+  if (!boundary) return { ...billingTarget, money: null, costUsd: 0, hasEstimatedValue: false };
 
   const afterBoundary = sql`(${messages.createdAt}, ${messageRowid}) > (${boundary.createdAt}, ${boundary.rowid})`;
   const assistantRows = await db
@@ -745,6 +748,7 @@ export async function readPriorUserRoundCost(
     ? parseAgentMetaRecord(target.agentMeta) : null;
   return {
     ...(amounts.length > 1 && { amounts }),
+    ...billingTarget,
     ...(hasMediaEstimate && {
       targetCost: assistantSegmentCost(targetMeta),
       targetUsage: normalizeTurnUsageDetails(targetMeta?.turnUsageDetails, targetMeta?.turnCostIsEstimate === true),

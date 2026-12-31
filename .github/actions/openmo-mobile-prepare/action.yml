@@ -1,0 +1,45 @@
+name: Prepare OpenMo mobile
+description: Resolve the mobile version and check the shared client and protocol
+inputs:
+  version:
+    required: false
+    description: Requested version on manual runs
+  build_number:
+    required: false
+    description: Optional store build number
+outputs:
+  version:
+    description: Validated mobile version
+    value: ${{ steps.version.outputs.version }}
+  build:
+    description: Validated build number
+    value: ${{ steps.version.outputs.build }}
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86
+      with:
+        run_install: false
+    - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      with:
+        node-version: '24.21.0'
+        package-manager-cache: false
+    - id: version
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_BUILD: ${{ inputs.build_number }}
+      run: node apps/mobile/scripts/openmo-mobile-version.mjs
+    - name: Check mobile and relay compatibility
+      shell: bash
+      run: |
+        set -euo pipefail
+        pnpm install --frozen-lockfile
+        node --test apps/mobile/scripts/openmo-release.test.mjs
+        pnpm --filter mobile typecheck
+        pnpm --filter mobile test:scope
+        pnpm --filter mobile test:smoke
+        pnpm --filter mobile exec vitest run openmoMobile openmoOfficialRelay openmoBilling openmoAccount openmoPush nativeAppConfig mobileTapdb clientEndpointStartup nativeIntent
+        pnpm --filter @cindy/device-link-relay exec vitest run src/__tests__/push.test.ts src/__tests__/relay.test.ts
+        pnpm --filter @cindy/device-link exec vitest run src/__tests__/selfHostedRelay.test.ts src/__tests__/openmoRelay.test.ts
+        pnpm --filter @cindy/device-link-relay run interop

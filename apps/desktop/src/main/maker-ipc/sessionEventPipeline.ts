@@ -1,3 +1,6 @@
+import { isPiReceiptPayload } from './piUsageReceiptsCore.js';
+import { openMoRequests } from '../usage/openmoTurnRequestTracker.js';
+import { recordOpenMoTurn } from './openmoTurnUsageCore.js';
 import { turnUsageAdmission } from '../usage/turnUsageAdmission.js';
 import { beginLocalCapacityBooking, capacityBookingSpan } from '../usage/subscriptionCapacityQuota.js';
 import { isTerminalTurnErrorEvent } from './sessionTurnActivityTracker.js';
@@ -86,6 +89,18 @@ function handleProjectedEvent(
   const terminal = finishSessionTerminalEvent(deps, session, prepared, delivery);
   recordSessionEventSnapshots(session, prepared);
   const record = () => {
+    if (event.turnScope === 'background' && event.source && (event.type === 'done' || isTerminalTurnErrorEvent(event))
+      && openMoRequests.tracks(session.id, event.source)) {
+      deps.recordProviderPartyUsage?.(session, event);
+      return;
+    }
+    if (event.type !== 'done' && isTerminalTurnErrorEvent(event) &&
+        !(event.source === 'pi' && isPiReceiptPayload((event.data as { usage?: unknown } | undefined)?.usage)) &&
+        (event.source === 'claude-code' || event.source === 'codex' || event.source === 'pi')) {
+      const providerId = deps.turnUsageContextBySession.get(session.id)?.providerId;
+      const billing = openMoRequests.seal(session, providerId, event.source);
+      if (billing?.requestIds.length) void recordOpenMoTurn(session, event, terminal.turnAssistantPersistId, billing);
+    }
     const claudeBooking = recordSessionClaudeTurnUsage(
       deps,
       session,

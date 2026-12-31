@@ -1,3 +1,4 @@
+import { normalizeOpenMoBilling, type OpenMoBilling } from './openmoBilling.js';
 import { normalizeVideoSettlementDisplays, type VideoSettlementDisplay } from './videoSettlementDisplay.js';
 import { groupUsageCostRows, normalizeUsageBillingSource, type UsageBillingSource } from '@cindy/maker-shared/usage-cost-details';
 import { normalizeGenerationTrace, type GenerationTrace } from '@cindy/maker-shared/usage-format';
@@ -12,6 +13,7 @@ type ModelTokenUsage = TokenCounts & UsageBillingSource & { model: string };
 const tokenFields = ['inputTokens', 'outputTokens', 'cacheReadTokens', 'cacheCreateTokens'] as const;
 
 export interface TurnUsageDetails extends UsageBillingSource {
+  openmoBilling?: OpenMoBilling;
   actualAmounts?: RegionalMoney[];
   userTurnAmounts?: RegionalMoney[];
   userTurnConversationAmounts?: RegionalMoney[];
@@ -40,6 +42,7 @@ export interface TurnUsageDetails extends UsageBillingSource {
 }
 
 export interface BuildTurnUsageDetailsInput extends UsageBillingSource {
+  openmoBilling?: OpenMoBilling;
   actualAmounts?: RegionalMoney[];
   userTurnAmounts?: RegionalMoney[];
   userTurnConversationAmounts?: RegionalMoney[];
@@ -139,12 +142,26 @@ function normalizeModelTokenRows(value: unknown, totals: TokenCounts): ModelToke
     ? [...grouped.values()] : undefined;
 }
 
+function aggregateOpenMoBilling(details: TurnUsageDetails[]) {
+  const last = details.at(-1)?.openmoBilling;
+  if (!last || details.some(detail => detail.openmoBilling?.scopeKey !== last.scopeKey)) return;
+  const bills = details.map(detail => detail.openmoBilling!);
+  if (bills.length === 1) return last;
+  const items = [...new Map(bills.flatMap(bill => bill.items.map(item => [item.clientRequestId, item] as const))).values()];
+  return normalizeOpenMoBilling({
+    ...last, items, requestIds: bills.flatMap(bill => bill.requestIds),
+    status: bills.some(bill => bill.status === 'pending') ? 'pending'
+      : bills.some(bill => bill.status === 'unavailable') ? 'unavailable' : 'settled',
+    recordedActualUsd: items.reduce((sum, item) => sum + item.actualCost, 0),
+  });
+}
+
 export function aggregateTurnUsageDetails(
   detailsList: readonly (TurnUsageDetails | null | undefined)[],
 ): TurnUsageDetails | null {
   const details = detailsList.filter(
     (item): item is TurnUsageDetails =>
-      Boolean(item && (item.totalTokens > 0 || item.turnDurationMs !== undefined || item.additionalCosts?.length || item.userTurnAmounts?.length || item.userTurnConversationAmounts?.length || item.actualAmounts?.length || item.perModelCost?.length || item.videoSettlements?.length)),
+      Boolean(item && (item.openmoBilling || item.totalTokens > 0 || item.turnDurationMs !== undefined || item.additionalCosts?.length || item.userTurnAmounts?.length || item.userTurnConversationAmounts?.length || item.actualAmounts?.length || item.perModelCost?.length || item.videoSettlements?.length)),
   );
   if (details.length === 0) return null;
 
@@ -190,7 +207,9 @@ export function aggregateTurnUsageDetails(
       ? Math.max(...inputBearingDetails.map((item) => item.maxRequestInputTokens!))
       : undefined;
 
+  const openmoBilling = aggregateOpenMoBilling(details);
   return buildTurnUsageDetails({
+    ...(openmoBilling && { openmoBilling, ...normalizeUsageBillingSource(details.at(-1)) }),
     inputTokens: details.reduce((sum, item) => sum + item.inputTokens, 0),
     outputTokens: details.reduce((sum, item) => sum + item.outputTokens, 0),
     cacheUsageUnavailable: details.some(item => item.cacheUsageUnavailable) ? true : undefined,
@@ -220,6 +239,29 @@ export function mergeTurnUsageDetailsForMessage(
   incoming: TurnUsageDetails,
 ): TurnUsageDetails {
   if (!existing) return incoming;
+  if (existing.openmoBilling) {
+    const current = existing.openmoBilling;
+    const next = incoming.openmoBilling;
+    const union = next?.scopeKey === current.scopeKey ? [...new Set([...current.requestIds, ...next.requestIds])] : current.requestIds;
+    const extended = union.length > current.requestIds.length;
+    const openmoBilling = extended ? { ...current, requestIds: union, status: 'pending' as const,
+      ...(next?.incomplete && { incomplete: true as const }) } : current;
+    const usage = incoming.totalTokens > 0 ? incoming : existing;
+    return {
+      ...usage, openmoBilling,
+      turnDurationMs: Math.max(existing.turnDurationMs ?? 0, incoming.turnDurationMs ?? 0) || undefined,
+      perModelCost: existing.perModelCost, actualAmounts: existing.actualAmounts, estimatedAmounts: undefined,
+      userTurnAmounts: existing.userTurnAmounts, userTurnConversationAmounts: existing.userTurnConversationAmounts,
+      additionalCosts: incoming.additionalCosts ?? existing.additionalCosts,
+      videoSettlements: incoming.videoSettlements ?? existing.videoSettlements,
+    };
+  }
+  if (incoming.openmoBilling) {
+    return { ...(incoming.totalTokens > 0 ? incoming : { ...existing, ...incoming, inputTokens: existing.inputTokens,
+      outputTokens: existing.outputTokens, totalTokens: existing.totalTokens, cacheReadTokens: existing.cacheReadTokens,
+      cacheCreateTokens: existing.cacheCreateTokens, cacheHitRate: existing.cacheHitRate }),
+      turnDurationMs: Math.max(existing.turnDurationMs ?? 0, incoming.turnDurationMs ?? 0) || undefined };
+  }
   if (incoming.outputTokens <= 0 && existing.outputTokens > 0) {
     const merged = aggregateTurnUsageDetails([existing, incoming]) ?? incoming;
     return { ...merged,
@@ -260,7 +302,8 @@ export function buildTurnUsageDetails(input: BuildTurnUsageDetailsInput): TurnUs
   const perModelCost = sanitizePerModelCost(input.perModelCost, input.costUsdIsEstimate);
   const videoSettlements = normalizeVideoSettlementDisplays(input.videoSettlements);
   const additionalCosts = input.additionalCosts?.map(normalizeRegionalMoney).filter((money): money is RegionalMoney => !!money);
-  if (totalTokens <= 0 && !input.cacheUsageUnavailable && turnDurationMs === undefined && !additionalCosts?.length && !estimatedAmounts?.length && !actualAmounts?.length && !userTurnAmounts?.length && !userTurnConversationAmounts?.length && !perModelCost?.length && !videoSettlements?.length) return null;
+  const openmoBilling = normalizeOpenMoBilling(input.openmoBilling);
+  if (!openmoBilling && totalTokens <= 0 && !input.cacheUsageUnavailable && turnDurationMs === undefined && !additionalCosts?.length && !estimatedAmounts?.length && !actualAmounts?.length && !userTurnAmounts?.length && !userTurnConversationAmounts?.length && !perModelCost?.length && !videoSettlements?.length) return null;
 
   const cacheDenominator = inputTokens + cacheReadTokens + cacheCreateTokens;
   const cacheHitRate = !input.cacheUsageUnavailable && cacheDenominator > 0 ? cacheReadTokens / cacheDenominator : null;
@@ -271,6 +314,7 @@ export function buildTurnUsageDetails(input: BuildTurnUsageDetailsInput): TurnUs
 
   return {
     ...normalizeUsageBillingSource(input),
+    ...(openmoBilling && { openmoBilling }),
     ...(additionalCosts?.length ? { additionalCosts } : {}),
     ...(videoSettlements ? { videoSettlements } : {}),
     ...(actualAmounts?.length && { actualAmounts }),
@@ -304,6 +348,7 @@ export function normalizeTurnUsageDetails(value: unknown, costUsdIsEstimate = fa
   return (
     buildTurnUsageDetails({
       ...normalizeUsageBillingSource(raw),
+      openmoBilling: normalizeOpenMoBilling(raw.openmoBilling),
       costUsdIsEstimate,
       actualAmounts: Array.isArray(raw.actualAmounts) ? raw.actualAmounts : undefined,
       userTurnAmounts: Array.isArray(raw.userTurnAmounts) ? raw.userTurnAmounts : undefined,

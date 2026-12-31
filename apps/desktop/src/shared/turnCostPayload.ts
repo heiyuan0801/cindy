@@ -1,7 +1,9 @@
+import type { OpenMoBalance, OpenMoBillingScope } from './openmoBilling.js';
 import type { RegionalMoney } from './regionalMoney.js';
 import type { TurnUsageDetails } from './turnUsageDetails.js';
 
 export interface MessageTurnCostPayload {
+  openmoBalance?: OpenMoBalance & OpenMoBillingScope & { userId?: string };
   sessionId: string;
   clientId: string;
   turnMoney?: RegionalMoney;

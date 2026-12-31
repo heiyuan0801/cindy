@@ -4,7 +4,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({ invoke: vi.fn(), openLink: vi.fn(), input: null as any,
-  cloud: [] as any[], local: [] as any[], generation: 1, submit: null as any }));
+  openMo: false, candidates: vi.fn(), cloud: [] as any[], local: [] as any[], generation: 1, submit: null as any }));
+vi.mock('@/config/openmo', () => ({ get openMo() { return h.openMo ? { chat: false } : undefined; } }));
 vi.mock('react-native', () => ({
   View: ({ children }: any) => el('div', null, children),
   Pressable: ({ children, onPress, disabled, testID }: any) => el('button', { 'data-testid': testID, onClick: onPress, disabled }, children),
@@ -18,7 +19,10 @@ vi.mock('@/components/AppText', () => ({ Text: ({ children }: any) => el('span',
 vi.mock('@/device-link/DeviceLinkContext', () => ({ useDeviceLink: () => ({ invoke: h.invoke, openLink: h.openLink }) }));
 vi.mock('@/device-link/remoteResources', () => ({ invokeRemoteResourceAction: (...args: unknown[]) => h.invoke(...args) }));
 vi.mock('@/session/useHostTeammates', () => ({ useHostTeammates: () => ({ rows: h.local, loading: false, failed: false }) }));
-vi.mock('@/session/useBotGroupSettingsManagement', () => ({ useCloudGroupCandidates: () => ({ rows: h.cloud, loading: false, failed: false }) }));
+vi.mock('@/session/useBotGroupSettingsManagement', () => ({ useCloudGroupCandidates: (enabled: boolean) => {
+  h.candidates(enabled);
+  return { rows: h.cloud, loading: false, failed: !enabled };
+} }));
 vi.mock('@/session/BotGroupAvatars', () => ({ BOT_GROUP_ROW_AVATAR_SIZE: 32, BotGroupAvatar: () => null }));
 vi.mock('@/session/CompanionChoice', () => ({ CompanionChoice: () => null }));
 vi.mock('@/session/FormSheet', () => ({ FormSheet: ({ children, trailingAction }: any) => { h.submit = trailingAction; return el('div', null, children); } }));
@@ -31,7 +35,7 @@ const props = { visible: true, host: { deviceId: 'mac', deviceName: 'Mac' }, onl
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const render = () => act(async () => root.render(el(BotGroupCreateSheet, props)));
 beforeEach(() => {
-  vi.clearAllMocks(); h.generation = 1;
+  vi.clearAllMocks(); h.generation = 1; h.openMo = false;
   h.local = [{ key: 'local', host: props.host, item: { ref: { collectionId: 'teammates', kind: 'bot', id: 'local' },
     display: { title: 'Local' }, links: [] } }];
   h.cloud = [
@@ -45,6 +49,16 @@ beforeEach(() => {
   node = document.createElement('div'); root = createRoot(node);
 });
 afterEach(() => act(() => root.unmount()));
+
+it('does not mount group creation in OpenMo even when a computer supports it', async () => {
+  h.openMo = true;
+  await render();
+  expect(node.childElementCount).toBe(0);
+  expect(h.candidates).not.toHaveBeenCalled();
+  expect(h.openLink).not.toHaveBeenCalled();
+  expect(h.invoke).not.toHaveBeenCalled();
+  expect(created).not.toHaveBeenCalled();
+});
 
 it('selects an offline remote companion once and sends its external ID through the chosen host', async () => {
   await render();

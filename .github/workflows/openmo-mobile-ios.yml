@@ -1,0 +1,190 @@
+name: OpenMo iOS
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+      build_number:
+        type: string
+      draft:
+        type: boolean
+        default: true
+    secrets:
+      OPENMO_IOS_TEAM_ID:
+        required: false
+      OPENMO_IOS_CERT_P12_BASE64:
+        required: false
+      OPENMO_IOS_CERT_PASSWORD:
+        required: false
+      OPENMO_IOS_PROVISIONING_PROFILES_JSON:
+        required: false
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Mobile version (X.Y.Z)
+        type: string
+        required: true
+      build_number:
+        description: Optional store build number (defaults to the workflow run number)
+        type: string
+      signing_mode:
+        description: Select distribution signing or an unsigned archive check
+        type: choice
+        options: [auto, release, unsigned-check]
+        default: auto
+      upload_testflight:
+        description: Upload the verified distribution IPA to TestFlight
+        type: boolean
+        default: false
+      draft:
+        description: Keep the GitHub Release as a draft
+        type: boolean
+        default: true
+  push:
+    tags:
+      - 'openmo-mobile-v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: openmo-ios-${{ inputs.version || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 150
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      signing: ${{ steps.plan.outputs.signing }}
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_NO_DOTENV: '1'
+      NODE_OPTIONS: --max-old-space-size=8192
+      COCOAPODS_DISABLE_STATS: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - id: version
+        uses: ./.github/actions/openmo-mobile-prepare
+        with:
+          version: ${{ inputs.version }}
+          build_number: ${{ inputs.build_number }}
+      - name: Set the same configuration for Expo and the native archive
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+          APPLE: ${{ vars.OPENMO_APPLE_SIGNIN || '0' }}
+          PUSH: ${{ vars.OPENMO_PUSH || '0' }}
+          NOTIFICATION_EXTENSIONS: ${{ vars.OPENMO_IOS_NOTIFICATION_EXTENSIONS || '0' }}
+          WIDGETS: ${{ vars.OPENMO_IOS_WIDGETS || '0' }}
+          SHARE: ${{ vars.OPENMO_IOS_SHARE_EXTENSION || '0' }}
+        run: |
+          set -euo pipefail
+          for value in "$APPLE" "$PUSH" "$NOTIFICATION_EXTENSIONS" "$WIDGETS" "$SHARE"; do [[ "$value" == 0 || "$value" == 1 ]]; done
+          {
+            echo "OPENMO_MOBILE=1"
+            echo "OPENMO_MOBILE_VERSION=$VERSION"
+            echo "OPENMO_MOBILE_BUILD=$BUILD"
+            echo "OPENMO_APPLE_SIGNIN=$APPLE"
+            echo "OPENMO_PUSH=$PUSH"
+            echo "OPENMO_IOS_NOTIFICATION_EXTENSIONS=$NOTIFICATION_EXTENSIONS"
+            echo "OPENMO_IOS_APS_ENV=production"
+            echo "OPENMO_IOS_WIDGETS=$WIDGETS"
+            echo "OPENMO_IOS_SHARE_EXTENSION=$SHARE"
+          } >> "$GITHUB_ENV"
+      - id: plan
+        name: Validate app identity, signing inputs and enabled extensions
+        working-directory: apps/mobile
+        env:
+          SIGNING_MODE: ${{ inputs.signing_mode || 'auto' }}
+          UPLOAD_TESTFLIGHT: ${{ inputs.upload_testflight || false }}
+          OPENMO_IOS_TEAM_ID: ${{ secrets.OPENMO_IOS_TEAM_ID }}
+          OPENMO_IOS_CERT_P12_BASE64: ${{ secrets.OPENMO_IOS_CERT_P12_BASE64 != '' && 'set' || '' }}
+          OPENMO_IOS_CERT_PASSWORD: ${{ secrets.OPENMO_IOS_CERT_PASSWORD != '' && 'set' || '' }}
+          OPENMO_IOS_PROVISIONING_PROFILES_JSON: ${{ secrets.OPENMO_IOS_PROVISIONING_PROFILES_JSON }}
+          OPENMO_ASC_KEY_ID: ${{ secrets.OPENMO_ASC_KEY_ID != '' && 'set' || '' }}
+          OPENMO_ASC_ISSUER_ID: ${{ secrets.OPENMO_ASC_ISSUER_ID != '' && 'set' || '' }}
+          OPENMO_ASC_PRIVATE_KEY_P8_BASE64: ${{ secrets.OPENMO_ASC_PRIVATE_KEY_P8_BASE64 != '' && 'set' || '' }}
+        run: node scripts/openmo-ios.mjs plan
+      - name: Prepare Xcode, CocoaPods and Rust
+        env:
+          XCODE_PATH: ${{ vars.OPENMO_IOS_XCODE_PATH }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$XCODE_PATH" ]]; then
+            XCODE_PATH="$(node -e '
+              const installed = require("node:fs").readdirSync("/Applications");
+              const match = installed.filter(n => /^Xcode_\d+(\.\d+){1,2}\.app$/.test(n))
+                .sort((a,b) => b.localeCompare(a, "en", { numeric: true }))[0];
+              if (!match) { console.error(installed.filter(n => n.startsWith("Xcode"))); process.exit(1); }
+              console.log("/Applications/" + match);')"
+          fi
+          [[ "$XCODE_PATH" =~ ^/Applications/Xcode(_[0-9]+(\.[0-9]+){1,2})?\.app$ && -d "$XCODE_PATH/Contents/Developer" ]]
+          export DEVELOPER_DIR="$XCODE_PATH/Contents/Developer"
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          xcodebuild -version
+          ruby --version
+          pod --version
+          pod --version | ruby -rrubygems -e 'v = Gem::Version.new(STDIN.read.strip); abort unless !v.prerelease? && Gem::Requirement.new(">= 1.16", "< 2").satisfied_by?(v)'
+          simulator=aarch64-apple-ios-sim
+          if [[ "$(uname -m)" == x86_64 ]]; then simulator=x86_64-apple-ios; fi
+          rustup toolchain install stable --profile minimal --target aarch64-apple-ios --target "$simulator"
+          rustup default stable
+      - name: Generate OpenMo iOS project
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          pnpm exec expo prebuild --platform ios --no-install
+          cd ios
+          pod install
+      - name: Archive and verify OpenMo
+        working-directory: apps/mobile
+        env:
+          IOS_SIGNING: ${{ steps.plan.outputs.signing }}
+          OPENMO_IOS_TEAM_ID: ${{ steps.plan.outputs.signing == 'release' && secrets.OPENMO_IOS_TEAM_ID || '' }}
+          OPENMO_IOS_CERT_P12_BASE64: ${{ steps.plan.outputs.signing == 'release' && secrets.OPENMO_IOS_CERT_P12_BASE64 || '' }}
+          OPENMO_IOS_CERT_PASSWORD: ${{ steps.plan.outputs.signing == 'release' && secrets.OPENMO_IOS_CERT_PASSWORD || '' }}
+          OPENMO_IOS_PROVISIONING_PROFILES_JSON: ${{ steps.plan.outputs.signing == 'release' && secrets.OPENMO_IOS_PROVISIONING_PROFILES_JSON || '' }}
+        run: bash scripts/openmo-ios-archive.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.plan.outputs.signing == 'release'
+        with:
+          name: openmo-ios
+          path: ipas/
+          if-no-files-found: error
+      - name: Upload to TestFlight
+        if: github.event_name == 'workflow_dispatch' && inputs.upload_testflight && steps.plan.outputs.signing == 'release'
+        env:
+          KEY_ID: ${{ secrets.OPENMO_ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.OPENMO_ASC_ISSUER_ID }}
+          KEY_DATA: ${{ secrets.OPENMO_ASC_PRIVATE_KEY_P8_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$KEY_ID" =~ ^[A-Z0-9]{10}$ && "$ISSUER_ID" =~ ^[a-fA-F0-9-]{36}$ ]]
+          (cd ipas && shasum -a 256 -c SHA256SUMS-ios.txt)
+          work="$(mktemp -d "$RUNNER_TEMP/openmo-asc.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          cd "$work"
+          export API_PRIVATE_KEYS_DIR="$work/private_keys"
+          mkdir "$API_PRIVATE_KEYS_DIR"
+          printf '%s' "$KEY_DATA" | tr -d '[:space:]' | /usr/bin/base64 -D > "$API_PRIVATE_KEYS_DIR/AuthKey_$KEY_ID.p8"
+          unset KEY_DATA
+          xcrun altool --upload-app --type ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID" \
+            --file "$GITHUB_WORKSPACE/ipas/OpenMo-$OPENMO_MOBILE_VERSION-ios-release.ipa"
+
+  release:
+    needs: ios
+    if: needs.ios.outputs.signing == 'release'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/openmo-mobile-publish.yml
+    with:
+      platform: ios
+      version: ${{ needs.ios.outputs.version }}
+      signing: release
+      draft: ${{ github.event_name == 'push' || inputs.draft }}

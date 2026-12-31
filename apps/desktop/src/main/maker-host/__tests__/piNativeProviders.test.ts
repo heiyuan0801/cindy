@@ -2048,7 +2048,7 @@ describe('buildPiNativeProvidersFromConfigs', () => {
     expect([...(parsed.get('openai-codex') ?? [])]).toEqual(['gpt-5.6-sol', 'gpt-5.6-terra']);
   });
 
-  const bundledPiPath = path.join(process.cwd(), 'apps/pi-bin/darwin-arm64/pi');
+  const bundledPiPath = path.resolve(import.meta.dirname, '../../../../../pi-bin/darwin-arm64/pi');
   it('retries a transient null PI probe instead of caching it for the process lifetime', async () => {
     const binaryPath = path.join(process.cwd(), 'pi-temp-dir-probe-failure');
     const mkdtempSpy = vi
@@ -2108,12 +2108,19 @@ describe('buildPiNativeProvidersFromConfigs', () => {
     }
     expect(catalog?.get('openai-codex')?.get('gpt-5.6-sol')?.api).toBe('openai-codex-responses');
     expect(catalog?.get('xai')?.get('grok-4.5')?.api).toBe('openai-responses');
-    expect(catalog?.get('xai')?.get('grok-build-0.1')?.api).toBe('openai-responses');
+    expect(catalog?.get('xai')?.get('grok-4.6')?.api).toBe('openai-responses');
+    expect(catalog?.get('xai')?.get('grok-4.7')?.api).toBe('openai-responses');
+    expect(catalog?.get('xai')?.has('grok-build-0.1')).toBe(false);
     const anthropicModels = [...(catalog?.get('anthropic')?.values() ?? [])];
     expect(anthropicModels.length).toBeGreaterThan(0);
     expect(anthropicModels.every((model) => model.api === 'anthropic-messages')).toBe(true);
     expect(resolvePiBundledApiByModelId(catalog ?? undefined, 'glm-5.2')).toBe('openai-completions');
-    expect(catalog?.get('zai')?.get('glm-5.2')).toMatchObject({
+    expect(catalog?.get('qwen-token-plan')?.get('glm-5.2')).toMatchObject({
+      api: 'openai-completions',
+      baseUrl: 'https://token-plan.maas.qwencloudapi.com/compatible-mode/v1',
+    });
+    expect(catalog?.get('zai')?.has('glm-5.2')).toBe(false);
+    expect(catalog?.get('zai')?.get('glm-5.4')).toMatchObject({
       api: 'openai-completions',
       baseUrl: 'https://api.z.ai/api/coding/paas/v4',
     });

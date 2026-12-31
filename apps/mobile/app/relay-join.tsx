@@ -22,6 +22,7 @@ import {
 } from '@cindy/device-link';
 
 import { useAuth } from '@/auth/AuthContext';
+import { openMo } from '@/config/openmo';
 import { getMobileAuthOwner } from '@/auth/authOwnerGeneration';
 import { useChatClient } from '@/chat/useChatServer';
 import {
@@ -386,7 +387,8 @@ export default function RelayJoinScreen() {
     content = (
       <>
         <RelayIdentity info={phase.info} baseUrl={link.baseUrl} />
-        <Text style={styles.body}>{t('relay.join.body')}</Text>
+        <Text style={styles.body}>{openMo ? t('relay.join.openmoBody') : t('relay.join.body')}</Text>
+        {openMo?.push ? <Text style={styles.note}>{t('relay.join.openmoPush')}</Text> : null}
         {switchNote ? <Text style={styles.note}>{switchNote}</Text> : null}
         <View style={styles.actions}>
           <MainWindowActionButton
