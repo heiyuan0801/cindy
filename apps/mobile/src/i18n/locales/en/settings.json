@@ -17,7 +17,7 @@
     "missing": "Not installed"
   },
   "openmoPush": {
-    "privacy": "Get alerts when a task finishes, fails or needs your attention. Alerts omit conversation content.",
+    "privacy": "Get alerts when a session finishes, fails or needs your attention. Alerts omit conversation content.",
     "pending": "This relay has not confirmed delivery support. Background alerts may not arrive."
   },
   "openmoAccount": {
