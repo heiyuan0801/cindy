@@ -20,8 +20,19 @@ test('OpenMo verifies the actual APK signer across Android Build Tools 36 and 37
   const [pem, other] = rootCertificates;
   const expected = createHash('sha256').update(new X509Certificate(pem).raw).digest('hex');
   for (const label of ['Signer #1', 'V3.0 Signer:']) {
-    const summary = `${label} certificate SHA-256 digest: ${expected}\n`;
+    const summary = [
+      'Verified using v1 scheme (JAR signing): true',
+      'Verified using v2 scheme (APK Signature Scheme v2): true',
+      'Verified using v3 scheme (APK Signature Scheme v3): true',
+      'Verified using v3.1 scheme (APK Signature Scheme v3.1): false',
+      `${label} certificate SHA-256 digest: ${expected}\n`,
+    ].join('\n');
     verifyOpenMoApkSigner(summary + pem, expected);
+    for (const scheme of ['v1', 'v2', 'v3']) {
+      const invalid = summary.replace(new RegExp('using ' + scheme + ' scheme .*: true'), 'using ' + scheme + ' scheme (invalid): false');
+      assert.throws(() => verifyOpenMoApkSigner(invalid + pem, expected), new RegExp(scheme + ' signature'));
+    }
+    assert.throws(() => verifyOpenMoApkSigner(pem, expected), /v1 signature/);
     assert.throws(() => verifyOpenMoApkSigner(summary, expected), /exactly one/);
     assert.throws(() => verifyOpenMoApkSigner(summary + other, expected), /does not match/);
     assert.throws(() => verifyOpenMoApkSigner(summary + pem + '\n' + other, expected), /exactly one/);

@@ -255,6 +255,11 @@ const RELEASE_SIGNING_CONFIG_SNIPPET = `        release {
             storePassword System.getenv("XDT_ANDROID_KEYSTORE_PASSWORD")
             keyAlias System.getenv("XDT_ANDROID_KEY_ALIAS")
             keyPassword System.getenv("XDT_ANDROID_KEY_PASSWORD")
+            if (System.getenv("OPENMO_MOBILE") == "1") {
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
         }
 `;
 

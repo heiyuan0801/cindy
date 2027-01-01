@@ -212,6 +212,7 @@ describe('patchBuildGradleSigning', () => {
     expect(out).toMatch(/release\s*\{[\s\S]*?signingConfig signingConfigs\.release/);
     expect(out).toMatch(/debug\s*\{\s*signingConfig signingConfigs\.debug/);
     expect(out).toContain('storePassword System.getenv("XDT_ANDROID_KEYSTORE_PASSWORD")');
+    expect(out).toMatch(/if \(System\.getenv\("OPENMO_MOBILE"\) == "1"\) \{\s*enableV1Signing = true\s*enableV2Signing = true\s*enableV3Signing = true\s*\}/);
     expect(out).not.toContain('storePassword System.getenv("XDT_ANDROID_KEYSTORE_PASSWORD") \'');
   });
   it('幂等:已 patch 再跑原样返回', () => {

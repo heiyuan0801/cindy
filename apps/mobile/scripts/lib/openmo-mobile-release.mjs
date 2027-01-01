@@ -10,6 +10,10 @@ export function verifyOpenMoApkSigner(output, expected) {
   if (actual !== normalizeAndroidCertificateSha256(expected)) {
     throw new Error('APK signer does not match the OpenMo release keystore');
   }
+  for (const scheme of ['v1', 'v2', 'v3']) {
+    const line = new RegExp('^Verified using ' + scheme + ' scheme [^\\r\\n]*: true\\r?$', 'm');
+    if (!line.test(output)) throw new Error('OpenMo APK failed ' + scheme + ' signature verification');
+  }
 }
 
 export function versionInputs(env) {
