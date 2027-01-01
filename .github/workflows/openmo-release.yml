@@ -202,7 +202,7 @@ jobs:
           set -euo pipefail
           mkdir -p release-assets
           node apps/desktop/scripts/ci/openmo-sign-mac.mjs "${{ needs.plan.outputs.version }}" "${{ matrix.arch }}" "$PWD/release-assets"
-          echo "macos-${{ matrix.arch }}: Developer ID signed + Apple notarized" > "release-assets/.status-macos-${{ matrix.arch }}.txt"
+          echo "macOS ${{ matrix.arch }} 安装包已使用 Developer ID 签名并通过 Apple 公证。" > "release-assets/.status-macos-${{ matrix.arch }}.txt"
 
       - name: Ad-hoc sign and package unsigned macOS build
         if: steps.mac_sign.outputs.enabled != 'true'
@@ -215,7 +215,7 @@ jobs:
           ZIP_OUT="$PWD/release-assets/OpenMo-${{ needs.plan.outputs.version }}-darwin-${{ matrix.arch }}-unsigned.zip"
           /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$BUNDLE" "$ZIP_OUT"
           /usr/bin/unzip -tq "$ZIP_OUT"
-          echo "macos-${{ matrix.arch }}: Ad-hoc unsigned (configure Apple secrets for notarized release)" > "release-assets/.status-macos-${{ matrix.arch }}.txt"
+          echo "macOS ${{ matrix.arch }} 安装包仅使用临时签名，未通过 Apple 公证。" > "release-assets/.status-macos-${{ matrix.arch }}.txt"
 
       - name: Run packaged smoke test
         shell: bash
@@ -367,9 +367,9 @@ jobs:
           $destUpdate = Join-Path $outDir "OpenMo-$($env:VERSION)-win32-x64-update.zip"
           Compress-Archive -Path 'apps/desktop/out/OpenMo-win32-x64/*' -DestinationPath $destUpdate -Force
           $statusLine = if ($env:SIGNED -eq 'true') {
-            'windows-x64: Authenticode signed'
+            'Windows x64 安装包已使用 Authenticode 签名。'
           } else {
-            'windows-x64: Unsigned (configure Windows certificate secrets for Authenticode signing)'
+            'Windows x64 安装包尚未签名，系统可能提示未知发布者。'
           }
           Set-Content -Path (Join-Path $outDir '.status-windows-x64.txt') -Value $statusLine -Encoding utf8
 
@@ -481,7 +481,7 @@ jobs:
           DEB_DEST="$PWD/release-assets/OpenMo-${VERSION}-linux-amd64.deb"
           cp "$DEB_SRC" "$DEB_DEST"
           dpkg-deb --info "$DEB_DEST"
-          echo "linux-x64: Debian package (.deb)" > "release-assets/.status-linux-x64.txt"
+          echo "Linux x64 提供 Debian 安装包（.deb）。" > "release-assets/.status-linux-x64.txt"
 
       - name: Upload Linux release artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -512,9 +512,6 @@ jobs:
 
       - name: Generate checksums and release notes
         shell: bash
-        env:
-          VERSION: ${{ needs.plan.outputs.version }}
-          TAG: ${{ needs.plan.outputs.tag }}
         run: |
           set -euo pipefail
           cd dist
@@ -527,17 +524,11 @@ jobs:
           sha256sum "${assets[@]}" > SHA256SUMS.txt
           cat SHA256SUMS.txt
           {
-            echo "## OpenMo ${VERSION}"
-            echo ""
-            echo "### Build & Signing Status"
             for status_file in .status-*.txt; do
-              echo "- $(cat "$status_file")"
+              cat "$status_file"
+              echo
             done
-            echo ""
-            echo "### SHA-256 Checksums"
-            echo '```text'
-            cat SHA256SUMS.txt
-            echo '```'
+            echo "文件校验值见附件 SHA256SUMS.txt。"
           } > ../release-notes.md
           rm -f .status-*.txt
 

@@ -78,6 +78,7 @@ export function ProviderShareLinkDialog({
       try {
         const created = await providerShareManagementCommand({ action: 'create-link', providerId }, deviceId);
         if (seq !== requestSeq.current) return;
+        if (!created.link?.trim() || !Number.isFinite(Date.parse(created.expiresAt))) throw new Error('INVALID_SHARE_LINK');
         const createdAt = new Date().toISOString();
         setState({ status: 'ready', link: created.link, expiresAt: created.expiresAt, linkId: created.linkId, createdAt });
         onLinksChangedRef.current?.();
@@ -158,8 +159,15 @@ export function ProviderShareLinkDialog({
 
   return (
     <ProviderShareDialog open onOpenChange={(open) => { if (!open) onClose(); }} testId="provider-share-link-dialog">
-      <ProviderShareDialogTitle>{t('providerShare.link.title', { provider: providerLabel })}</ProviderShareDialogTitle>
-      <p className="mt-2 text-13 leading-[1.5] text-[var(--confirm-desc)]">{t('providerShare.link.description')}</p>
+      <ProviderShareDialogTitle>
+        {state.status !== 'ready' ? t('providerShare.manage.createLink')
+          : currentRevoked ? t('providerShare.link.revokedStatus')
+          : expired ? t('providerShare.link.expired')
+          : t('providerShare.link.title', { provider: providerLabel })}
+      </ProviderShareDialogTitle>
+      {state.status === 'ready' && !currentRevoked && !expired && (
+        <p className="mt-2 text-13 leading-[1.5] text-[var(--confirm-desc)]">{t('providerShare.link.description')}</p>
+      )}
       <OwnRelayCrossAccountNotice feature="providerShare" className="mt-1" />
 
       {state.status === 'error' ? (
@@ -192,7 +200,7 @@ export function ProviderShareLinkDialog({
               {copied ? t('providerShare.link.copied') : t('providerShare.link.copy')}
             </Button>
           </div>
-          <p className="mt-2.5 flex flex-wrap gap-1.5 text-12 text-[var(--text-secondary)] [font-variant-numeric:tabular-nums]">
+          {state.status === 'ready' && <p className="mt-2.5 flex flex-wrap gap-1.5 text-12 text-[var(--text-secondary)] [font-variant-numeric:tabular-nums]">
             {currentRevoked ? (
               <span data-testid="provider-share-link-countdown">{t('providerShare.link.revokedStatus')}</span>
             ) : (
@@ -200,15 +208,13 @@ export function ProviderShareLinkDialog({
                 <span>{t('providerShare.link.oneTime')}</span>
                 <span aria-hidden="true">·</span>
                 <span data-testid="provider-share-link-countdown">
-                  {state.status !== 'ready'
-                    ? t('providerShare.link.validFor24Hours')
-                    : formatShareExpiry(remainingMs, t)}
+                  {formatShareExpiry(remainingMs, t)}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>{t('providerShare.link.regenerateHint')}</span>
               </>
             )}
-          </p>
+          </p>}
         </>
       )}
 

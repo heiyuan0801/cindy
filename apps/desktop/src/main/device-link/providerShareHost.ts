@@ -7,6 +7,7 @@ import {
 
 import { activeOwnerScopeKey, getDataOwnerLifetime, isAppSessionBoundaryPending } from '../appSessionState.js';
 import { getAuthState, getDeviceId } from '../authManager.js';
+import { openMoShareSession } from './openmoProviderShare.js';
 import { createLogger } from '../logger.js';
 import { isPluginEngineOfferedToGuests } from '../maker-host/pluginEngineRemoteUse.js';
 import { agentNetPoolGuest, isAgentNetPoolGuest } from './agentNetPoolGuest.js';
@@ -185,7 +186,7 @@ function restoreRemoteLinkState(scope: string | null): RetainedRemoteLinkState {
 }
 
 function current(rt: Runtime): boolean {
-  return runtime === rt && !rt.stopped && getAuthState().isAuthenticated && !isAppSessionBoundaryPending()
+  return runtime === rt && !rt.stopped && (!!openMoShareSession() || getAuthState().isAuthenticated) && !isAppSessionBoundaryPending()
     && providerShareOwnerKey() === rt.scope && getDataOwnerLifetime() === rt.ownerLifetime;
 }
 

@@ -1,4 +1,5 @@
 import { isProviderShareInvitation } from './providerShareApi.js';
+import { OPENMO_RELAY_ORIGIN } from './openmoRelay.js';
 import { sharedTaskInvitationServer, type SharedTaskInvitationApp } from './sharedTaskInvitation.js';
 
 export const PROVIDER_SHARE_INVITATION_PATH = '/provider-share/join';
@@ -20,12 +21,13 @@ export function parseProviderShareInvitationIntent(value: string): ProviderShare
   if (value.length > 4096) return null;
   try {
     const url = new URL(value);
-    if (!['cindy:', 'cindycn:', 'cindydev:'].includes(url.protocol) || url.username || url.password || url.port || url.hash) return null;
+    if (!['cindy:', 'cindycn:', 'cindydev:', 'openmo:'].includes(url.protocol) || url.username || url.password || url.port || url.hash) return null;
     if (url.host !== 'provider-share' || url.pathname !== '/join') return null;
     if ([...url.searchParams.keys()].some((key) => key !== 'invitation' && key !== 'server')) return null;
     if (url.searchParams.getAll('invitation').length !== 1 || url.searchParams.getAll('server').length !== 1) return null;
     const invitation = url.searchParams.get('invitation');
     const server = sharedTaskInvitationServer(url.searchParams.get('server') ?? '');
+    if (url.protocol === 'openmo:' && server !== OPENMO_RELAY_ORIGIN) return null;
     return isProviderShareInvitation(invitation) && server ? { invitation, server } : null;
   } catch {
     return null;

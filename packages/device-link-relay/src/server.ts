@@ -18,12 +18,16 @@ import { RELAY_VERSION } from './version';
 import { turnIceConfig } from './turn';
 import { createTurnIngress } from './turnIngress';
 import { OFFICIAL_ORIGIN, OpenMoDirectory } from './openmo';
+import { AppError } from '@cindy/device-link-sharing/errors';
+import { openProviderShares } from './openmoProviderShares';
+import { serveProviderInvitation } from './openmoSharePage';
 import { accountPushSubject, RelayPush } from './push';
 import { createPushDelivery, type PushDelivery } from './pushDelivery';
 import { parsePushRegistration, PushTokenStore } from './pushStore';
 
 const API_PREFIX = '/api/device-link';
 const WS_PATH = `${API_PREFIX}/ws`;
+const SHARE_PATH = API_PREFIX + '/provider-shares';
 const AGENT_NET_PATH = `${API_PREFIX}/agent-net`;
 const MAX_JSON_BODY_BYTES = 64 * 1024;
 const MAX_POLL_WAIT_MS = 25_000;
@@ -129,6 +133,7 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
   const hub = new Hub(store, store.ownerUserId, now, logger, { ...DEFAULT_HUB_LIMITS, ...options.hub }, { push, subject: manualSubject });
   const official = options.openMoOfficial
     ? new OpenMoDirectory(now, logger, { ...DEFAULT_HUB_LIMITS, ...options.hub }, push) : null;
+  const shares = official ? await openProviderShares(options.dataDir, now, { ...DEFAULT_HUB_LIMITS, ...options.hub }) : null;
   const agentNet = options.agentNet
     ? new AgentNetHub(logger, { ...DEFAULT_AGENT_NET_LIMITS, ...(typeof options.agentNet === 'object' ? options.agentNet : {}) })
     : null;
@@ -173,6 +178,17 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
 
   function authenticate(req: IncomingMessage): StoredDevice { return access(req).device; }
 
+  function shareSession(req: IncomingMessage) {
+    const credential = parseRelayAuthorization(req.headers.authorization);
+    const lease = credential && official?.find(credential);
+    if (!lease) return null;
+    return {
+      actor: { accountId: lease.directory.subject, deviceId: lease.device.deviceId },
+      key: lease.device.credentialHash,
+      valid: () => official?.find(credential) === lease,
+    };
+  }
+
   function requireOwner(req: IncomingMessage): StoredDevice {
     const device = authenticate(req);
     if (device.role !== 'owner') throw new RelayError('FORBIDDEN', 'only the owner device can manage this relay');
@@ -192,6 +208,7 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
       }
       official.revokeAccount(params[0]);
       await tokens.remove(accountPushSubject(params[0]));
+      await shares?.removeAccount(params[0]);
       sendEmpty(res, 204);
     });
   }
@@ -208,7 +225,7 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
       protocolVersion: PROTOCOL_VERSION,
       capabilities: { push: push.enabled },
       relayVersion: RELAY_VERSION,
-      features: ['pairing-v1', 'device-signatures-v1', ...(official ? ['openmo-account-v1'] : []), ...(agentNet ? [AGENT_NET_RELAY_FEATURE] : [])],
+      features: ['pairing-v1', 'device-signatures-v1', ...(official ? ['openmo-account-v1', 'openmo-provider-share-v1'] : []), ...(agentNet ? [AGENT_NET_RELAY_FEATURE] : [])],
       ownerPublicKey: store.ownerPublicKey,
     });
   });
@@ -365,6 +382,17 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
       return;
     }
     try {
+      if (shares && req.method === 'GET' && url.pathname === '/provider-share/join' && !url.search) {
+        return serveProviderInvitation(res);
+      }
+      if (shares && (url.pathname === SHARE_PATH || url.pathname.startsWith(SHARE_PATH + '/'))) {
+        const session = shareSession(req);
+        if (!session) throw new RelayError('RELAY_CREDENTIAL_INVALID', 'account session required');
+        const body = req.method === 'POST' ? await readJson(req) : {};
+        const result = await shares.request(session, req.method ?? '', url.pathname.slice(SHARE_PATH.length), body);
+        if (!session.valid()) throw new RelayError('RELAY_CREDENTIAL_INVALID', 'session expired');
+        return sendJson(res, 200, result);
+      }
       if (url.pathname.startsWith(BLOB_PATH_PREFIX)) {
         await media.handleBlobRequest(req, res, url);
         return;
@@ -380,6 +408,9 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
       const pathExists = routes.some((entry) => entry.pattern.test(url.pathname));
       throw pathExists ? new RelayError('BAD_REQUEST', 'method not allowed') : new RelayError('NOT_FOUND', 'not found');
     } catch (error) {
+      if (error instanceof AppError && !res.headersSent) {
+        return sendJson(res, error.statusCode, { error: { code: error.code, message: error.code } });
+      }
       const relayError =
         error instanceof RelayError ? error : new RelayError('INTERNAL', 'internal relay error');
       if (!(error instanceof RelayError)) logger.error('request failed', { path: url.pathname.split('/').slice(0, 4).join('/') });
@@ -409,6 +440,15 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
       url = new URL(req.url ?? '/', 'http://relay.invalid');
     } catch {
       socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+      return;
+    }
+    if (shares && url.pathname === SHARE_PATH + '/ws') {
+      const session = shareSession(req);
+      if (!session) {
+        socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+        return;
+      }
+      wss.handleUpgrade(req, socket, head, ws => shares.sockets.attach(ws, session));
       return;
     }
     const credential = parseRelayAuthorization(req.headers.authorization);
@@ -465,6 +505,7 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
     close(closeOptions) {
       closing ??= (async () => {
         clearInterval(sweepTimer);
+        shares?.close();
         official?.close();
         await push.close();
         pairing.wakeAll();

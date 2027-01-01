@@ -52,6 +52,17 @@ function renderDialog(notes: ReleaseNotes[]) {
   );
 }
 
+function renderOpenMoRelease(text: string) {
+  renderDialog([{
+    version: '0.2.11',
+    date: '2027-01-01',
+    contributors: [],
+    sections: [],
+    topics: [{ id: 'openmo-github-release', title: 'OpenMo', text, contributors: [] }],
+  }]);
+  return screen.getByRole('alertdialog');
+}
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -67,6 +78,53 @@ beforeEach(() => {
 });
 
 describe('UpdateNoticeDialog 单栏版式', () => {
+  it('按章节和列表显示 GitHub 更新说明，略去重复标题、下载页脚和校验清单', () => {
+    const digest = 'a'.repeat(64);
+    const dialog = renderOpenMoRelease([
+      '## OpenMo 0.2.11 桌面版',
+      '### 本机听写',
+      '- 支持 **TinyASR**。',
+      '- 简繁中文共用一个包。',
+      '',
+      '### 安装',
+      '下载 `Setup.exe`。',
+      '',
+      '[官网下载](https://openmo.dev/download) · [源码](https://github.com/heiyuan0801/cindy)',
+      '',
+      '### SHA-256',
+      '```text',
+      digest + '  OpenMo-0.2.11-win32-x64-Setup.exe',
+      '```',
+      '### 其他更新',
+      '改进跨设备重连。',
+    ].join('\r\n'));
+    expect(within(dialog).getAllByRole('heading').map(el => el.textContent)).toEqual(
+      expect.arrayContaining(['本机听写', '安装', '其他更新']),
+    );
+    expect(within(dialog).getAllByRole('listitem').map(el => el.textContent)).toEqual([
+      '支持 TinyASR。', '简繁中文共用一个包。',
+    ]);
+    expect(dialog.querySelector('code')?.textContent).toBe('Setup.exe');
+    expect(dialog.textContent).toContain('改进跨设备重连。');
+    expect(dialog.textContent).not.toMatch(/##|OpenMo 0\.2\.11|SHA-256|官网下载|源码|a{64}/);
+  });
+
+  it('保留纯文字段落，把内联链接当作文字，不加载图片、脚本或外部内容', () => {
+    const dialog = renderOpenMoRelease([
+      '新增离线听写。',
+      '[简繁中文共用一个包](https://example.invalid/guide)',
+      '改进 [模型列表](https://example.invalid) 和 [设置](javascript:alert)。',
+      '![图片](https://example.invalid/tracker)',
+      '<img src="https://example.invalid/tracker" onerror="alert(1)">',
+      '<script>alert(1)</script>',
+    ].join('\n\n'));
+    for (const text of ['新增离线听写。', '简繁中文共用一个包', '改进 模型列表 和 设置。']) {
+      expect(within(dialog).getByText(text).tagName).toBe('P');
+    }
+    expect(dialog.querySelector('a, img, script, iframe')).toBeNull();
+    expect(dialog.textContent).not.toMatch(/example\.invalid|javascript:|alert\(/);
+  });
+
   it('贡献者名单每个版本只渲染一次,不再 chrome 与子头各一份', () => {
     renderDialog([topicNotes('0.1.21', ['Kafeifei', 'yan', 'Dash'])]);
     const joined = 'Kafeifei · yan · Dash';

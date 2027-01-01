@@ -635,7 +635,7 @@
     "guestDelegationLoadError": "Couldn’t load this setting. Try again."
   },
   "providerShare": {
-    "officialRelayNote": "Agent-Net shares use the relay specified in the invitation. The official OpenMo relay connects devices on the same account.",
+    "officialRelayNote": "To share models between OpenMo accounts, both people should select the official OpenMo relay. Agent-Net invitations use the relay specified in the invitation.",
     "owned": {
       "title": "Providers I Share"
     },

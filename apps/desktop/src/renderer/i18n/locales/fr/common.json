@@ -641,7 +641,7 @@
     "guestDelegationLoadError": "Impossible de charger ce réglage. Réessayez."
   },
   "providerShare": {
-    "officialRelayNote": "Les partages Agent-Net utilisent le relais indiqué dans l’invitation. Le relais officiel OpenMo relie les appareils du même compte.",
+    "officialRelayNote": "Pour partager des modèles entre comptes OpenMo, les deux personnes doivent choisir le relais officiel OpenMo. Agent-Net utilise le relais indiqué dans l’invitation.",
     "owned": {
       "title": "Fournisseurs que je partage"
     },

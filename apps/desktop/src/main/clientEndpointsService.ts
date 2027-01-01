@@ -711,6 +711,7 @@ function initOpenMoEndpoints(): boolean {
     ...bundled.endpoints,
     websiteUrl: OPENMO_ORIGIN,
     deviceLinkApiBaseUrl: OPENMO_RELAY_ORIGIN,
+    pluginApiBaseUrl: OPENMO_RELAY_ORIGIN,
     cloudInstanceApiBaseUrl: '',
     chatApiBaseUrl: '',
   });

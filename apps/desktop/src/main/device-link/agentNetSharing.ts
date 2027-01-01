@@ -20,6 +20,7 @@ import { identityFromSeed, signature, verifyCertificate, verifyDelegation, verif
 import { AgentNetClient } from '@cindy/agent-net-relay/client';
 import { activeOwnerScopeKey, getDataOwnerLifetime, isAppSessionBoundaryPending } from '../appSessionState.js';
 import { getCurrentUserId, getDeviceId, getAuthState, getActiveAuthRealm } from '../authManager.js';
+import { openMoShareSession } from './openmoProviderShare.js';
 import { getClientEndpoint } from '../clientEndpointsService.js';
 import { outboundFetch } from '../maker-host/outbound-fetch.desktop.js';
 import { serverApiFetch } from '../serverApiClient.desktop.js';
@@ -1031,6 +1032,7 @@ function business(state: Session, route: AgentNetSharingRoute): AgentNetSharingC
   state.clients.set(key, api); return api;
 }
 export function agentNetSharingRoute(kind: Kind, resourceId: string): AgentNetSharingRoute | null {
+  if (kind === 'provider-share' && openMoShareSession()) return null;
   return owner().vault.routes.find(r => r.kind === kind && r.resourceId === resourceId) ?? null;
 }
 function poolSharingRoute(kind: Kind, resourceId: string): AgentNetSharingRoute | null {
@@ -2049,6 +2051,7 @@ export function legacyProviderShareSource(): string {
   return providerShareSource(null, getActiveAuthRealm());
 }
 function reachableProviderShareLists(): ProviderShareSourceList[] {
+  if (openMoShareSession()) return [{ source: legacyProviderShareSource(), key: providerListKey(false) }];
   const selected = selectedAgentNetSharingRoute('provider-share');
   const routes = [...providerListOrigins(owner(), false, selected).values(), ...(agentNetAllowsLegacy() ? [null] : [])];
   return routes.map(route => ({ source: providerShareSource(route, getActiveAuthRealm()), key: providerListKey(false, route) }));

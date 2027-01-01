@@ -1,5 +1,15 @@
 {
   "schemaVersion": 1,
-  "publishers": {},
-  "reviewers": {}
+  "publishers": {
+    "ed25519:9595ff662e2ef1b9f01053a65b65cde4": {
+      "name": "OpenMo",
+      "publicKey": "MCowBQYDK2VwAyEA4XG3qRe4DUyNC2Q33WN8/P7PeeER/UATz9ckCy2ISko="
+    }
+  },
+  "reviewers": {
+    "ed25519:979567661e4a496356a538e5a192fcf0": {
+      "name": "OpenMo Review",
+      "publicKey": "MCowBQYDK2VwAyEAZGFhya+1N6INogPUj3/jYHBm9dFraZNxUKpCqn5no10="
+    }
+  }
 }

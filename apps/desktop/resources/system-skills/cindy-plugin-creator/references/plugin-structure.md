@@ -24,7 +24,7 @@ my-ghost/
 ```
 
 想看**真实完整范例**,浏览官方插件源码仓
-`github.com/makecindy/cindy-official-plugins`:仓库根下每个**含 ghost.json 的
+`github.com/heiyuan0801/cindy-official-plugins`（同步自上游 `github.com/makecindy/cindy-official-plugins`）:仓库根下每个**含 ghost.json 的
 一级目录**(cindy-art、cindy-github、cindy-web-search……)都是一个已上架插件的
 全部源码,各类能力(聊天卡片/
 面板/网络/设置页)都有现成写法可对照;`.tests`、`docs` 等无 ghost.json 的

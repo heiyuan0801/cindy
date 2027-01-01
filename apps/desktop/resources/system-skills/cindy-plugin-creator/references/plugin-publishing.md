@@ -28,8 +28,8 @@
 
 ### 8.1 发布到官方插件仓的额外门禁
 
-官方插件走 `github.com/makecindy/cindy-official-plugins` 的提交与审核流程。
-变更合入 `main` 后会自动提交 Global Plugin Platform，审核通过后才上架。
+OpenMo 官方与社区插件走 `github.com/heiyuan0801/cindy-official-plugins`（自动同步上游 `github.com/makecindy/cindy-official-plugins`）的提交与审核流程。
+变更合入 `main` 后会自动打包、签名并上架 OpenMo 插件市场（上游 Cindy 合入主干后亦会自动同步）。
 提交前查该仓当前的 `CONTRIBUTING.md`、本地化规则和 CI，并按其要求运行验证。
 
 - 四语言 locale 缺一不可（`zh-CN`、`en`、`ja`、`ko`）。允许回退的字段和新增语言以目标仓规则及 CI 为准。

@@ -635,7 +635,7 @@
     "guestDelegationLoadError": "无法读取这项设置，请重试。"
   },
   "providerShare": {
-    "officialRelayNote": "Agent-Net 分享使用邀请指定的中转。OpenMo 官方中转只连接同一账号下的设备。",
+    "officialRelayNote": "分享给其他 OpenMo 账号时，请双方在「远程连接」中选择 OpenMo 官方中转。使用 Agent-Net 邀请时，按邀请指定的中转连接。",
     "owned": {
       "title": "我分享的供应商"
     },

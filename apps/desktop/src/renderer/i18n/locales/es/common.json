@@ -641,7 +641,7 @@
     "guestDelegationLoadError": "No se pudo cargar este ajuste. Inténtalo de nuevo."
   },
   "providerShare": {
-    "officialRelayNote": "Las funciones compartidas de Agent-Net usan el retransmisor indicado en la invitación. El retransmisor oficial de OpenMo conecta dispositivos de la misma cuenta.",
+    "officialRelayNote": "Para compartir modelos entre cuentas de OpenMo, ambas personas deben usar el relé oficial de OpenMo. Las invitaciones de Agent-Net usan el relé indicado en la invitación.",
     "owned": {
       "title": "Proveedores que comparto"
     },

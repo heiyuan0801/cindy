@@ -1,7 +1,11 @@
 import { createHash } from 'node:crypto';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { openMoShareRequest, openMoShareSession } from './openmoProviderShare.js';
+import { relayScope } from './openmoRelayIdentity.js';
 
 import {
   ProviderShareScopeChangedError,
+  OPENMO_RELAY_ORIGIN,
   buildProviderShareLink,
   createProviderShareApi,
   parseProviderSharePeer,
@@ -36,13 +40,15 @@ export { rethrowProviderShareError };
 const ALLOWED_REDACTED_CODES = Object.keys(ACTIONABLE_CODES);
 
 function captureScope() {
-  const key = activeOwnerScopeKey();
+  const key = relayScope(activeOwnerScopeKey());
+  const relay = openMoShareSession();
   const endpoint = getClientEndpoint('deviceLinkApiBaseUrl');
   const selection = agentNetSelectionKey();
   return {
     key: JSON.stringify([key, endpoint]),
-    isCurrent: () => getAuthState().isAuthenticated && !isAppSessionBoundaryPending()
-      && activeOwnerScopeKey() === key && getClientEndpoint('deviceLinkApiBaseUrl') === endpoint && agentNetSelectionKey() === selection,
+    isCurrent: () => (relay ? openMoShareSession()?.credential === relay.credential : getAuthState().isAuthenticated)
+      && !isAppSessionBoundaryPending() && relayScope(activeOwnerScopeKey()) === key
+      && getClientEndpoint('deviceLinkApiBaseUrl') === endpoint && agentNetSelectionKey() === selection,
   };
 }
 
@@ -52,6 +58,7 @@ const legacyProviderShareApi = createProviderShareApi({
   async request(path, options) {
     try {
       if (!agentNetAllowsLegacy()) throwIpcError('DEVICE_LINK_NOT_CONNECTED', 'Encrypted sharing route required');
+      if (IS_OPENMO_DESKTOP) return await openMoShareRequest(path, options, ALLOWED_REDACTED_CODES);
       const retryableRead = options.method === 'GET' || path === '/api/device-link/provider-shares/preview';
       return await serverApiFetch<unknown>(path, {
         method: options.method,
@@ -86,6 +93,13 @@ const desktopAliasStore = {
     rememberAgentNetSharingAliases(route, aliases),
 };
 const listingApi = createProviderShareApi({ captureScope, request: async (path, options) => {
+  if (IS_OPENMO_DESKTOP && !isAgentNetActive()) {
+    if (!agentNetAllowsLegacy()) throwIpcError('DEVICE_LINK_NOT_CONNECTED', 'Encrypted sharing route required');
+    const response = await openMoShareRequest<{ shares: unknown[] }>(path, options, ALLOWED_REDACTED_CODES);
+    const key = path + ':legacy:' + OPENMO_RELAY_ORIGIN;
+    return { shares: response.shares, authoritySource: () => key, authorityCurrent: options.isCurrent,
+      authorityConfirmed: (source: string) => source === key && options.isCurrent() };
+  }
   const received = path.endsWith('/received');
   const legacy = () => serverApiFetch<unknown>(path, { method: options.method, body: options.body,
     baseUrl: () => { if (!options.isCurrent()) throw new ProviderShareScopeChangedError(); return getClientEndpoint('deviceLinkApiBaseUrl'); },
@@ -118,14 +132,14 @@ const aliasProviderShareApi = createProviderShareAliasApi({
   active: () => isAgentNetActive(),
   allowsLegacy: () => agentNetAllowsLegacy(),
   selectedRoute: () => selectedAgentNetSharingRoute('provider-share'),
-  alias: (category, id) => agentNetSharingAlias('provider-share', category, id),
+  alias: (category, id) => openMoShareSession() ? null : agentNetSharingAlias('provider-share', category, id),
   route: resourceId => agentNetSharingRoute('provider-share', resourceId),
   rememberService: route => rememberAgentNetSharingService(route),
   rememberHost: (resourceId, route) => rememberAgentNetSharingHost('provider-share', resourceId, route),
   rememberAliases: (route, aliases) => rememberAgentNetSharingAliases(route, aliases),
   rememberGuest: (route, memberId) => rememberAgentNetSharingGuest(route, memberId, { clearLocalPark: true }),
   retireGuest: resourceId => retireAgentNetSharingGuest('provider-share', resourceId),
-  forgetMember: (memberId, route) => forgetAgentNetProviderShareMember(memberId, route),
+  forgetMember: (memberId, route) => { if (!openMoShareSession()) forgetAgentNetProviderShareMember(memberId, route); },
   captureMemberCommit: (memberId, route) => captureAgentNetProviderShareMemberCommit(memberId, route),
   identityCard: (purpose, nonce) => fetchIdentityCard(purpose, nonce),
   deviceId: () => getDeviceId(),
@@ -146,12 +160,13 @@ export function providerShareHiddenByEncryptedOnly(shareId: string): boolean {
 }
 
 export function isLegacyProviderShareAvailabilityAllowed(): boolean {
+  if (IS_OPENMO_DESKTOP) return false;
   try { return agentNetAllowsLegacy(); }
   catch { return false; }
 }
 
 export function isAgentNetProviderShare(shareId: string | undefined, controller?: string): boolean {
-  if (!shareId) return false;
+  if (!shareId || openMoShareSession()) return false;
   try {
     if (agentNetSharingRoute('provider-share', shareId)) return true;
     if (typeof hasAgentNetProviderShareInLists === 'function' && hasAgentNetProviderShareInLists(shareId)) return true;
@@ -366,7 +381,7 @@ export function providerShareDelegationRetryAt(): number { return delegationChec
 
 export function providerShareOwnerKey(): string {
   const session = getActiveAppSession();
-  return `${session.mode}:${session.dataOwnerId ?? 'none'}`;
+  return relayScope(`${session.mode}:${session.dataOwnerId ?? 'none'}`);
 }
 
 export type IdentityCardPurpose = 'share-link' | 'share-request' | 'share-session';
@@ -376,9 +391,16 @@ export function sha256Hex(value: string): string {
 }
 
 export async function fetchIdentityCard(purpose: IdentityCardPurpose, nonce: string): Promise<string> {
+  if (IS_OPENMO_DESKTOP && !agentNetAllowsLegacy()) {
+    throwIpcError('DEVICE_LINK_NOT_CONNECTED', 'Encrypted sharing route required');
+  }
   const scope = captureScope();
   try {
-    const value = await serverApiFetch<{ card?: unknown }>('/api/me/identity-card', {
+    const value = IS_OPENMO_DESKTOP
+      ? await openMoShareRequest<{ card?: unknown }>('/api/device-link/provider-shares/identity', {
+          method: 'POST', body: { purpose, nonce }, isCurrent: scope.isCurrent,
+        }, ALLOWED_REDACTED_CODES)
+      : await serverApiFetch<{ card?: unknown }>('/api/me/identity-card', {
       method: 'POST',
       body: { audience: 'cindy-provider-share', purpose, nonce },
       baseUrl: () => {
@@ -406,6 +428,7 @@ export function providerShareLinkApp(): SharedTaskInvitationApp {
 }
 
 export function providerShareLinkFor(invitation: string): string {
+  if (openMoShareSession()) return buildProviderShareLink(invitation, OPENMO_RELAY_ORIGIN);
   const route = agentNetSharingAlias('provider-share', 'invitations', sha256Hex(invitation));
   if (route) return agentNetSharingInvitation('provider-share', route.resourceId, invitation, providerShareLinkApp())!;
   return buildProviderShareLink(invitation, getClientEndpoint('deviceLinkApiBaseUrl'), providerShareLinkApp());

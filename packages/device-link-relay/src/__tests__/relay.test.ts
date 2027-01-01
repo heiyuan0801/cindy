@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,6 +7,14 @@ import { PassThrough } from 'node:stream';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   acceptRelayDeviceCert,
+  buildProviderShareLink,
+  createProviderShareApi,
+  DeviceLinkClient,
+  parseProviderShareInvitationIntent,
+  parseProviderShareLink,
+  providerShareHostPeer,
+  providerShareGuestPeer,
+  PROVIDER_SHARE_RELAY_CAPABILITY,
   buildRelayJoinLink,
   computeRelayPairProof,
   createRelayJoinIdentity,
@@ -916,6 +924,130 @@ describe('OpenMo account relay', () => {
     const h = await setup();
     expect((await api(h.base, 'POST', enrollPath)).status).toBe(404);
     expect((await api(h.base, 'GET', '/api/device-link/relay/info')).json.features).not.toContain('openmo-account-v1');
+  });
+
+  it('uses a one-time OpenMo invitation and enforces membership on a separate scoped connection', async () => {
+    const cleanup = createRelayPairSecret(crypto);
+    const h = await setup({ openMoOfficial: true, publicUrl: origin, pushCleanupToken: cleanup });
+    const realFetch = globalThis.fetch;
+    const grants = new Map<string, unknown>();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      if (String(url).startsWith(h.base + '/')) return realFetch(url, init);
+      expect(url).toBe('https://openmo.dev/api/v1/relay/redeem');
+      const key = new Headers(init?.headers).get('authorization')!;
+      const grant = grants.get(key);
+      grants.delete(key);
+      return grant ? Response.json(grant) : new Response(null, { status: 401 });
+    });
+    const prefix = '/api/device-link/provider-shares';
+    const digest = (s: string) => createHash('sha256').update(s).digest('hex');
+    const enroll = async (account: string, deviceId: string, enabled: boolean) => {
+      const authorization = 'Bearer omrt_' + createRelayPairSecret(crypto);
+      grants.set(authorization, { account_id: account, device_id: deviceId, audience: origin,
+        public_key: createRelaySigningKey(crypto).publicKey });
+      const result = await api(h.base, 'POST', enrollPath, { headers: { authorization } });
+      const credential = result.json.credential as string;
+      const service = createProviderShareApi({
+        captureScope: () => ({ key: account, isCurrent: () => true }),
+        async request(path, options) {
+          const reply = await api(h.base, options.method, path, { credential, body: options.body });
+          if (reply.status !== 200) throw new Error(reply.json.error.code);
+          return reply.json;
+        },
+      });
+      const card = async (purpose: string, nonce: string): Promise<string> =>
+        (await api(h.base, 'POST', prefix + '/identity', { credential, body: { purpose, nonce } })).json.card;
+      const client = new DeviceLinkClient({
+        getWsUrl: () => h.base.replace(/^http/, 'ws') + prefix + '/ws',
+        getToken: async () => credential,
+        authorizationScheme: () => 'CindyRelay',
+        getHello: () => ({ capabilities: [PROVIDER_SHARE_RELAY_CAPABILITY], deviceName: 'OpenMo', platform: 'darwin',
+          appVersion: '0.2.11', remoteControlEnabled: enabled, busy: false }),
+        createWebSocket: (url, headers) => new WebSocket(url, { headers }),
+        scopedPeersOnly: true,
+      });
+      cleanups.push(async () => { client.stop(); });
+      await new Promise<void>(resolve => {
+        const stop = client.onStatusChange(status => { if (status === 'online') { stop(); resolve(); } });
+        client.start();
+      });
+      const issue = async () => service.createLink({ providerId: 'my-provider', providerLabel: 'My Provider', deviceName: 'Computer',
+        identityCard: await card('share-link', digest(deviceId + ':my-provider')) });
+      const join = async (token: string) => service.sendRequest(token, await card('share-request', digest(token)));
+      return { client, service, card, issue, join, credential };
+    };
+    const page = await fetch(h.base + '/provider-share/join');
+    expect(await page.text()).toContain('openmo://provider-share/join');
+    expect(page.headers.get('referrer-policy')).toBe('no-referrer');
+    expect((await api(h.base, 'GET', prefix, { credential: h.ownerCredential })).status).toBe(401);
+    const host = await enroll('71', 'desktop', true);
+    const guest = await enroll('72', 'another', false);
+    const outsider = await enroll('73', 'another', true);
+    await expect(guest.issue()).rejects.toThrow('DEVICE_LINK_NOT_CONNECTED');
+    const invitation = await host.issue();
+    const link = buildProviderShareLink(invitation.invitation, origin);
+    expect(parseProviderShareLink(link)?.server).toBe(origin);
+    const intent = (server: string) => 'openmo://provider-share/join?' + new URLSearchParams({ server, invitation: invitation.invitation });
+    expect(parseProviderShareInvitationIntent(intent(origin))).toEqual(parseProviderShareLink(link));
+    expect(parseProviderShareInvitationIntent(intent('https://random.example'))).toBeNull();
+    await expect(host.service.preview(invitation.invitation)).rejects.toThrow('PROVIDER_SHARE_SELF');
+    expect((await guest.service.preview(invitation.invitation)).state).toBe('unused');
+    const wrong = await outsider.card('share-request', digest(invitation.invitation));
+    await expect(guest.service.sendRequest(invitation.invitation, wrong)).rejects.toThrow('PROVIDER_SHARE_IDENTITY_INVALID');
+    const accepted = await guest.join(invitation.invitation);
+    expect(accepted.status).toBe('approved');
+    await expect(outsider.join(invitation.invitation)).rejects.toThrow('PROVIDER_SHARE_LINK_USED');
+    expect((await guest.service.listReceived())[0]).toMatchObject({ hostOnline: true, hostCapable: true, status: 'active' });
+    const open = { controllerName: 'OpenMo', protocolVersion: 1, appVersion: '0.2.11' };
+    const peer = providerShareHostPeer(invitation.shareId, 'desktop');
+    const memberId = accepted.memberId!;
+    const guestPeer = providerShareGuestPeer(invitation.shareId, memberId, 'another');
+    const seen: string[] = [];
+    host.client.onFrame(frame => {
+      if (frame.src !== guestPeer || !frame.id) return;
+      seen.push(frame.kind);
+      if (frame.kind === 'link-open') host.client.sendLinkAccept(frame.src, frame.id, { appVersion: '1', allowlistHash: 'test' });
+      if (frame.kind === 'invoke') host.client.sendInvokeResult(frame.src, frame.id, { ok: true, result: 'shared model' });
+    });
+    await expect(outsider.client.openLink(peer, open, 800)).rejects.toThrow();
+    expect(seen).toEqual([]);
+    await guest.client.openLink(peer, open, 1200);
+    expect(await guest.client.invoke(peer, { channel: 'maker:provider:list', args: [] })).toMatchObject({ ok: true, result: 'shared model' });
+    expect(seen).toContain('invoke');
+    await host.service.setMember(memberId, 'pause');
+    expect((await guest.service.listReceived())[0].status).toBe('paused');
+    await expect(guest.client.openLink(peer, open, 800)).rejects.toThrow();
+    await host.service.setMember(memberId, 'resume');
+    await guest.client.openLink(peer, open, 1200);
+    await host.service.setMember(memberId, 'remove');
+    expect(await guest.service.listReceived()).toHaveLength(0);
+    await expect(guest.client.openLink(peer, open, 800)).rejects.toThrow();
+    const second = await host.issue();
+    await host.service.revokeLink(second.linkId!);
+    await expect(outsider.join(second.invitation)).rejects.toThrow('PROVIDER_SHARE_LINK_USED');
+    const pending = await host.issue();
+    host.client.stop();
+    guest.client.stop();
+    outsider.client.stop();
+    await h.restart();
+    const returning = await enroll('71', 'desktop', true);
+    expect((await returning.service.listOwned())[0].links?.map(x => x.linkId)).toEqual([pending.linkId]);
+    h.clock.now += 25 * HOUR;
+    const late = await enroll('72', 'another', false);
+    await expect(late.join(pending.invitation)).rejects.toThrow('PROVIDER_SHARE_LINK_EXPIRED');
+    const owner = await enroll('71', 'desktop', true);
+    const fresh = await owner.issue();
+    await late.join(fresh.invitation);
+    expect((await late.service.listReceived())[0].status).toBe('active');
+    const removeAccount = (id: string) => api(h.base, 'DELETE', '/api/device-link/openmo/push-tokens/' + id, {
+      headers: { authorization: 'Bearer ' + cleanup },
+    });
+    expect((await removeAccount('72')).status).toBe(204);
+    expect((await owner.service.listOwned())[0].members).toHaveLength(0);
+    const last = await owner.issue();
+    expect((await removeAccount('71')).status).toBe(204);
+    const other = await enroll('73', 'other', false);
+    await expect(other.join(last.invitation)).rejects.toThrow('NOT_FOUND');
   });
 
   it('isolates directories, device signatures, media, pairing and routed traffic by verified website subject', async () => {

@@ -5,6 +5,7 @@ import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 
 import {
   hasRenderableContent,
+  OPENMO_RELEASE_TOPIC_ID,
   type RawReleaseNotes,
 } from '../shared/releaseNotesContent';
 
@@ -139,7 +140,7 @@ async function loadNotes(version: string): Promise<RawReleaseNotes | null> {
     const release = await openMoReleaseNotes(version).catch(() => null);
     const text = release?.body.trim();
     if (!release || !text) return null;
-    return { version, date: release.date, topics: [{ title: 'OpenMo', text }] };
+    return { version, date: release.date, topics: [{ id: OPENMO_RELEASE_TOPIC_ID, title: 'OpenMo', text }] };
   }
   const url = `${getBaseUrl()}/notice/${getPlatformKey()}/${version}.json?t=${Date.now()}`;
   return fetchCdnJson<RawReleaseNotes>(url);

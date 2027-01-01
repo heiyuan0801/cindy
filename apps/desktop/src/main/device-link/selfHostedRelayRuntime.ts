@@ -2397,6 +2397,7 @@ export function registerSelfHostedRelayIpc(): () => Promise<void> {
   const accountRelay = IS_OPENMO_DESKTOP ? new OpenMoRelaySession({
     crypto,
     fetch: (url, init) => fetch(url, init),
+    onUnavailable: stage => log.warn('OpenMo relay session unavailable', { stage }),
     changed(lease) {
       official = lease;
       if (!relayAlive(life) || isAppSessionBoundaryPending()) return;

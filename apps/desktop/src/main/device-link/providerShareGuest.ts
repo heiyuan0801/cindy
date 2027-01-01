@@ -1,4 +1,5 @@
 import {
+  OPENMO_RELAY_ORIGIN,
   parseProviderShareInvitationIntent,
   parseProviderShareLink,
   type ProviderShareAcceptResult,
@@ -6,6 +7,8 @@ import {
   type ProviderShareLinkPreview,
   type ProviderShareRequestState,
 } from '@cindy/device-link';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { openMoShareSession } from './openmoProviderShare.js';
 
 import { activeOwnerScopeKey, getDataOwnerLifetime, getActiveDataOwnerPushStamp, isAppSessionBoundaryPending } from '../appSessionState.js';
 import { getActiveAuthRealm, getAuthState } from '../authManager.js';
@@ -74,7 +77,7 @@ interface ResolvedLink {
 }
 
 const guest = createProviderShareGuestCore({
-  isAuthenticated: () => getAuthState().isAuthenticated,
+  isAuthenticated: () => !!openMoShareSession() || getAuthState().isAuthenticated,
   authRealm: () => getActiveAuthRealm(),
   isBoundaryPending: () => isAppSessionBoundaryPending(),
   ownerScopeKey: () => activeOwnerScopeKey(),
@@ -160,6 +163,11 @@ export async function resolveProviderShareLink(input: string | ProviderShareInvi
     ? parseProviderShareInvitationIntent(input) ?? parseProviderShareLink(input)
     : input;
   if (!intent) throwIpcError('INVALID_PARAMS', 'Invalid provider share link');
+  if (IS_OPENMO_DESKTOP) {
+    if (intent.server !== OPENMO_RELAY_ORIGIN) throwIpcError('REGION_MISMATCH', 'Unknown OpenMo share service');
+    if (!openMoShareSession()) throwIpcError('DEVICE_LINK_NOT_CONNECTED', 'OpenMo official relay required');
+    return { intent, region: null };
+  }
   const region = await crossRegionOfIntent(intent, getClientEndpoint('deviceLinkApiBaseUrl'));
   return { intent, region };
 }

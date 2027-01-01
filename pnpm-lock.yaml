@@ -1416,6 +1416,9 @@ importers:
       '@cindy/device-link-protocol':
         specifier: workspace:*
         version: link:../device-link-protocol
+      '@cindy/device-link-sharing':
+        specifier: workspace:*
+        version: link:../device-link-sharing
       ws:
         specifier: ^8.23.4
         version: 8.23.4

@@ -1154,6 +1154,31 @@ describe('ProviderShareManagePage', () => {
     expect(screen.getByTestId('provider-share-claude-email-callout')).toBeTruthy();
   });
 
+  it('only reports link creation after a successful response and allows retrying a failed request', async () => {
+    const original = command.getMockImplementation()!;
+    let retry = false;
+    command.mockImplementation(async cmd => {
+      if (cmd.action !== 'create-link') return original(cmd);
+      if (!retry) throw new Error('DEVICE_LINK_NOT_CONNECTED');
+      return { link: 'https://relay.openmo.dev/provider-share/join#' + 'a'.repeat(43),
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString() };
+    });
+    renderPage();
+    const create = await screen.findByRole('button', { name: 'providerShare.manage.createLink' });
+    await waitFor(() => expect((create as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(create);
+    const dialog = within(await screen.findByTestId('provider-share-link-dialog'));
+    await dialog.findByRole('alert');
+    expect(dialog.queryByText(/providerShare\.link\.title/)).toBeNull();
+    expect(dialog.queryByText('providerShare.link.description')).toBeNull();
+    expect(dialog.queryByRole('textbox')).toBeNull();
+    retry = true;
+    fireEvent.click(dialog.getByRole('button', { name: 'providerShare.link.regenerate' }));
+    expect((await dialog.findByRole('textbox') as HTMLInputElement).value).toMatch(/^https:\/\/relay\.openmo\.dev\//);
+    expect(dialog.getByText(/providerShare\.link\.title/)).toBeTruthy();
+    expect(dialog.queryByRole('alert')).toBeNull();
+  });
+
   it('lists unused share links and revokes them from both the manage page and link dialog', async () => {
     const linkA = 'a'.repeat(64);
     const linkB = 'b'.repeat(64);

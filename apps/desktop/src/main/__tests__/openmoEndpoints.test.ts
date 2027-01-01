@@ -34,7 +34,7 @@ it('starts packaged OpenMo without fetching configuration, including both sessio
       const loaded = await service.loadClientEndpointsForRealm(region, 'read-only');
       expect(loaded).toEqual(service.getResolvedClientEndpoints());
       expect(loaded.cdnBaseUrl).toMatch(/^https:\/\//);
-      expect(loaded.pluginApiBaseUrl).toMatch(/^https:\/\//);
+      expect(loaded.pluginApiBaseUrl).toBe('https://relay.openmo.dev');
       expect(loaded.githubApiBaseUrl).toMatch(/^https:\/\//);
       expect(loaded.chatApiBaseUrl).toBe('');
       service.activateClientEndpointRealm(region);
@@ -44,6 +44,8 @@ it('starts packaged OpenMo without fetching configuration, including both sessio
       expect(getDesktopChatServerEndpoint()).toBe('');
       expect(service.getClientEndpoint('websiteUrl')).toBe('https://openmo.dev');
       expect(service.getClientEndpoint('deviceLinkApiBaseUrl')).toBe('https://relay.openmo.dev');
+      expect(service.getClientEndpoint('pluginApiBaseUrl')).toBe('https://relay.openmo.dev');
+      expect(service.getBuildClientEndpoint('pluginApiBaseUrl')).toBe('https://relay.openmo.dev');
     }
     expect(netRequest).not.toHaveBeenCalled();
     expect(showMessageBoxSync).not.toHaveBeenCalled();

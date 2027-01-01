@@ -23,6 +23,7 @@ interface Ports {
   crypto: RelayAuthCrypto;
   fetch: typeof fetch;
   changed(lease: OpenMoRelayLease | null): void;
+  onUnavailable?(stage: 'access' | 'ticket' | 'enroll'): void;
 }
 
 interface State {
@@ -65,8 +66,21 @@ export class OpenMoRelaySession {
 
   resume() {
     const state = this.state;
-    if (!state || state.controller || Date.now() < state.renewAt) return;
+    if (!state || state.controller) return;
+    const remaining = state.renewAt - Date.now();
+    if (remaining > 0) {
+      if (state.refresh === undefined) {
+        state.refresh = setTimeout(() => {
+          if (this.state !== state) return;
+          state.refresh = undefined;
+          this.resume();
+        }, Math.min(remaining, 360000));
+        state.refresh.unref?.();
+      }
+      return;
+    }
     clearTimeout(state.refresh);
+    state.refresh = undefined;
     void this.enroll(state);
   }
 
@@ -100,15 +114,18 @@ export class OpenMoRelaySession {
     const timeout = setTimeout(() => controller.abort(), 20000);
     const { identity, key } = state;
     const { accountId, deviceId } = identity;
+    let stage: 'access' | 'ticket' | 'enroll' = 'access';
     try {
       const token = await identity.access();
       if (this.state !== state || !token || controller.signal.aborted) throw new Error('ACCOUNT_CHANGED');
+      stage = 'ticket';
       const grant = await this.post(WEBSITE + '/api/v1/relay/ticket', token, {
         device_id: deviceId, public_key: key.publicKey,
       }, controller.signal);
       if (this.state !== state || controller.signal.aborted || grant.account_id !== accountId ||
           grant.audience !== OPENMO_RELAY_ORIGIN || typeof grant.ticket !== 'string' ||
           !/^omrt_[A-Za-z0-9_-]{43}$/.test(grant.ticket)) throw new Error('INVALID_RELAY_GRANT');
+      stage = 'enroll';
       const started = Date.now();
       const { relayId, ownerPublicKey, credential, certificate, expiresIn, accountId: subject } =
         await this.post(API + '/openmo/enroll', grant.ticket, state.lease ? { previous: state.lease.credential } : {}, controller.signal);
@@ -132,7 +149,9 @@ export class OpenMoRelaySession {
       state.expiry = setTimeout(() => {
         if (this.state !== state || state.lease !== next) return;
         state.lease = undefined;
+        if (!state.failures) state.renewAt = 0;
         this.ports.changed(null);
+        if (this.state === state) this.resume();
       }, ttl);
       state.expiry.unref?.();
       state.renewAt = started + expiresIn * 600;
@@ -144,13 +163,11 @@ export class OpenMoRelaySession {
       }
     } catch {
       state.renewAt = Date.now() + Math.min(60000, 3000 * 2 ** Math.min(state.failures++, 5));
+      if (state === this.state && state.failures === 1) this.ports.onUnavailable?.(stage);
     } finally {
       clearTimeout(timeout);
       state.controller = undefined;
-      if (state === this.state) {
-        state.refresh = setTimeout(() => this.resume(), Math.max(1, state.renewAt - Date.now()));
-        state.refresh.unref?.();
-      }
+      if (state === this.state) this.resume();
     }
   }
 }

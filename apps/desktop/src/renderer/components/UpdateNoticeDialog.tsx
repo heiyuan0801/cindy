@@ -11,6 +11,8 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { OPENMO_RELEASE_TOPIC_ID } from '../../shared/releaseNotesContent';
+import { OpenMoReleaseBody } from '@/release-notes/OpenMoReleaseBody';
 import type {
   ReleaseNoteItem,
   ReleaseNoteSection,
@@ -191,7 +193,11 @@ function TopicList({ intro, topics }: { intro?: string; topics: ReleaseNoteTopic
           {intro}
         </div>
       )}
-      {topics.map((topic, i) => (
+      {topics.map((topic, i) => topic.id === OPENMO_RELEASE_TOPIC_ID ? (
+        <div key={topic.id} className={cn(CONTENT_COLUMN, 'py-3')}>
+          <OpenMoReleaseBody text={topic.text} />
+        </div>
+      ) : (
         <div key={`${i}-${topic.title}`} className={cn(CONTENT_COLUMN, 'py-3')}>
           <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
             {topic.emoji && <span className="text-15 leading-none">{topic.emoji}</span>}

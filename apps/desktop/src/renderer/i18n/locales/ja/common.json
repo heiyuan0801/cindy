@@ -635,7 +635,7 @@
     "guestDelegationLoadError": "この設定を読み込めませんでした。もう一度お試しください。"
   },
   "providerShare": {
-    "officialRelayNote": "Agent-Net の共有は招待で指定されたリレーを使用します。OpenMo 公式リレーは同じアカウントの端末同士を接続します。",
+    "officialRelayNote": "OpenMo アカウント間でモデルを共有するには、双方で OpenMo 公式リレーを選択してください。Agent-Net は招待で指定されたリレーを使用します。",
     "owned": {
       "title": "自分が共有したプロバイダー"
     },

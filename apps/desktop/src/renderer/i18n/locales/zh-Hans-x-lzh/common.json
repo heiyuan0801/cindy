@@ -635,7 +635,7 @@
     "guestDelegationLoadError": "此设未能读取，请再试。"
   },
   "providerShare": {
-    "officialRelayNote": "Agent-Net 之分享，循邀请所定中转。OpenMo 官驿仅通同一账号之诸机。",
+    "officialRelayNote": "与他人共享模型，双方须用 OpenMo 官驿。Agent-Net 之分享，循邀请所定中转。",
     "owned": {
       "title": "吾所分享之供方"
     },

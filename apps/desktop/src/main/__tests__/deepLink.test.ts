@@ -1031,6 +1031,15 @@ describe('redactConsumedDeepLinkInArgv', () => {
     expect(argv).toEqual(['electron.exe', '--flag', 'cindy://session/keep', 'cindy://consumed', 'cindy://consumed', 'cindy://consumed']);
     expect(parseDeepLink(url)?.type).toBe('provider-import');
   });
+  it('accepts OpenMo provider invitations only for the official relay', () => {
+    const join = (server: string) => 'openmo://provider-share/join?' +
+      new URLSearchParams({ invitation: 't'.repeat(43), server });
+    const link = join('https://relay.openmo.dev');
+    expect(parseDeepLink(link)).toEqual({ type: 'provider-share-join', link });
+    expect(parseDeepLink(join('https://relay.openmo.dev.example.org'))).toBeNull();
+    expect(parseDeepLink(link + '&invitation=' + 'b'.repeat(43))).toBeNull();
+  });
+
   it('parses provider share links and never keeps their invitation in argv', () => {
     const link = `cindy://provider-share/join?invitation=${'a'.repeat(43)}&server=${encodeURIComponent('https://device-link.cindy.app')}`;
     expect(parseDeepLink(link)).toEqual({ type: 'provider-share-join', link });

@@ -635,7 +635,7 @@
     "guestDelegationLoadError": "Gagal memuat pengaturan ini. Coba lagi."
   },
   "providerShare": {
-    "officialRelayNote": "Berbagi Agent-Net memakai relay yang ditentukan dalam undangan. Relay resmi OpenMo menghubungkan perangkat dengan akun yang sama.",
+    "officialRelayNote": "Untuk berbagi model antar akun OpenMo, kedua pengguna perlu memilih relai resmi OpenMo. Agent-Net memakai relai yang ada dalam undangan.",
     "owned": {
       "title": "Penyedia yang kamu bagikan"
     },

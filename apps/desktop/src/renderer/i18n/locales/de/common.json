@@ -635,7 +635,7 @@
     "guestDelegationLoadError": "Einstellung konnte nicht geladen werden. Versuche es erneut."
   },
   "providerShare": {
-    "officialRelayNote": "Agent-Net-Freigaben verwenden das in der Einladung angegebene Relay. Das offizielle OpenMo-Relay verbindet Geräte desselben Kontos.",
+    "officialRelayNote": "Für die Modellfreigabe zwischen OpenMo-Konten müssen beide das offizielle OpenMo-Relay verwenden. Bei Agent-Net gilt das Relay aus der Einladung.",
     "owned": {
       "title": "Von mir geteilte Anbieter"
     },

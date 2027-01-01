@@ -38,12 +38,16 @@ describe('OpenMo stable update channel', () => {
     })).rejects.toThrow('release_unsupported');
   });
 
-  it('passes GitHub notes through the text-only topic view and reuses successful requests', async () => {
+  it('identifies the GitHub release body and reuses successful requests', async () => {
     const { fetchReleaseNotes } = await import('../releaseNotesService');
     const body = 'OpenMo 更新\n<img src="https://example.invalid/a.png">';
     api.notes.mockResolvedValue({ body, date: '2026-12-02' });
     const [a, b] = await Promise.all([fetchReleaseNotes('1.5.0'), fetchReleaseNotes('1.5.0')]);
-    expect(a).toEqual({ version: '1.5.0', date: '2026-12-02', topics: [{ title: 'OpenMo', text: body }] });
+    expect(a).toEqual({
+      version: '1.5.0',
+      date: '2026-12-02',
+      topics: [{ id: 'openmo-github-release', title: 'OpenMo', text: body }],
+    });
     expect(b).toBe(a);
     expect(await fetchReleaseNotes('1.5.0')).toBe(a);
     expect(api.notes).toHaveBeenCalledExactlyOnceWith('1.5.0');

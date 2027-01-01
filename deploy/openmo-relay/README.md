@@ -6,6 +6,18 @@
 
 从仓库根目录执行 `pnpm --filter @cindy/device-link-relay bundle` 和 `node deploy/openmo-relay/build.mjs`。官方服务使用同版本的 `packages/device-link-relay/dist/core.mjs`、`packages/device-link-relay/dist/relay.mjs` 和 `deploy/openmo-relay/serve.mjs`。入口为 `node serve.mjs`，运行前确认数据目录、回环端口、反向代理、TURN 套接字和服务用户权限。升级前备份程序与状态并确认当前连接，回滚时避免用历史快照覆盖新配对。官方模式的 `/api/device-link/relay/info` 会声明 `openmo-account-v1`。该标记只反映中转能力，官网和客户端须同步支持。
 
+## OpenMo 跨账号模型分享
+
+两端桌面客户端都要支持 OpenMo 模型分享，并登录各自的官网账号，选择 OpenMo 官方中转。分享方在「远程连接」开启允许同账号设备控制本机，再到「模型供应商」选择供应商，打开「允许被远程调用」，进入「远程与分享」生成链接。主机须保持在线，调用使用分享方的模型额度。接收方从网页打开 OpenMo，在客户端核对来源后确认。链接在 24 小时内仅可领取一次，未用时可撤销，已加入成员可暂停或移除。
+
+中转沿用官网兑换的短期设备凭据。分享操作凭据只对当前账号、设备、用途和请求有效，60 秒内单次使用。自定义 v1 中转不提供跨账号模型分享。OpenMo 官方中转是受信任的转发方，能接触转发内容。仅允许加密连接的设置仍然生效。
+
+反向代理需要转发 `/api/device-link/` 及精确路径 `/provider-share/join`，参见 `nginx.conf.example`。邀请口令放在网址片段中，页面不会自动领取。请勿在日志、监控、工单中记录邀请地址、请求正文或认证头。跨账号通道使用单独的 `/api/device-link/provider-shares/ws`，按分享记录逐帧确认双方身份和成员状态。同账号设备目录与原签名连接保持隔离。
+
+分享状态位于单实例数据目录的 `openmo-provider-shares.json`，文件权限为 0600。保护好成员关系和供应商显示名，备份时与其他状态一同加密。恢复前核对已撤销链接和已移除成员，避免恢复旧授权。官网账号注销清理回调同时清理对应分享记录。
+
+先验证 `pnpm --filter @cindy/device-link-relay test` 和 `pnpm --filter @cindy/device-link-relay run interop`。更新前备份服务文件、校验清单和代理配置。启用启动校验的服务器须同步更新 `SHA256SUMS` 并核对全部条目。重启后检查 `/api/device-link/relay/info` 是否包含 `openmo-provider-share-v1`，邀请页应返回 200，未认证的创建请求应返回 401。确认新旧客户端的同账号连接都正常，再分发新版客户端。
+
 ## 可选的后台任务通知
 
 新版官方中转与自定义 v1 中转都能按平台启用推送。默认不开启。电脑需要在线并允许远控，手机须安装启用 OPENMO_PUSH 的版本并同意接收通知。请先在隔离环境按[移动端清单](../../docs/OPENMO-MOBILE-PLAN.md#后台任务通知与验收)验收。

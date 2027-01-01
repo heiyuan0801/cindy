@@ -2,6 +2,8 @@ import type { SupportedLocale } from './locale';
 
 export type NoticeLocale = SupportedLocale;
 
+export const OPENMO_RELEASE_TOPIC_ID = 'openmo-github-release';
+
 export interface RawItem {
   name: string;
   list: string[];

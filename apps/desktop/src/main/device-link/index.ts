@@ -1,5 +1,6 @@
 import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { relayAccountId, relayScope, onOpenMoRelayChange } from './openmoRelayIdentity.js';
+import { openMoShareSession, OPENMO_SHARE_WS } from './openmoProviderShare.js';
 import { logicalPoolShare, receivedHostPeer } from './agentNetPoolTarget.js';
 import { observeSleepDecision } from '../sleepAware.js';
 import { trackedNotification } from './notificationDismissal.js';
@@ -1931,14 +1932,17 @@ export function initDeviceLinkService(options: DeviceLinkServiceOptions = {}): v
       );
     },
   }, {
-    active: () => (activeSelfHostedRelay() !== null || isAgentNetActive()) && agentNetAllowsLegacy(),
+    active: () => (IS_OPENMO_DESKTOP ? !!openMoShareSession() : activeSelfHostedRelay() !== null || isAgentNetActive())
+      && agentNetAllowsLegacy(),
     useLegacyConnection: () => activeSelfHostedRelay() === null && isAgentNetActive(),
     options: {
       ...connectionOptions,
       transportAllowed: agentNetAllowsLegacy,
       getHello: () => hello(currentBusy()),
-      getWsUrl: officialWsUrl,
+      getWsUrl: () => IS_OPENMO_DESKTOP ? OPENMO_SHARE_WS : officialWsUrl(),
+      authorizationScheme: () => IS_OPENMO_DESKTOP ? 'CindyRelay' : 'Bearer',
       getToken: async () => {
+        if (IS_OPENMO_DESKTOP) return openMoShareSession()?.credential ?? null;
         await Promise.all([
           deviceNameReady,
           Promise.race([deviceModelReady, new Promise<void>((resolve) => setTimeout(resolve, 500))]),

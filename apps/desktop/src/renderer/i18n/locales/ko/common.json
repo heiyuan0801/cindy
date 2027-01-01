@@ -635,7 +635,7 @@
     "guestDelegationLoadError": "이 설정을 불러오지 못했습니다. 다시 시도하세요."
   },
   "providerShare": {
-    "officialRelayNote": "Agent-Net 공유는 초대에 지정된 중계를 사용합니다. OpenMo 공식 릴레이는 같은 계정에 로그인한 기기를 연결합니다.",
+    "officialRelayNote": "OpenMo 계정 간에 모델을 공유하려면 양쪽 모두 OpenMo 공식 릴레이를 선택하세요. Agent-Net은 초대에 지정된 릴레이를 사용합니다.",
     "owned": {
       "title": "내가 공유한 제공자"
     },

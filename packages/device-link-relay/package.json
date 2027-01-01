@@ -27,6 +27,7 @@
   "dependencies": {
     "@cindy/device-link": "workspace:*",
     "@cindy/device-link-protocol": "workspace:*",
+    "@cindy/device-link-sharing": "workspace:*",
     "ws": "^8.18.3"
   },
   "devDependencies": {

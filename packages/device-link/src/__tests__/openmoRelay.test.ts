@@ -28,8 +28,9 @@ function harness() {
     });
     return Response.json({ relayId, ownerPublicKey: key.publicKey, credential, accountId, expiresIn: 300, certificate });
   });
-  const session = new OpenMoRelaySession({ crypto, fetch: request, changed });
-  return { changed, session, request, grant, changeCert: () => { certId = 'other'; } };
+  const onUnavailable = vi.fn();
+  const session = new OpenMoRelaySession({ crypto, fetch: request, changed, onUnavailable });
+  return { changed, session, request, grant, onUnavailable, changeCert: () => { certId = 'other'; } };
 }
 
 beforeEach(() => { vi.useFakeTimers(); });
@@ -74,15 +75,52 @@ it('discards stale grants and certificates and never installs a route after logo
   }
 });
 
-it('retries a failed renewal with backoff and expires a stale route', async () => {
+it('keeps the renewal scheduled if the timer fires before the wall-clock deadline', async () => {
   const { session, request, changed } = harness();
   session.select(auth);
   await vi.advanceTimersByTimeAsync(1);
+  vi.setSystemTime(Date.now() - 8);
+  await vi.advanceTimersByTimeAsync(180000);
+  expect(request).toHaveBeenCalledTimes(2);
+  session.resume();
+  session.select(auth);
+  await vi.advanceTimersByTimeAsync(10);
+  expect(request).toHaveBeenCalledTimes(4);
+  await vi.advanceTimersByTimeAsync(180000);
+  expect(request).toHaveBeenCalledTimes(6);
+  expect(changed).toHaveBeenCalledOnce();
+  session.select(null);
+});
+
+it('cancels the re-armed timer on sign-out', async () => {
+  const { session, request, changed } = harness();
+  session.select(auth);
+  await vi.advanceTimersByTimeAsync(1);
+  vi.setSystemTime(Date.now() - 10);
+  await vi.advanceTimersByTimeAsync(180000);
+  session.select(null);
+  await vi.advanceTimersByTimeAsync(600000);
+  expect(request).toHaveBeenCalledTimes(3);
+  expect(request.mock.calls[2]?.[1]?.method).toBe('DELETE');
+  expect(changed).toHaveBeenLastCalledWith(null);
+});
+
+it('retries a failed renewal with backoff and expires a stale route', async () => {
+  const { session, request, changed, onUnavailable } = harness();
+  session.select(auth);
+  await vi.advanceTimersByTimeAsync(1);
+  const online = request.getMockImplementation()!;
   request.mockRejectedValue(new Error('offline'));
   await vi.advanceTimersByTimeAsync(299000);
   expect(changed).toHaveBeenCalledOnce();
   await vi.advanceTimersByTimeAsync(1000);
   expect(changed).toHaveBeenLastCalledWith(null);
   expect(request.mock.calls.length).toBeLessThan(12);
+  expect(onUnavailable.mock.calls).toEqual([['ticket']]);
+  request.mockImplementation(online);
+  await vi.advanceTimersByTimeAsync(60000);
+  expect(changed).toHaveBeenCalledTimes(3);
+  expect(changed).toHaveBeenLastCalledWith(expect.objectContaining({ accountId, deviceId }));
+  expect(request.mock.calls.at(-1)?.[1]?.body).toBe('{}');
   session.select(null);
 });

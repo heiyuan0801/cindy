@@ -641,7 +641,7 @@
     "guestDelegationLoadError": "Não foi possível carregar esta definição. Tente novamente."
   },
   "providerShare": {
-    "officialRelayNote": "As partilhas do Agent-Net usam o relay indicado no convite. O relay oficial da OpenMo liga dispositivos da mesma conta.",
+    "officialRelayNote": "Para partilhar modelos entre contas OpenMo, ambos devem escolher o retransmissor oficial do OpenMo. O Agent-Net usa o retransmissor indicado no convite.",
     "owned": {
       "title": "Fornecedores que partilho"
     },
