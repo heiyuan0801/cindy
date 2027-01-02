@@ -106,6 +106,7 @@ export class ConnectionPool {
     const host = new RemoteHost(cfg, {
       logger: this.deps.logger,
       hostKeys: this.deps.hostKeys,
+      jump: (id, hostname, port, signal) => this.requireHost(id).openJumpChannel(hostname, port, signal),
       captureDialAdmission: this.deps.captureDialAdmission,
       requestPassphrase: this.deps.requestPassphrase,
       captureReconnectTarget: this.deps.captureReconnectTarget,

@@ -14,6 +14,7 @@ import { LatestStatePushStage } from '../latestStatePushStage';
 import { ScheduleEventPushStage } from '../scheduleEventPushStage';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
+  CLOUD_WORKSPACE_CHANNEL,
   COMPANION_LIVE_CHANNEL,
   COMPANION_LIVE_VERSION,
   DeviceLinkClient,
@@ -123,6 +124,8 @@ import {
   setRemoteAgentHandler,
   clearControllerDisplayNames,
   getControllerDisplayName,
+  runInvoke,
+  setRemoteWorkingDirGuard,
   setControllerDisplayName,
   setControllerFallbackDisplayName,
   deactivateAllControllers,
@@ -1539,6 +1542,32 @@ describe('[1] link-accept 发送失败的有限重试', () => {
     controllerName: 'background catalog reader', protocolVersion: PROTOCOL_VERSION, appVersion: '1.0.0',
     capabilities: [DEVICE_LINK_CAPABILITY_BACKGROUND_LINK_V1],
   };
+  it('binds cloud directory reads to the paired account and discards late results on revocation', async () => {
+    const client = mkClient();
+    const peer = 'mobile';
+    const payload = { channel: CLOUD_WORKSPACE_CHANNEL, args: [{ action: 'hosts' }] };
+    const result = { kind: 'hosts' as const, hosts: [] };
+    const reader = vi.fn(async () => result);
+    projectOwner.current = { dataOwnerId: 'cloud-user', ownerGeneration: 1 };
+    setRemoteWorkingDirGuard(async () => true, reader);
+    try {
+      __testing.setActiveClient(client as never);
+      await expect(runInvoke(peer, payload)).resolves.toMatchObject({ ok: false });
+      __testing.handleLinkOpen(client as never, peer, 'open-phone', backgroundOpen);
+      await expect(runInvoke(sharedTaskGuestPeer('task', 'guest', 'phone'), payload)).resolves.toMatchObject({ ok: false });
+      await expect(runInvoke(peer, { ...payload, args: [{ action: 'connect' }] })).resolves.toMatchObject({ ok: false });
+      expect(reader).not.toHaveBeenCalled();
+      await expect(runInvoke(peer, payload)).resolves.toEqual({ ok: true, result });
+      reader.mockImplementationOnce(async () => {
+        projectOwner.current = { dataOwnerId: 'other', ownerGeneration: 2 };
+        return result;
+      });
+      await expect(runInvoke(peer, payload)).resolves.toMatchObject({ ok: false });
+    } finally {
+      setRemoteWorkingDirGuard(null);
+      projectOwner.current = undefined;
+    }
+  });
   it('forwards only a path-free project directory invalidation for the current owner', () => {
     const stamp = { dataOwnerId: 'test-project-owner', ownerGeneration: 1 };
     projectOwner.current = stamp;

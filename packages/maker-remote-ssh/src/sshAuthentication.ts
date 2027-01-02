@@ -229,6 +229,7 @@ export function effectiveAuthenticationFingerprint(host: HostConfig): string {
   if (host.authMethod === 'key') {
     return JSON.stringify({
       method: 'key',
+      jumpHost: host.jumpHost,
       identityFile: host.identityFile ?? null,
       unsupportedReason: host.sshAuthentication?.unsupportedReason ?? null,
     });
@@ -237,6 +238,7 @@ export function effectiveAuthenticationFingerprint(host: HostConfig): string {
   const endpoint = previewAgentEndpoint(metadata?.identityAgent);
   return JSON.stringify({
     method: 'agent',
+    jumpHost: host.jumpHost,
     marker: metadata?.marker ?? null,
     explicitPin: host.identityFile ?? null,
     identitiesOnly: metadata?.identitiesOnly ?? false,

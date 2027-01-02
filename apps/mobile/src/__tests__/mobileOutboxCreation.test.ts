@@ -234,6 +234,39 @@ function makeMockHarness(initial: DurableOutboxRecord, isCurrent = () => true) {
 }
 
 describe('createMobileOutboxCreationHandlers', () => {
+  it('pins the same SSH target in atomic creation, fallback and persisted retries', async () => {
+    const cloudWorkspace = { deviceId: 'pc-1', hostId: 'cs-dev', name: 'Cloud', path: '/repo/app' };
+    const record = makeRecord({ draft: makeDraft({ cloudWorkspace }) });
+    const harness = makeMockHarness(record);
+    const atomic = vi.fn(async () => { throw new Error('[UNSUPPORTED_CAPABILITY] fixture'); });
+    Object.assign(harness.host, { createSessionAndEnqueue: atomic });
+    const outcome = await harness.handlers.createSessionAndEnqueue(record,
+      { clientId: record.item.clientId, text: 'hello' } as QueuedRemoteMessage, harness.updateRecord);
+    expect(outcome).toEqual({ kind: 'unsupported' });
+    const pinned = { remoteHostId: 'cs-dev', workingDir: '/repo/app', agentKind: 'codex' };
+    expect(atomic).toHaveBeenCalledWith(expect.objectContaining(pinned));
+    expect(JSON.parse(JSON.stringify(harness.stored.creation)).draft.cloudWorkspace).toEqual(cloudWorkspace);
+    await harness.handlers.createMissingSession(harness.stored, harness.updateRecord);
+    expect(harness.host.createSession).toHaveBeenCalledWith(expect.objectContaining(pinned));
+    expect(harness.host.worktree.detectCwd).not.toHaveBeenCalled();
+  });
+
+  it('blocks a recovered cloud creation on a different desktop before issuing any host requests', async () => {
+    const cloudWorkspace = { deviceId: 'pc-2', hostId: 'cs-dev', name: 'Cloud', path: '/repo/app' };
+    const record = makeRecord({ draft: makeDraft({ cloudWorkspace }) });
+    const harness = makeMockHarness(record);
+    await expect(harness.handlers.createMissingSession(record, harness.updateRecord))
+      .rejects.toMatchObject({ failureKind: 'model' });
+    const atomic = vi.fn();
+    Object.assign(harness.host, { createSessionAndEnqueue: atomic });
+    await expect(harness.handlers.createSessionAndEnqueue(record,
+      { clientId: record.item.clientId, text: 'hello' } as QueuedRemoteMessage, harness.updateRecord))
+      .rejects.toMatchObject({ failureKind: 'model' });
+    expect(atomic).not.toHaveBeenCalled();
+    expect(harness.host.createSession).not.toHaveBeenCalled();
+    expect(harness.host.worktree.detectCwd).not.toHaveBeenCalled();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     outboxShareCatalogs.entries = [];

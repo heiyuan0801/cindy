@@ -6,6 +6,8 @@ import { getColdStartRevision, getColdStartValue, subscribeColdStart } from '@/s
 import { useWallpaper } from '@/theme/wallpaper';
 import { useWallpaperReadingSurface } from '@/theme/useWallpaperReadingSurface';
 import { NewSessionSelector } from '@/session/NewSessionSelector';
+import { OpenMoCloudWorkspace } from '@/session/OpenMoCloudWorkspacePicker';
+import { cloudProjectFromSession, cloudProjectPatch, isCloudDraftValid, type CloudProject } from '@/session/openmoCloudWorkspace';
 import { useOptionalHeaderHeight } from '@/session/useOptionalHeaderHeight';
 import { useRemoteProjectAliases as useProjectInfoSnapshots } from '@/session/remoteProjectAliases';
 import { ProjectSettingsSheet } from '@/session/ProjectSettingsSheet';
@@ -114,7 +116,7 @@ import {
 } from '@/session/durableOutbox';
 import { stripTrailingPathSeparators } from '@cindy/maker-shared/path-text';
 import { workspacePathsEqual } from '@/session/workspaceSelection';
-import { isSharedTaskPeer } from '@cindy/device-link';
+import { isScopedPeer, isSharedTaskPeer } from '@cindy/device-link';
 import {
   useRemoteDraftImagePreviews,
   type UseSyncedComposerDraftResult,
@@ -703,6 +705,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     deviceName?: string;
     deviceOptions?: string;
     workingDir?: string;
+    cloudSource?: string;
     deviceExplicit?: string;
     visualFocusComposer?: string;
     composerMorph?: string;
@@ -717,7 +720,11 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
   const routeDeviceId = String(params.deviceId ?? '');
   const shortcutVoiceId = readRouteString(params.shortcutVoiceId);
   const routeDeviceName = deviceDisplayName(routeDeviceId, typeof params.deviceName === 'string' ? params.deviceName : undefined);
-  const initialWorkingDir = readRouteString(params.workingDir);
+  const cloudSource = readRouteString(params.cloudSource);
+  const [initialCloud] = useState(() => cloudSource
+    ? cloudProjectFromSession(routeDeviceId, cloudSource, remoteSessionStore.getDeviceSessions(routeDeviceId))
+    : null);
+  const initialWorkingDir = cloudSource ? initialCloud?.path ?? null : readRouteString(params.workingDir);
   const visualFocusComposer = MOBILE_VISUAL_MOCK_ENABLED && readRouteString(params.visualFocusComposer) === '1';
   const [entryMorph] = useState(() => readComposerEntry(readRouteString(params.composerMorph) ?? undefined));
   const navigation = useNavigation();
@@ -851,7 +858,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
   );
   const projectOptions = useMemo(
     () => buildNewSessionProjectOptions({
-      sessions: workspaceSessions,
+      sessions: workspaceSessions.filter(session => !session.remoteHostId),
       deviceId: selectedDeviceId,
       projectAliases,
       registered: registeredProjects.rows,
@@ -908,9 +915,14 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
       ],
     );
   }, [invoke, recentWorkspaces, registeredProjects, selectedDeviceId, t]);
-  const [draft, setDraft] = useState<NewSessionDraft>(() => createInitialNewSessionDraft({
-    initialWorkingDir, visualInitialDraft, routeDraft: params.draft, suggestion: params.suggestion, t,
+  const [draft, setDraft] = useState<NewSessionDraft>(() => ({
+    ...createInitialNewSessionDraft({
+      initialWorkingDir, visualInitialDraft, routeDraft: params.draft, suggestion: params.suggestion, t,
+    }),
+    ...(initialCloud ? cloudProjectPatch(initialCloud) : {}),
   }));
+  const cloudWorkspace = draft.cloudWorkspace;
+  const localProjectDir = !cloudWorkspace && draft.workspaceKind === 'project' ? draft.workingDir.trim() : '';
   const [firstMessageStore] = useState(() => createNewSessionDraftTextStore(draft.firstMessage));
   const firstMessageRef = useRef(draft.firstMessage);
   const [planModeDraftOn, setPlanModeDraftOn] = useState(false);
@@ -923,7 +935,8 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
   const [creating, setCreating] = useState(false);
   const [createStartedAt, setCreateStartedAt] = useState<number | null>(null);
 
-  const [error, setError] = useState<NewSessionError | null>(() => newSessionErrorFromRoute(params));
+  const [error, setError] = useState<NewSessionError | null>(() =>
+    cloudSource && !initialCloud ? t('session.new.cloudInvalid') : newSessionErrorFromRoute(params));
   const [capabilitiesState, setCapabilitiesState] = useState<{
     key: string;
     value: MobileAgentCapabilities | null;
@@ -975,7 +988,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     pick: NewSessionRemoteAgentPick;
     restored?: true;
   } | null>(null);
-  const remoteAgentPick = remoteAgentChoice
+  const remoteAgentPick = !cloudWorkspace && remoteAgentChoice
     && remoteAgentChoice.controlledDeviceId === selectedDeviceId
     && remoteAgentChoice.pick.agentKind === draft.agentKind
     ? remoteAgentChoice.pick
@@ -991,7 +1004,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     return () => { subscription.remove(); };
   }, []);
   const pluginPushRefreshActive = pluginScreenFocused && pluginAppActive;
-  const pluginEngineDraftEligible = !!selectedDeviceId && !isSharedTaskPeer(selectedDeviceId);
+  const pluginEngineDraftEligible = !cloudWorkspace && !!selectedDeviceId && !isSharedTaskPeer(selectedDeviceId);
   const pluginEngines = usePluginEngines(
     maker,
     selectedDeviceId,
@@ -1029,13 +1042,13 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     [pluginEngines.engines, boundByokEngines, remotePluginEngines.engines],
   );
   const activePluginEngineRaw = useMemo(() => {
-    if (!pluginEngineChoice || pluginEngineChoice.controlledDeviceId !== selectedDeviceId) return null;
+    if (cloudWorkspace || !pluginEngineChoice || pluginEngineChoice.controlledDeviceId !== selectedDeviceId) return null;
     return resolveNewSessionPluginEngineSelection(
       allDraftPluginEnginesRaw,
       pluginEngineChoice.selection,
       pluginEngineChoice.permissionMode,
     );
-  }, [allDraftPluginEnginesRaw, pluginEngineChoice, selectedDeviceId]);
+  }, [cloudWorkspace, allDraftPluginEnginesRaw, pluginEngineChoice, selectedDeviceId]);
   const boundByokNeedsReselection = !!pluginEngineChoice && pluginEngineChoice.controlledDeviceId === selectedDeviceId
     && isBoundByokRoute(pluginEngineChoice.selection.providerId)
     && !activePluginEngineRaw;
@@ -1072,14 +1085,14 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
         : null),
     [modelGroupChoice, selectedDeviceId, activeHostModelGroup, hostModelGroupsUnsupported],
   );
-  const effectiveModelGroupId = activeHostModelGroup?.id ?? pendingModelGroupChoice?.id ?? null;
+  const effectiveModelGroupId = cloudWorkspace ? null : activeHostModelGroup?.id ?? pendingModelGroupChoice?.id ?? null;
   const effectiveModelGroupName =
     activeHostModelGroup?.name ?? pendingModelGroupChoice?.name ?? pendingModelGroupChoice?.id ?? null;
   const modelGroupDraftEffort = effectiveModelGroupId && modelGroupChoice?.id === effectiveModelGroupId
     ? (modelGroupChoice.effort ?? null)
     : null;
   const activeDraftSourceRoute = useMemo(() => {
-    if (effectiveModelGroupId || sourcePinned) return null;
+    if (cloudWorkspace || effectiveModelGroupId || sourcePinned) return null;
     const builtIn = remoteAgentPick ?? draft;
     const selected = pluginEnginePick ?? builtIn;
     if (!selected.providerId) return null;
@@ -1089,7 +1102,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
       modelId: selected.model,
       agentDeviceId: pluginEnginePick ? pluginEnginePick.agentDeviceId ?? null : remoteAgentPick?.deviceId ?? null,
     }, attachedSourceRouteChoice?.controlledDeviceId === selectedDeviceId ? attachedSourceRouteChoice.id : null);
-  }, [effectiveModelGroupId, sourcePinned, remoteAgentPick, draft.agentKind, draft.providerId, draft.model,
+  }, [cloudWorkspace, effectiveModelGroupId, sourcePinned, remoteAgentPick, draft.agentKind, draft.providerId, draft.model,
     pluginEnginePick, hostModelGroupsPayload, attachedSourceRouteChoice, selectedDeviceId]);
   const activeDraftSourceRouteId = activeDraftSourceRoute?.id ?? null;
   const collabLeadModel = useMemo<OrcaWorkerLeadModelDefault | null>(() => {
@@ -1155,9 +1168,9 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     orcaRole: null,
     workspaceKind: draft.workspaceKind,
     workingDir: draft.workingDir || null,
-    remoteHostId: null,
-  }), [draft.workingDir, draft.workspaceKind]);
-  const collabEligible = isOrcaCollabEligible(collabTarget)
+    remoteHostId: cloudWorkspace?.hostId ?? null,
+  }), [cloudWorkspace, draft.workingDir, draft.workspaceKind]);
+  const collabEligible = !cloudWorkspace && isOrcaCollabEligible(collabTarget)
     && (!pluginEnginePick?.agentDeviceId || workerAgentLocationSupported)
     && (remoteAgentPick === null || workerAgentLocationSupported);
   const collabTargetKey = orcaCollabDraftTargetKey(selectedDeviceId, draft.workspaceKind, draft.workingDir);
@@ -1490,8 +1503,8 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
   const capabilitiesSeqRef = useRef(0);
   const initialWorkspaceKeyRef = useRef<string | null>(null);
   const appliedDefaultDeviceKeyRef = useRef<string | null>(null);
-  const appliedPermissionMemoryRef = useRef(false);
-  const userTouchedWorkspaceRef = useRef(false);
+  const appliedPermissionMemoryRef = useRef(Boolean(initialCloud));
+  const userTouchedWorkspaceRef = useRef(!!cloudSource);
   const firstMessageInputRef = useRef<TextInputInstance>(null);
   const composerPillOpen = useComposerPillOpen(composerDock.enabled, () => firstMessageInputRef.current?.focus());
   const voiceRecordingActiveRef = useRef(false);
@@ -1506,7 +1519,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
   const voiceStartupSeqRef = useRef(0);
   const voiceControllerSessionRef = useRef<MobileVoiceControllerSession | null>(null);
   const voiceDictionaryLearningTrackerRef = useRef<MobileVoiceDictionaryLearningTracker | null>(null);
-  const userTouchedRuntimeRef = useRef(false);
+  const userTouchedRuntimeRef = useRef(Boolean(initialCloud));
   const [runtimeSettledDeviceId, setRuntimeSettledDeviceId] = useState<string | null>(null);
   const mountedAtRef = useRef(Date.now());
   const runtimeSettledSourceRef = useRef('');
@@ -1610,7 +1623,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
   );
   const modelRowsRef = useRef(modelRows);
   modelRowsRef.current = modelRows;
-  const remoteAgentSupported = !!selectedDeviceId
+  const remoteAgentSupported = !cloudWorkspace && !!selectedDeviceId
     && !isSharedTaskPeer(selectedDeviceId)
     && deviceProviders.providers.some(
       (provider) => typeof (provider as { remoteInvocationEnabled?: unknown }).remoteInvocationEnabled === 'boolean',
@@ -2060,7 +2073,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
   const worktreeConnectionEpoch = deviceConnectionEpoch;
   const worktreeTarget = {
     deviceId: selectedDeviceId ?? '',
-    workingDir: draft.workspaceKind === 'project' ? draft.workingDir.trim() : '',
+    workingDir: localProjectDir,
     probeGeneration: `${worktreeConnectionEpoch}\u0000${worktreePresenceEpoch}`,
   };
   worktreeBranchTargetRef.current = worktreeTarget;
@@ -2181,7 +2194,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     deviceLinkStatusRef,
     creating,
     creatingRef,
-    draft,
+    draft: cloudWorkspace ? { workspaceKind: 'project', workingDir: '', agentKind: draft.agentKind } : draft,
     maker,
     openLink,
     worktreeEligibility,
@@ -2200,9 +2213,9 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     worktreeSourceBranchRef,
     allowDeferred: draft.permissionMode !== 'plan' && !outboxRecoveryRef.current,
   });
-  const worktreeRowVisible = shouldShowWorktreeToggle({
+  const worktreeRowVisible = !cloudWorkspace && shouldShowWorktreeToggle({
     workspaceKind: draft.workspaceKind,
-    workingDir: draft.workingDir,
+    workingDir: localProjectDir,
     eligibility: worktreeEligibility,
     settled: worktreeSettled?.eligibility ?? null,
     enabled: worktreeEnabled,
@@ -2370,7 +2383,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
         syncFirstMessage: (next) => syncedComposerDraftRef.current?.syncText(next),
         setDraft,
       },
-      patch,
+      patch.workingDir !== undefined && !('cloudWorkspace' in patch) ? { ...patch, cloudWorkspace: null } : patch,
     );
   }, [editRecoveredDraft, firstMessageStore]);
   const holdToTalkCreatePendingRef = useRef<HoldToTalkPendingCreate | null>(null);
@@ -2655,6 +2668,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
       return {
         ...current,
         ...(nextWorkspace ?? {}),
+        ...(deviceChanged ? { cloudWorkspace: null } : {}),
         ...(deviceChanged ? { model: '', providerId: null, effort: '', fastMode: false } : {}),
       };
     });
@@ -2941,6 +2955,24 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     loadBrowsePath,
     onUserWorkspaceChange: clearPendingImport,
   });
+  function selectCloudProject(project: CloudProject) {
+    if (creatingRef.current || project.deviceId !== selectedDeviceIdRef.current) return;
+    clearPendingImport();
+    userTouchedWorkspaceRef.current = true;
+    userTouchedRuntimeRef.current = true;
+    appliedPermissionMemoryRef.current = true;
+    runtimeActionSeqRef.current += 1;
+    setRemoteAgentChoice(null);
+    setPluginEngineChoice(null);
+    setModelGroupChoice(null);
+    setAttachedSourceRouteChoice(null);
+    setPinnedSourceDeviceId(null);
+    setCollabDraft(null);
+    setPlanModeDraftOn(false);
+    prePlanPermissionModeRef.current = null;
+    setError(null);
+    patchDraft(cloudProjectPatch(project));
+  }
 
   useEffect(() => {
     pendingImportRef.current = null;
@@ -2976,7 +3008,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     ) {
       return;
     }
-    if (!hostLiveModelGroup) return;
+    if (!hostLiveModelGroup || cloudWorkspace) return;
     const previousKey = hostModelGroupSyncKeyRef.current;
     const syncKey = nextHostModelGroupSyncKey(previousKey, selectedDeviceId, hostLiveModelGroup, userTouchedRuntimeRef.current);
     hostModelGroupSyncKeyRef.current = syncKey;
@@ -3060,6 +3092,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     }
   }, [
     hostLiveModelGroup,
+    cloudWorkspace,
     hostModelGroups,
     newSessionPreferences,
     newSessionPreferencesLoaded,
@@ -3650,7 +3683,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
   }, [activePluginEngine, draft.agentKind, patchDraft]);
 
   useEffect(() => {
-    const cwd = draft.workspaceKind === 'project' ? draft.workingDir.trim() : '';
+    const cwd = localProjectDir;
     const seq = ++worktreeDetectSeqRef.current;
     const target = {
       deviceId: selectedDeviceId ?? '',
@@ -3731,6 +3764,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     selectedDeviceId,
     draft.workspaceKind,
     draft.workingDir,
+    localProjectDir,
     maker,
     openLink,
   ]);
@@ -3763,7 +3797,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     ) return;
     const target = {
       deviceId: selectedDeviceId,
-      workingDir: draft.workspaceKind === 'project' ? draft.workingDir.trim() : '',
+      workingDir: localProjectDir,
     };
     const baseRepo = worktreeEligibility.baseRepo;
     const syncKey = worktreeBranchPreferenceSyncKey;
@@ -3885,6 +3919,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
     selectedDeviceId,
     draft.workspaceKind,
     draft.workingDir,
+    localProjectDir,
     maker,
     openLink,
     worktreeEligibility,
@@ -3936,7 +3971,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
 
   const loadWorktreeBranches = useNewSessionWorktreeBranchList({
     selectedDeviceId,
-    workingDir: draft.workingDir,
+    workingDir: localProjectDir,
     worktreeEligibility,
     maker,
     openLink,
@@ -5138,6 +5173,10 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
       setError(t('session.new.selectDeviceError'));
       return;
     }
+    if ((cloudSource && draft.cloudWorkspace === undefined) || !isCloudDraftValid(draft, selectedDeviceId)) {
+      setError(t('session.new.cloudInvalid'));
+      return;
+    }
     if (boundByokNeedsReselection) {
       setError(t('session.common.boundByokReselect'));
       setModelSheetOpen(true);
@@ -5250,7 +5289,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
           deviceId: selectedDeviceId,
           workspaceKind: effectiveDraft.workspaceKind,
         },
-        ...(effectiveDraft.workspaceKind === 'project' && effectiveDraft.workingDir.trim()
+        ...(!effectiveDraft.cloudWorkspace && effectiveDraft.workspaceKind === 'project' && effectiveDraft.workingDir.trim()
           ? { workingDirForDevice: { deviceId: selectedDeviceId, workingDir: effectiveDraft.workingDir } }
           : {}),
         device: {
@@ -6147,6 +6186,10 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
       setGoalError(t('session.new.selectDeviceError'));
       return;
     }
+    if ((cloudSource && draft.cloudWorkspace === undefined) || !isCloudDraftValid(draft, selectedDeviceId)) {
+      setGoalError(t('session.new.cloudInvalid'));
+      return;
+    }
     if (draft.workspaceKind === 'project' && !draft.workingDir.trim()) {
       setGoalError(t('session.new.enterProjectPath'));
       return;
@@ -6468,7 +6511,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
           deviceId: selectedDeviceId,
           workspaceKind: draft.workspaceKind,
         },
-        ...(draft.workspaceKind === 'project' && draft.workingDir.trim()
+        ...(!draft.cloudWorkspace && draft.workspaceKind === 'project' && draft.workingDir.trim()
           ? { workingDirForDevice: { deviceId: selectedDeviceId, workingDir: draft.workingDir } }
           : {}),
         device: {
@@ -7069,11 +7112,19 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
                   label={workspaceLabel}
                   icon={
                     draft.workspaceKind === 'project' && draft.workingDir && selectedDeviceId
-                      ? <ProjectPickerIcon deviceId={selectedDeviceId} workingDir={draft.workingDir} title={workspaceLabel} size={iconSize.action} />
+                      ? <ProjectPickerIcon deviceId={selectedDeviceId} remoteHostId={cloudWorkspace?.hostId} workingDir={draft.workingDir} title={workspaceLabel} size={iconSize.action} />
                       : <WorkspaceIcon color={colors.textTertiary} size={iconSize.lg} strokeWidth={iconStroke.thin} />
                   }
                 />
               </View>
+              {selectedDeviceId && !isScopedPeer(selectedDeviceId) ? (
+                <OpenMoCloudWorkspace
+                  key={JSON.stringify([auth.user?.id, selectedDeviceId, connectionEpoch])}
+                  deviceId={selectedDeviceId} openLink={openLink} invoke={invoke} selected={cloudWorkspace}
+                  disabled={creating || voiceIsProcessing || Boolean(outboxRecoveryRef.current)}
+                  onChoose={selectCloudProject}
+                />
+              ) : null}
               {selectedDeviceId ? (
                 <ProjectImportBanner deviceId={selectedDeviceId} />
               ) : null}
@@ -7396,7 +7447,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
                 selectedDeviceId={selectedDeviceId}
                 draftAgentKind={draft.agentKind}
                 workspaceKind={draft.workspaceKind}
-                workingDir={draft.workingDir}
+                workingDir={localProjectDir}
                 activePluginEngine={activePluginEngine}
                 creating={creating}
                 maker={maker}
@@ -7514,7 +7565,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
                 <View>
                   {recentWorkspaces.map((workspace) => {
                     const selected = draft.workspaceKind === 'project'
-                      && workspacePathsEqual(draft.workingDir, workspace.workingDir);
+                      && !cloudWorkspace && workspacePathsEqual(draft.workingDir, workspace.workingDir);
                     return (
                       <Pressable
                         accessibilityLabel={t('session.new.selectProjectNamed', { title: workspace.title })}
@@ -7774,7 +7825,7 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
         workspaceListRefreshing={registeredProjects.refreshing}
         onRetryWorkspaceList={registeredProjects.retry}
         workspaceKind={draft.workspaceKind}
-        workingDir={draft.workingDir}
+        workingDir={cloudWorkspace ? '' : draft.workingDir}
         path={browsePath}
         parent={browseParent}
         drives={browseDrives}
@@ -7892,8 +7943,8 @@ function NewRemoteSessionContent({ creatingRef }: { creatingRef: { current: bool
           agents: newSessionPickerAgents,
           loadCapabilities: loadNewSessionCapabilities,
           onSelect: selectUnifiedModel,
-          ...(draftPluginEngineOptions ? { pluginEngines: draftPluginEngineOptions } : {}),
-          ...(draftModelGroupOptions ? { modelGroups: draftModelGroupOptions } : {}),
+          ...(!cloudWorkspace && draftPluginEngineOptions ? { pluginEngines: draftPluginEngineOptions } : {}),
+          ...(!cloudWorkspace && draftModelGroupOptions ? { modelGroups: draftModelGroupOptions } : {}),
           ...(remoteAgentSupported && (!collabDraft || workerAgentLocationSupported)
             ? {
               remote: {

@@ -1650,8 +1650,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     installGithubRelease: (action: 'install' | 'sign-in', url?: string, requestId?: string):
       Promise<import('../shared/githubPluginRelease').GithubPluginReleaseInstallResult | boolean> =>
       ipcRenderer.invoke('ghosts:install-github-release', action, url, requestId),
-    pickFile: (): Promise<{ canceled: true } | { filePath: string }> =>
-      ipcRenderer.invoke('ghosts:pick-file'),
+    pickFile: (bundledTool?: string): Promise<{ canceled: true } | { filePath: string }> =>
+      bundledTool === undefined ? ipcRenderer.invoke('ghosts:pick-file') : ipcRenderer.invoke('ghosts:pick-file', bundledTool),
     inspect: (
       lizFilePath: string,
       opts?: { expectedInstalledInstanceId: string; expectedInstalledApproval: string },
@@ -5765,6 +5765,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
     }> => ipcRenderer.invoke('maker:remote-ssh:stat-remote-path',
       intent === 'select-project' && process.argv.includes(HOST_CLIENT_MODE_ARGUMENT) ? { id, path, intent } : { id, path }),
 
+    cloneRepo: (id: string, path: string, repo: string): Promise<{ resolvedPath: string }> =>
+      ipcRenderer.invoke('maker:remote-ssh:clone-repo', { id, path, repo }),
+    codespaces: (): Promise<Array<{ name: string; repository: string; state: string }>> =>
+      ipcRenderer.invoke('maker:remote-ssh:codespaces'),
+    importCodespace: (name: string): Promise<{ id: string }> =>
+      ipcRenderer.invoke('maker:remote-ssh:import-codespace', { name }),
     mkdirPRemote: (
       id: string,
       path: string,

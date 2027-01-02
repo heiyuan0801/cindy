@@ -2,6 +2,10 @@ import { isPassiveSharedUserDataInstance } from '../authManager.js';
 import { selectDesktopCodexAuth, sshCodexAuthActions, type SshCodexAuthExecutor } from './sshCodexAuthCore.js';
 import { createSshKeyOperations, captureSshAgentSession } from './sshKeyOperationsCore.js';
 import { captureLocalSshDocument, assertSshDocument, assertSshOwner, probeRemoteDirectoryPath, statRemotePath, listRemoteDir, withReadySshHost } from './sshConnectedPathCore.js';
+import { cloneRemoteProject, remoteCloneRequest } from './remoteGitCloneCore.js';
+import { readConnectedWorkspace } from './connectedCloudWorkspaces.js';
+import type { CloudWorkspaceRequest } from '@cindy/device-link';
+import { listCodespaces, importCodespace } from '@cindy/maker-remote-ssh';
 import { cleanupPiDaemons } from './piCleanupCore.js';
 import { createSshUpgradeSessions } from './remoteSshUpgradeCore.js';
 import { isDeviceHost, projectSshHost, redactHostLocalPaths, type HostSnapshotWithPrefs } from './remoteSshSnapshotCore.js';
@@ -171,6 +175,9 @@ export const REMOTE_SSH_INVOKE = {
   ADD_KEY_TO_AGENT: 'maker:remote-ssh:add-key-to-agent',
   STAT_REMOTE_PATH: 'maker:remote-ssh:stat-remote-path',
   MKDIR_P_REMOTE: 'maker:remote-ssh:mkdir-p-remote',
+  CLONE: 'maker:remote-ssh:clone-repo',
+  SPACES: 'maker:remote-ssh:codespaces',
+  IMPORT_SPACE: 'maker:remote-ssh:import-codespace',
   SET_AUTO_CONNECT: 'maker:remote-ssh:set-auto-connect',
   HAS_ANY_AUTO_CONNECT_HOST: 'maker:remote-ssh:has-any-auto-connect-host',
   LIST_REMOTE_DIR: 'maker:remote-ssh:list-remote-dir',
@@ -658,6 +665,13 @@ function withPrefs(snapshot: HostSnapshot): HostSnapshotWithPrefs {
     device: isDeviceHost(snapshot.config) ? deviceHostResolver?.(id) : null,
     pinned: deviceHostKeyPinned(snapshot.config),
   });
+}
+
+export function readConnectedCloudWorkspace(request: CloudWorkspaceRequest, current: () => void) {
+  return readConnectedWorkspace({
+    list: () => getPool().list().map(withPrefs),
+    get: id => getPool().get(id),
+  }, request, current);
 }
 
 export async function listRemoteSshHostsForAgent() {
@@ -1695,6 +1709,35 @@ export function registerRemoteSshIpc(): void {
     } catch (err) {
       if (isIpcError(err)) throw err;
       throwIpcError('SSH_EXEC_FAILED', `stat remote path failed: ${String((err as Error).message ?? err)}`);
+    }
+  });
+
+  ipcMain.handle(REMOTE_SSH_INVOKE.SPACES, async event => {
+    const document = captureLocalSshDocument(event, assertTrustedAppRendererEvent);
+    const spaces = await listCodespaces();
+    assertSshDocument(document);
+    return spaces;
+  });
+
+  ipcMain.handle(REMOTE_SSH_INVOKE.IMPORT_SPACE, async (event, raw: unknown) => {
+    const document = captureLocalSshDocument(event, assertTrustedAppRendererEvent);
+    const current = () => assertSshDocument(document);
+    const config = await importCodespace(requireString(requireObject(raw).name, 'name'), current);
+    current();
+    await addRemoteSshHost(config, current, () => assertSshOwner(document));
+    return { id: config.id };
+  });
+
+  ipcMain.handle(REMOTE_SSH_INVOKE.CLONE, async (event, raw: unknown) => {
+    const document = captureLocalSshDocument(event, assertTrustedAppRendererEvent);
+    const request = remoteCloneRequest(raw);
+    try {
+      return await withReadySshHost(request.id, () => assertSshDocument(document), id => getPool().get(id),
+        async host => (await host.captureReadyHostKey()).assertCurrent,
+        (host, check) => cloneRemoteProject(host, request, check));
+    } catch (error) {
+      if (isIpcError(error)) throw error;
+      throwIpcError('SSH_EXEC_FAILED', 'Remote clone was interrupted');
     }
   });
 

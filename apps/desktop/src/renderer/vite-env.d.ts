@@ -1705,7 +1705,7 @@ interface ElectronAPI {
     onGithubReleaseProgress: (callback: (event: import('../shared/githubPluginRelease').GithubPluginReleaseProgress, ownerStamp?: import('../shared/dataOwnerPush').DataOwnerPushStamp) => void) => () => void;
     installGithubRelease: (action: 'install' | 'sign-in', url?: string, requestId?: string) =>
       Promise<import('../shared/githubPluginRelease').GithubPluginReleaseInstallResult | boolean>;
-    pickFile: () => Promise<{ canceled: true } | { filePath: string }>;
+    pickFile: (bundledTool?: string) => Promise<{ canceled: true } | { filePath: string }>;
     /** 只验不装:读出清单、签名信任等级与 icon data URL,供安装编排使用。 */
     inspect: (
       lizFilePath: string,
@@ -5367,6 +5367,9 @@ interface ElectronAPI {
       path: string,
       intent?: 'select-project',
     ) => Promise<{ kind: 'dir' | 'file' | 'missing'; resolvedPath: string }>;
+    cloneRepo: (id: string, path: string, repo: string) => Promise<{ resolvedPath: string }>;
+    codespaces: () => Promise<Array<{ name: string; repository: string; state: string }>>;
+    importCodespace: (name: string) => Promise<{ id: string }>;
     mkdirPRemote: (id: string, path: string) => Promise<{ resolvedPath: string }>;
     setAutoConnect: (
       id: string,

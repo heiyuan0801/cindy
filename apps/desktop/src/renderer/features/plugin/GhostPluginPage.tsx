@@ -625,6 +625,15 @@ function LocalPluginCatalogSource({
   }, [ignoredRoundKey]);
   const [originFilter, setOriginFilter] = usePluginCatalogState(catalogMemory, 'originFilter');
   const [searchScope, setSearchScope] = usePluginCatalogState(catalogMemory, 'searchScope');
+  useEffect(() => {
+    if (searchParams.get('engines') !== 'acp') return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('engines');
+    setSearchParams(next, { replace: true });
+    setSearchScope('all');
+    setCatalogTab('market');
+    setQuery('acp');
+  }, [searchParams, setSearchParams, setCatalogTab, setSearchScope, setQuery]);
   const [marketDetail, setMarketDetail] = useState<PluginMarketItem | PluginMarketDetail | null>(null);
   const [marketDetailError, setMarketDetailError] = useState<string | null>(null);
   const [marketDetailRefreshing, setMarketDetailRefreshing] = useState(false);

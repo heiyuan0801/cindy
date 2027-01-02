@@ -1514,6 +1514,22 @@ describe('managed config writers', () => {
       expect(hostConfig?.sshAuthentication?.unsupportedReason).toContain('transport');
     });
 
+  it('accepts a named jump only when configured and blocks cycles and arbitrary commands', async () => {
+    await fs.writeFile(mainConfig, [
+      'Host gateway', '  HostName gateway.example.test',
+      'Host worker', '  ProxyJump gateway',
+      'Host cyclic-a', '  ProxyJump cyclic-b',
+      'Host cyclic-b', '  ProxyJump cyclic-a',
+      'Host blocked', '  ProxyJump gateway', '  ProxyCommand run-something',
+    ].join('\n'));
+    const configs = await readSshConfig(mainConfig);
+    const find = (id: string) => configs.find(host => host.id === id)!;
+    expect(find('worker').jumpHost).toBe('gateway');
+    expect(find('worker').sshAuthentication?.unsupportedReason).toBeUndefined();
+    expect(find('cyclic-a').sshAuthentication?.unsupportedReason).toContain('cycle');
+    expect(find('blocked').sshAuthentication?.unsupportedReason).toContain('proxycommand');
+  });
+
   it('treats ProxyJump/ProxyCommand none as disabled transport directives', async () => {
     await fs.writeFile(mainConfig, [
       'Host direct',

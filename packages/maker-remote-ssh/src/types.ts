@@ -30,6 +30,7 @@ export interface HostConfig {
   authMethod: AuthMethod;
   identityFile?: string;
   sshAuthentication?: SshAuthenticationMetadata;
+  jumpHost?: string;
   source: HostSource;
   managedByCindy: boolean;
   managedAliasConflict?: boolean;

@@ -156,6 +156,7 @@ export interface SendOptions {
 }
 
 export interface CreateSessionOptions {
+  remoteHostId?: string;
   deferRuntimeStart?: boolean;
   agentKind: "claude-code" | "codex" | "pi" | "acp";
   id?: string;

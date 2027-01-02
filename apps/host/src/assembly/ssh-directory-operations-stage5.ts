@@ -1,6 +1,7 @@
 import { sshCodexAuthActions, type SshCodexAuthExecutor } from '../../../desktop/src/main/remote-ssh/sshCodexAuthCore.js';
 import { captureDomainAdmission, type DomainAdmissionLease } from './domain-admission.js';
-import type { RemoteHost } from '@cindy/maker-remote-ssh';
+import { listCodespaces, importCodespace, type RemoteHost } from '@cindy/maker-remote-ssh';
+import { remoteCloneRequest, cloneRemoteProject } from '../../../desktop/src/main/remote-ssh/remoteGitCloneCore.js';
 import { createSshSettingsMutator, type SshSettingsPorts } from '../agent/wave4/sshSettingsCore.js';
 import { captureSshActionTarget } from '../ssh/explicit-action.js';
 import { assertSshDocument, generateDocumentWorktreeName, readDocumentSshDraft, withReadySshHost,
@@ -8,7 +9,7 @@ import { assertSshDocument, generateDocumentWorktreeName, readDocumentSshDraft, 
 import { handleSshAccessRequest, handleSshDeviceHostsRequest } from '../../../desktop/src/main/remote-ssh/sshDirectoryActionsCore.js';
 import type { createSshKeyOperations } from '../../../desktop/src/main/remote-ssh/sshKeyOperationsCore.js';
 import { buildInstallCommand } from '../../../desktop/src/main/remote-ssh/ssh-keys.js';
-import { throwIpcError } from '../../../desktop/src/main/utils/ipcValidate.js';
+import { requireObject, requireString, throwIpcError } from '../../../desktop/src/main/utils/ipcValidate.js';
 
 type GitPorts = Parameters<typeof readDocumentSshDraft>[3];
 type Model = Parameters<typeof generateDocumentWorktreeName>[2];
@@ -101,6 +102,32 @@ export function assembleSshDirectoryOperations(ports: DirectoryOperationPorts, l
         if (!host) throwIpcError('SSH_HOST_NOT_FOUND', 'Unknown SSH host');
         const { user, hostname, port } = host.config;
         return { command: buildInstallCommand(user, hostname, port, selected), platform: process.platform };
+      },
+      async codespaces() {
+        check();
+        const list = await listCodespaces();
+        check();
+        return list;
+      },
+      async importCodespace(input: unknown) {
+        check();
+        const config = await importCodespace(requireString(requireObject(input).name, 'name'), check);
+        check();
+        await mutate('add', config);
+        return { id: config.id };
+      },
+      cloneRepo(raw: unknown) {
+        check();
+        const request = remoteCloneRequest(raw);
+        const { id, parent } = request;
+        const grant = ports.selectedRoot(document, id);
+        if (!grant || grant.root !== parent) throwIpcError('PERMISSION_DENIED', 'Select a remote parent directory');
+        return ready(id, (host, current) => cloneRemoteProject(host, request, () => {
+          current();
+          const now = ports.selectedRoot(document, id);
+          if (now?.root !== grant.root || now.dev !== grant.dev || now.ino !== grant.ino)
+            throwIpcError('PERMISSION_DENIED', 'The selected SSH directory changed');
+        }, grant, signal));
       },
       mkdir(id: string, pathname: string) {
         check();

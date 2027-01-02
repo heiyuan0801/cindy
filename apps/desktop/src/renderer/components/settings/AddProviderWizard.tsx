@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { runOpenMoAccount, useOpenMoAccount } from '@/hooks/useOpenMoAccount';
 import { OPENMO_PRESET_ID, OPENMO_ANTHROPIC_PRESET_ID, OPENMO_USAGE_URL, withOpenMoPresets } from '../../../shared/openmo';
 import { PI_GOOGLE_AI_ULTRA_PROVIDER } from '../../../shared/piGoogleAiUltra';
@@ -55,6 +56,7 @@ import {
   type GoogleSubscriptionPathMode,
 } from './GoogleGeminiSubscriptionStep';
 import { GoogleGeminiApiPlanHintCard } from './GoogleAiPlanBanner';
+import { OpenMoCodingTools } from './OpenMoCodingTools';
 import { useOfficialModelPlugins } from './useOfficialModelPlugins';
 import { cardIcon, ProviderRow } from './ProviderRow';
 import { LocalOllamaInstall, offersManagedOllamaInstall } from './LocalOllamaInstall';
@@ -2016,6 +2018,9 @@ export function AddProviderWizard({
                       {t('settings.providers.wizard.retryPlugin')}
                     </Button>
                   </div>
+                )}
+                {IS_OPENMO_DESKTOP && showOfficialModelPlugins && !setupSource && !window.electronAPI.hostClientMode && (
+                  <OpenMoCodingTools query={q} onClose={onClose} />
                 )}
                 {listedLocalPresets.length > 0 && (
                   <>

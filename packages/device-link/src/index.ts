@@ -99,6 +99,7 @@ export { isCloudDeviceId } from "./cloudDeviceId.js";
 export * from "./companionCloud.js";
 export * from "./machineStatus.js";
 export * from "./agentNetSwitch.js";
+export * from "./cloudWorkspaces.js";
 export * from "./sshAccess.js";
 export * from "./sshTunnel.js";
 export * from "./webTunnel.js";

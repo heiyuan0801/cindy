@@ -48,6 +48,11 @@ import {
   REMOTE_AGENT_CHANNEL,
   SETUP_SNAPSHOT_CHANNEL,
   SETUP_TRANSFER_CHANNEL,
+  CLOUD_WORKSPACE_CHANNEL,
+  parseCloudWorkspaceRequest,
+  parseCloudWorkspaceResult,
+  type CloudWorkspaceRequest,
+  type CloudWorkspaceResult,
   SSH_ACCESS_CHANNEL,
   sshAccessErrorCode,
   SSH_TUNNEL_CHANNEL,
@@ -889,10 +894,15 @@ let workingDirGuard: RemoteWorkingDirGuard | null = null;
 
 let remoteReviewInputGuard: RemoteReviewInputGuard | null = null;
 
+type CloudWorkspaceReader = (request: CloudWorkspaceRequest, checkAccess: () => void) => Promise<CloudWorkspaceResult>;
+let readCloudWorkspace: CloudWorkspaceReader | null = null;
+
 function setRemoteWorkingDirGuard(
   guard: RemoteWorkingDirGuard | null,
+  reader?: CloudWorkspaceReader,
 ): void {
   workingDirGuard = guard;
+  readCloudWorkspace = guard && reader ? reader : null;
 }
 
 function setRemoteReviewInputGuard(guard: RemoteReviewInputGuard | null): void {
@@ -7846,6 +7856,30 @@ async function executeRemoteInvoke(src: string, payload: InvokePayload | undefin
       const code = /\bAGENT_NET_SWITCH_[A-Z_]+\b/.exec(message)?.[0] ?? 'AGENT_NET_SWITCH_UNAVAILABLE';
       return { ok: false, error: { code: 'IPC_ERROR', message: `[${code}] agent-net switch failed` } };
     }
+  }
+  if (payload.channel === CLOUD_WORKSPACE_CHANNEL) {
+    const reader = readCloudWorkspace;
+    if (!ordinaryPeer || !reader || !workingDirGuard || payload.args?.length !== 1) return channelNotAllowed(payload.channel);
+    const request = parseCloudWorkspaceRequest(payload.args[0]);
+    if (!request) return channelNotAllowed(payload.channel);
+    const linkCurrent = captureInboundController(src);
+    const owner = broadcastTap.captureDataOwnerBroadcastScope();
+    const allowed = () => linkCurrent() && reader === readCloudWorkspace && isSameAccountController(src)
+      && makerEventBatchOwnerStampEquals(owner.ownerStamp, broadcastTap.getSafeDataOwnerPushStamp())
+      && broadcastTap.isDataOwnerBroadcastScopeCurrent(owner) && readDeviceLinkSettings().remoteControlEnabled
+      && !isControllerRevoked(src);
+    if (!allowed()) return channelNotAllowed(payload.channel);
+    try {
+      const data = await timing.measure('handler', () => reader(request, () => {
+        if (!allowed()) throw new Error('CLOUD_WORKSPACE_ACCESS_CHANGED');
+      }));
+      if (!allowed()) return channelNotAllowed(payload.channel);
+      const result = parseCloudWorkspaceResult(request, data);
+      if (result) return { ok: true, result };
+    } catch {
+      if (!allowed()) return channelNotAllowed(payload.channel);
+    }
+    return { ok: false, error: { code: 'IPC_ERROR', message: 'CLOUD_WORKSPACE_UNAVAILABLE' } };
   }
   if (payload.channel === SSH_ACCESS_CHANNEL) {
     if (!isSameAccountController(src) || isMobilePlatform(getControllerPlatform(src))) return channelNotAllowed(payload.channel);

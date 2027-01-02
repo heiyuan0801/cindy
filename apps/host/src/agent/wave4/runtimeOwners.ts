@@ -345,7 +345,8 @@ const lifecycle = [
 ] as const;
 const models = ['maker:provider:models-refresh', 'maker:provider:models-auto-refresh',
   'maker:provider:models-rediscover', 'model-groups:apply-switch-offer'] as const;
-const sshCommands = ['maker:remote-ssh:add', 'maker:remote-ssh:update', 'maker:remote-ssh:remove', 'worktree:generate-name'] as const;
+const sshCommands = ['maker:remote-ssh:clone-repo', 'maker:remote-ssh:codespaces', 'maker:remote-ssh:import-codespace',
+  'maker:remote-ssh:add', 'maker:remote-ssh:update', 'maker:remote-ssh:remove', 'worktree:generate-name'] as const;
 
 function isReceipt(name: string): name is 'auth:account-deletion:get-status' | 'auth:account-deletion:clear-receipt' {
   return name === 'auth:account-deletion:get-status' || name === 'auth:account-deletion:clear-receipt';

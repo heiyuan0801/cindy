@@ -67,7 +67,14 @@ export const WAVE4_SSH_IPC: readonly HostIpcEntry[] = [
   { ...read, channel: 'maker:remote-ssh:check-codex-auth',
     params: [{ type: 'object', properties: { id } }],
     result: { type: 'object', properties: { localExists: bool, remoteExists: bool, remoteMtime: nullable } } },
+  { ...write, channel: 'maker:remote-ssh:clone-repo', timeoutMs: 310_000,
+    params: [{ type: 'object', properties: { id, path: pubkeyPath, repo: id } }],
+    result: { type: 'object', properties: { resolvedPath: pubkeyPath } } },
+  { ...read, channel: 'maker:remote-ssh:codespaces', timeoutMs: 25_000, params: [],
+    result: { type: 'array', items: { type: 'object', properties: { name: id, repository: text, state: text } } } },
   { ...keyAction, channel: 'maker:remote-ssh:generate-key' },
+  { ...write, channel: 'maker:remote-ssh:import-codespace', timeoutMs: 75_000,
+    params: [{ type: 'object', properties: { name: id } }], result: { type: 'object', properties: { id } } },
   { ...read, channel: 'maker:remote-ssh:list-local-keys', params: [],
     result: { type: 'object', properties: {
       keys: { type: 'array', items: { type: 'object', properties: {

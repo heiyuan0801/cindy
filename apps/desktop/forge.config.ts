@@ -644,6 +644,7 @@ function extraResourcesForTarget(targetPlatform: string, targetArch: string): st
     'resources/device-link-relay',
     'resources/agent-net',
     'resources/ghost-trust.json',
+    'resources/dist/openmo-coding-tools',
     'resources/pi-manager',
     'resources/THIRD-PARTY-NOTICES.txt',
     'resources/THIRD-PARTY-RESTRICTED.txt',
@@ -2031,6 +2032,9 @@ const config: ForgeConfig = {
   rebuildConfig: {},
   hooks: {
     generateAssets: async (_config, platform, arch) => {
+      const codingTools = spawnSync(process.execPath, ['--import', 'tsx', 'deploy/openmo-coding-tools/stage.mjs'],
+        { cwd: REPO_ROOT, stdio: 'inherit' });
+      if (codingTools.status !== 0) throw new Error('OpenMo coding tools packaging failed');
       if (process.platform !== 'win32' || platform !== 'win32') return;
       const source = path.join(__dirname, 'native', 'file-preview');
       const result = spawnSync(process.execPath, [

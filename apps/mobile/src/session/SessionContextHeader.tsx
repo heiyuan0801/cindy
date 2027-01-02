@@ -64,7 +64,7 @@ export function SessionContextHeader({
     pluginEngineName: pluginEngine ? pluginEngineHarnessName(pluginEngine) : null,
   });
 
-  const sourceLine = [model.projectName, model.harnessLabel]
+  const sourceLine = [current.remoteHostId?.trim(), model.projectName, model.harnessLabel]
     .filter((part): part is string => Boolean(part))
     .join(' · ');
   const usageText = [model.tokensText, model.costText]

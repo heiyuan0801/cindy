@@ -474,7 +474,7 @@ async function walkFile(
       || name === 'securitykeyprovider') {
       state.directives.push({
         name,
-        value: firstWordOrRaw(directive.value),
+        value: name === 'proxyjump' ? directive.value.trim() : firstWordOrRaw(directive.value),
         scope,
         order: state.order++,
       });
@@ -626,7 +626,10 @@ async function buildHosts(
                   && identitiesOnlyRaw.toLowerCase() !== 'no'
                   ? `unsupported IdentitiesOnly value: ${identitiesOnlyRaw}`
                   : undefined;
-    const unsupportedTransportDirectives = ['proxyjump', 'proxycommand']
+    const jump = firstMatchingDirective(state.directives, alias, 'proxyjump');
+    const jumpHost = jump && jump.toLowerCase() !== 'none' && /^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,253}$/.test(jump) &&
+      jump !== alias && aliases.includes(jump) ? jump : undefined;
+    const unsupportedTransportDirectives = (jumpHost ? ['proxycommand'] : ['proxyjump', 'proxycommand'])
       .filter((name) => {
         const value = firstMatchingDirective(state.directives, alias, name);
         return value !== undefined && value.toLowerCase() !== 'none';
@@ -681,11 +684,25 @@ async function buildHosts(
       },
       source: 'ssh-config' as const,
       managedByCindy: managedOwnership,
+      ...(jumpHost ? { jumpHost } : {}),
       ...(managedAliasConflict ? { managedAliasConflict: true } : {}),
       ...(userKnownHostsFile ? { userKnownHostsFile } : {}),
       ...(pinnedHostKeyAlias ? { hostKeyAlias: pinnedHostKeyAlias } : {}),
       ...(strictHostKeyChecking ? { strictHostKeyChecking: true } : {}),
     });
+  }
+  const byId = new Map(hosts.map(host => [host.id, host]));
+  for (const host of hosts) {
+    const seen = new Set([host.id]);
+    let jump = host.jumpHost;
+    while (jump) {
+      if (seen.has(jump) || seen.size > 4) {
+        host.sshAuthentication!.unsupportedReason = 'Unsupported proxyjump transport cycle or depth';
+        break;
+      }
+      seen.add(jump);
+      jump = byId.get(jump)?.jumpHost;
+    }
   }
   return hosts;
 }

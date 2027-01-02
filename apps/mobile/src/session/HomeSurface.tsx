@@ -2,6 +2,7 @@ import { DimmingReadingRow, HomeReadingRow } from './HomeReadingRow';
 import { getColdStartScope, putColdStartValue } from './mobileColdStartCache';
 import { homeDeviceRosterPublisher, type HomeDeviceRosterState } from './homeDeviceRosterPublisher';
 import { buildRecentWorkspaceOptions } from './newSession';
+import { projectShortcut } from './openmoCloudWorkspace';
 import { WallpaperBackdrop } from '@/theme/WallpaperBackdrop';
 import { useWallpaper, WallpaperContext, wallpaperRaisedFill, wallpaperReadingSurface, withReadingWallpaper, type WallpaperScope } from '@/theme/wallpaper';
 import { useOrcaQuestionRows } from './useOrcaQuestionRows';
@@ -1600,7 +1601,7 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
         status: requestedListFilter,
       });
       if (requestedListFilter !== 'archived' && cacheScopeAtStart === getColdStartScope()) {
-        putColdStartValue('directories', device.deviceId, buildRecentWorkspaceOptions(nextSessions, device.deviceId, 6, remoteProjectAliasesSnapshot()));
+        putColdStartValue('directories', device.deviceId, buildRecentWorkspaceOptions(nextSessions.filter(session => !session.remoteHostId), device.deviceId, 6, remoteProjectAliasesSnapshot()));
       }
       remoteSessionStore.updateInBackground(() => remoteSessionStore.batch(() => {
         remoteSessionStore.setDeviceSessions(
@@ -3869,7 +3870,7 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
         deviceOptions: serializeNewSessionDeviceOptions(newSessionDeviceOptions),
         ...(origin ? { composerMorph: rememberComposerEntry(origin) } : {}),
         ...(suggestion ? { suggestion } : {}),
-        ...(project?.workingDir ? { workingDir: project.workingDir } : {}),
+        ...(project?.workingDir ? projectShortcut(project.workingDir, project.sessions) : {}),
         ...(selectedDeviceId || explicitDeviceId ? { deviceExplicit: '1' } : {}),
       },
     });

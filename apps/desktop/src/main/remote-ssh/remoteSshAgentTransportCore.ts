@@ -32,7 +32,7 @@ export function createSshAgentTransport(
         if (!env) {
           throwIpcError(
             'SSH_AGENT_NOT_INSTALLED',
-            'Cindy AI is not connected in Cindy; connect it in Settings → Model Providers first',
+            'Configure a supported API key for remote testing in Model Providers',
           );
         }
         const proxyEnv = await platform.proxyEnv(host, check);
@@ -44,7 +44,7 @@ export function createSshAgentTransport(
         if (!apiKey || !endpoint) {
           throwIpcError(
             'SSH_AGENT_NOT_INSTALLED',
-            'Cindy AI is not connected in Cindy; connect it in Settings → Model Providers first',
+            'Configure a supported API key for remote testing in Model Providers',
           );
         }
         if (/[\r\n]/.test(endpoint)) {

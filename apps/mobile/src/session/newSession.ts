@@ -1,3 +1,4 @@
+import { isCloudDraftValid, type CloudProject } from './openmoCloudWorkspace';
 import { isTaskListSession } from '@cindy/maker-shared/session-identity';
 import { composerSlashInvocationName, leadingSlashInvocation } from '@cindy/maker-shared/composer-palette';
 import { resolvePermissionModeForOptions } from '@cindy/maker-shared/permission-mode';
@@ -56,6 +57,7 @@ export function availableNewSessionAgentOptions(
 }
 
 export interface NewSessionDraft {
+  cloudWorkspace?: CloudProject | null;
   agentKind: NewSessionAgentKind;
   workspaceKind: NewSessionWorkspaceKind;
   workingDir: string;
@@ -120,7 +122,7 @@ export async function resolveNewSessionSkillDraft(
   maker: Pick<MobileMakerTransport, 'listAgentSkills'>,
 ): Promise<NewSessionDraft> {
   const skill = draft.selectedSkill;
-  if (!skill) return draft;
+  if (!skill || draft.cloudWorkspace) return draft;
   const token = leadingSlashInvocation(draft.firstMessage);
   if (!token || (token.name !== skill.name && token.name !== skill.invocation)) return draft;
   const workingDir = draft.workspaceKind === 'project' ? draft.workingDir.trim() : '';
@@ -410,6 +412,7 @@ export function validateNewSessionDraft(
   draft: NewSessionDraft,
   content: NewSessionDraftContentState = {},
 ): string | null {
+  if (!isCloudDraftValid(draft)) return i18n.t('session.new.cloudInvalid');
   if (draft.workspaceKind === 'project' && !draft.workingDir.trim()) {
     return i18n.t('session.new.enterProjectPath');
   }
@@ -483,7 +486,9 @@ export function buildNewSessionCreatePreview(
   const attachmentCount = normalizeAttachmentCount(content.attachmentCount);
   const target = draft.workspaceKind === 'dialogue'
     ? i18n.t('session.new.dialogueWorkspace')
-    : draft.workingDir.trim() || i18n.t('session.new.noProjectPath');
+    : draft.cloudWorkspace
+      ? [draft.cloudWorkspace.hostId, draft.workingDir.trim()].join(' · ')
+      : draft.workingDir.trim() || i18n.t('session.new.noProjectPath');
   const details = [
     i18n.t('session.new.previewDevice', { name: deviceName || i18n.t('session.new.unknownDevice') }),
     i18n.t('session.new.previewLocation', { target }),
@@ -1196,6 +1201,9 @@ export function resolveWorkspaceForDeviceSwitch(input: {
 }
 
 export function buildRemoteCreateSessionOptions(draft: NewSessionDraft, projectDir?: string): CreateSessionOptions {
+  if (!isCloudDraftValid(draft) || (draft.cloudWorkspace && projectDir)) {
+    throw new Error(i18n.t('session.new.cloudInvalid'));
+  }
   const extraDirs = normalizeExtraDirs(draft.extraDirs);
   const effort = draft.effort.trim();
   const providerId = draft.providerId?.trim();
@@ -1223,6 +1231,7 @@ export function buildRemoteCreateSessionOptions(draft: NewSessionDraft, projectD
   return {
     ...base,
     workingDir: draft.workingDir.trim(),
+    ...(draft.cloudWorkspace ? { remoteHostId: draft.cloudWorkspace.hostId } : {}),
     ...(projectDir ? { projectDir } : {}),
     ...(extraDirs.length > 0 && !engine ? { extraDirs } : {}),
   };
@@ -1255,7 +1264,7 @@ export function normalizeCreateSessionResult(value: unknown): CreateSessionResul
 
 export function sessionFromCreateResult(
   result: CreateSessionResult,
-  fallback: Pick<NewSessionDraft, 'agentKind' | 'workspaceKind' | 'model' | 'effort' | 'permissionMode' | 'fastMode' | 'workingDir' | 'providerId' | 'agentDeviceId' | 'pluginEngine'> & {
+  fallback: Pick<NewSessionDraft, 'agentKind' | 'workspaceKind' | 'model' | 'effort' | 'permissionMode' | 'fastMode' | 'workingDir' | 'providerId' | 'agentDeviceId' | 'pluginEngine' | 'cloudWorkspace'> & {
     firstMessage?: string;
     attachments?: readonly { name?: string; originalName?: string; path?: string; category?: string }[];
   },
@@ -1280,6 +1289,7 @@ export function sessionFromCreateResult(
     userId: '',
     title: optimisticTitle || DEFAULT_DRAFT_SESSION_TITLE,
     workingDir: result.workDir ?? fallback.workingDir,
+    ...(fallback.cloudWorkspace ? { remoteHostId: fallback.cloudWorkspace.hostId } : {}),
     workspaceKind: fallback.workspaceKind,
     model: engine ? (engine.model || 'default') : fallback.model,
     effort: engine ? engine.effort : fallback.effort,

@@ -37,6 +37,7 @@ import {
   shouldDeferDialogueRuntimeStart,
 } from './newSession';
 import { createOutboxClientId, isSafelyUnsentOutboxEnqueueError } from './sessionOutbox';
+import { isCloudDraftValid } from './openmoCloudWorkspace';
 import { revalidateNewSessionDraftAfterAuth } from './newSessionRuntimeReconciliation';
 import {
   buildWorktreeCreateRequest,
@@ -155,11 +156,20 @@ export function createMobileOutboxCreationHandlers(deps: MobileOutboxCreationDep
     }
   };
 
+  const validateCloudTarget = (record: DurableOutboxRecord) => {
+    const creation = record.creation;
+    if (creation?.draft.cloudWorkspace != null && (!isCloudDraftValid(creation.draft, record.deviceId)
+        || creation.worktree || creation.modelRoute || creation.orcaEnable || creation.originalWorkingDir)) {
+      throw new OutboxCreationError('model', i18n.t('session.new.cloudInvalid'));
+    }
+  };
+
   const createMissingSession = async (
     record: DurableOutboxRecord,
     updateRecord: UpdateOutboxRecord,
   ): Promise<boolean> => {
     if (deps.hidden(record)) return false;
+    validateCloudTarget(record);
     let currentRecord = record;
     let effectiveDraft = currentRecord.creation!.draft;
     let host = deps.maker(currentRecord);
@@ -682,6 +692,7 @@ export function createMobileOutboxCreationHandlers(deps: MobileOutboxCreationDep
       }
   > => {
     if (deps.hidden(record) || !record.creation) return { kind: 'paused' };
+    validateCloudTarget(record);
     const epoch = deps.connectionEpochFor(record.deviceId);
     if (unsupportedAtomicCreateEpochs.get(record.deviceId) === epoch) {
       return { kind: 'unsupported' };

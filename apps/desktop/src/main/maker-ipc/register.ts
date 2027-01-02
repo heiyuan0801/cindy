@@ -1289,6 +1289,7 @@ import {
   getRemoteSshPool,
   broadcastSilentInstallStatus,
   probeRemoteWorkingDirectory,
+  readConnectedCloudWorkspace,
 } from '../remote-ssh/index.js';
 import { recordSessionContextSnapshot } from '../sessionSpendBroadcaster.js';
 
@@ -9649,7 +9650,7 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
       return rows.map((row) => row.remoteHostId).filter((id): id is string => !!id);
     },
     probeSshWorkingDirectory: probeRemoteWorkingDirectory,
-  }));
+  }), readConnectedCloudWorkspace);
   setDeviceLinkRemoteReviewInputGuard(assertReviewExternalInputAllowed);
   setDeviceLinkRemoteXaiSubscriptionUsageReader(readXaiSubscriptionUsageSnapshotForDeviceLink);
   setDeviceLinkRemoteClaudeSubscriptionUsageReader(readClaudeSubscriptionUsageSnapshotForDeviceLink);

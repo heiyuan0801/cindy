@@ -1,4 +1,7 @@
 import { Button } from '@/components/ui/button';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { OpenMoCodespaces } from './OpenMoCodespaces';
+import { OpenMoSshGuide } from './OpenMoSshGuide';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import { Tip } from '@/components/ui/tooltip';
@@ -6,7 +9,7 @@ import { FormField } from '@/components/ui/form-field';
 import { SSH_HOST_ID_PATTERN } from '../../../shared/selfHostedRelay';
 import { SettingsTextInput } from './SettingsTextInput';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
@@ -150,6 +153,7 @@ function HostRow({
   const canExpand = snap.status === 'ready';
   const displayName = snap.config.displayName?.trim() || snap.config.id;
   const showAlias = displayName !== snap.config.id;
+  const isSpace = snap.config.managedByCindy && snap.config.hostname.endsWith('.codespaces.openmo.invalid');
   const command = snap.config.deviceHost ? `ssh ${snap.config.id}` : null;
 
   const via = snap.lastAuthLabel
@@ -162,7 +166,7 @@ function HostRow({
     ? formatRemoteAuthFailure(t, snap.authFailure)
     : snap.lastError && snap.status === 'failed'
     ? snap.lastError
-    : `${snap.config.user}@${snap.config.hostname}:${snap.config.port}${via}`;
+    : isSpace ? 'GitHub Codespaces · /workspaces' : `${snap.config.user}@${snap.config.hostname}:${snap.config.port}${via}`;
   const authFailureCause = !keyMismatch && snap.authFailure && snap.status === 'failed'
     ? formatRemoteAuthFailureCause(t, snap.authFailure)
     : undefined;
@@ -296,7 +300,7 @@ function HostRow({
             {t('settings.remote.hostKey.review')}
           </Button>
         )}
-        {snap.status === 'failed' && !keyMismatch && (
+        {snap.status === 'failed' && !keyMismatch && !isSpace && (
           <Button
             variant="secondary"
             size="md"
@@ -336,7 +340,7 @@ function HostRow({
         )}
         {canManageHosts && (
           <>
-            <Tip text={t('settings.remote.button.edit')}>
+            {!isSpace && <Tip text={t('settings.remote.button.edit')}>
               <Button data-settings-search-action="Edit this SSH host configuration"
                 variant="secondary"
                 tone="quiet"
@@ -349,7 +353,7 @@ function HostRow({
               >
                 <Pencil size={14} aria-hidden />
               </Button>
-            </Tip>
+            </Tip>}
             {snap.config.managedByCindy && (
               <Tip text={t('settings.remote.button.remove')}>
                 <Button data-settings-search-action="Remove this SSH host configuration"
@@ -466,6 +470,7 @@ export function parseProxyUrlInput(input: string): string | null {
 
 interface HostFormProps {
   mode: 'add' | 'edit';
+  aliasRef?: RefObject<HTMLInputElement | null>;
   initial?: AddFormState;
   busy: boolean;
   connectionFieldsReadOnly?: boolean;
@@ -477,6 +482,7 @@ interface HostFormProps {
 
 function HostForm({
   mode,
+  aliasRef,
   initial,
   busy,
   connectionFieldsReadOnly: externalConnection = false,
@@ -544,6 +550,7 @@ function HostForm({
           {(control) => (
             <SettingsTextInput
               {...control}
+              inputRef={aliasRef}
               placeholder="my-server"
               value={form.id}
               onChange={(v) => setForm({ ...form, id: v })}
@@ -1036,6 +1043,7 @@ export function RemoteSection({ showTitle = true }: { showTitle?: boolean } = {}
   const [configDiagnostic, setConfigDiagnostic] = useState<SshConfigDiagnosticKind | null>(null);
   const canManageHosts = !window.electronAPI.hostClientMode;
   const [addFormOpen, setAddFormOpen] = useState(false);
+  const addAliasRef = useRef<HTMLInputElement>(null);
   const adding = canManageHosts && addFormOpen;
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(() => new Set());
   const [addBusy, setAddBusy] = useState(false);
@@ -1288,7 +1296,7 @@ export function RemoteSection({ showTitle = true }: { showTitle?: boolean } = {}
 
   return (
     <div className="flex flex-col gap-3.5">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         {showTitle ? (
           <h2
             className="text-16 font-medium leading-[1.2]"
@@ -1296,10 +1304,8 @@ export function RemoteSection({ showTitle = true }: { showTitle?: boolean } = {}
           >
             {t('settings.remote.title')}
           </h2>
-        ) : (
-          <div />
-        )}
-        <div className="flex items-center gap-2">
+        ) : null}
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           <Tip text={t('settings.remote.button.reload')} side="top">
             <button
               type="button"
@@ -1335,9 +1341,20 @@ export function RemoteSection({ showTitle = true }: { showTitle?: boolean } = {}
               <span className="relative top-px">{t('settings.remote.button.add')}</span>
             </Button>
           )}
+          {IS_OPENMO_DESKTOP && canManageHosts && (
+            <OpenMoSshGuide
+              adding={adding}
+              aliasRef={addAliasRef}
+              onAdd={() => setAddFormOpen(true)}
+              onManageKeys={() => setKeysManagerOpen(true)}
+            />
+          )}
         </div>
       </div>
 
+      {IS_OPENMO_DESKTOP && canManageHosts && (
+        <OpenMoCodespaces refresh={refresh} existing={hosts.map(host => host.config.id)} />
+      )}
       {!canManageHosts && hosts.length > 0 && (
         <p className="text-12 text-[var(--settings-integration-subtitle)]">
           {t('settings.remote.clientModeHint')}
@@ -1366,6 +1383,7 @@ export function RemoteSection({ showTitle = true }: { showTitle?: boolean } = {}
         {adding && (
           <HostForm
             mode="add"
+            aliasRef={addAliasRef}
             busy={addBusy}
             onSubmit={handleAdd}
             onCancel={() => setAddFormOpen(false)}

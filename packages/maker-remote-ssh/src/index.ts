@@ -1,3 +1,4 @@
+export { importCodespace, listCodespaces } from './codespacesTransport.js';
 export {
   RemoteHost,
   isAuthFailure,

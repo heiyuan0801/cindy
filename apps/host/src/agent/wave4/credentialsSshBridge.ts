@@ -63,6 +63,7 @@ export const WAVE4_CREDENTIALS_CHANNELS = Object.freeze([
 
 export const WAVE4_SSH_CHANNELS = Object.freeze([
   'maker:remote-ssh:add', 'maker:remote-ssh:update', 'maker:remote-ssh:remove',
+  'maker:remote-ssh:clone-repo', 'maker:remote-ssh:codespaces', 'maker:remote-ssh:import-codespace',
   'maker:remote-ssh:stat-remote-path', 'maker:remote-ssh:list-remote-dir', 'maker:remote-ssh:mkdir-p-remote',
   'ssh-access:request', 'ssh-device-hosts:request', 'git-context:get-for-ssh-draft', 'worktree:generate-name',
 ] as const);
@@ -403,6 +404,9 @@ export function createWave4CredentialsSshBridge(ports: Wave4CredentialsSshPorts)
     'maker:lsp-mode:set': preference('maker:lsp-mode:set'),
     'maker:get-plugin-write-access-recovery': task('maker:get-plugin-write-access-recovery'),
     'maker:retry-plugin-write-access': task('maker:retry-plugin-write-access'),
+    'maker:remote-ssh:clone-repo': ssh((api, input) => api.cloneRepo(input)),
+    'maker:remote-ssh:codespaces': ssh(api => api.codespaces()),
+    'maker:remote-ssh:import-codespace': ssh((api, input) => api.importCodespace(input)),
     'maker:remote-ssh:add': ssh((api, input) => api.add(input)),
     'maker:remote-ssh:update': ssh((api, input) => api.update(input)),
     'maker:remote-ssh:remove': ssh((api, input) => api.remove(input)),

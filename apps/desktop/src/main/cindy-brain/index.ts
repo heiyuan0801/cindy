@@ -232,6 +232,8 @@ import { GHOST_CONFIRM_TIMEOUT_MS } from '../../shared/ghost.js';
 import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import codingTools from '../../shared/openmoCodingTools.json';
 import { isDeepStrictEqual } from 'node:util';
 import type { GhostInstallConsentFacts } from '../../shared/ghostInstallConsent.js';
 
@@ -11137,8 +11139,15 @@ export function registerGhostIpc(
     });
   });
 
-  ipcMain.handle('ghosts:pick-file', async (event) => {
+  ipcMain.handle('ghosts:pick-file', async (event, bundledTool?: unknown) => {
     assertTrustedAppRendererEvent(event);
+    if (bundledTool !== undefined) {
+      const tool = codingTools.find(item => item.id === bundledTool);
+      if (!IS_OPENMO_DESKTOP || isHostClientMode() || !tool)
+        throwIpcError('INVALID_PARAMS', 'Unknown local coding tool');
+      const base = app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), 'resources', 'dist');
+      return { filePath: path.join(base, 'openmo-coding-tools', 'openmo-' + tool.id + '-acp.cindy') };
+    }
     const win = BrowserWindow.fromWebContents(event.sender);
     const opts = {
       filters: [{ name: 'Cindy Ghost', extensions: ['cindy'] }],

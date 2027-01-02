@@ -26,6 +26,9 @@ const draftGit = 'git-context:get-for-ssh-draft';
 const dismiss = 'maker:remote-ssh:cc-mgr-dismiss-pending-upgrade';
 const generate = 'worktree:generate-name';
 const [addHost, removeHost, updateHost] = ['maker:remote-ssh:add', 'maker:remote-ssh:remove', 'maker:remote-ssh:update'] as const;
+const cloneRepo = 'maker:remote-ssh:clone-repo';
+const codespaces = 'maker:remote-ssh:codespaces';
+const importCodespace = 'maker:remote-ssh:import-codespace';
 const savedHostFields = { 'result|0': { host: 'required' }, ...sshHostSnapshotFields('result|0.host'), 'result|1': { ok: 'required' } } as const;
 const [generateKey, loadKey] = SSH_KEY_ACTION_CHANNELS;
 const keyActionResult = {
@@ -71,13 +74,17 @@ export const wave4SshAssembly = {
     [draftGit]: { result: { kind: 'required', branch: 'required', shortSha: 'required' } },
     [dismiss]: { result: { ok: 'required' } },
     [generate]: { result: { name: 'required' } },
+    [cloneRepo]: { result: { resolvedPath: 'required' } },
+    [codespaces]: { 'result[]': { name: 'required', repository: 'required', state: 'required' } },
+    [importCodespace]: { result: { id: 'required' } },
     [addHost]: savedHostFields, [updateHost]: savedHostFields,
     [removeHost]: { result: { ok: 'required' } },
     [generateKey]: keyActionResult,
     [loadKey]: keyActionResult,
   },
   bind(ctx) {
-    const bind = (name: typeof access | typeof draftGit | typeof dismiss | typeof generate | typeof addHost | typeof removeHost | typeof updateHost): HostIpcBinding => async ([input], req) => {
+    const bind = (name: typeof access | typeof draftGit | typeof dismiss | typeof generate | typeof addHost | typeof removeHost | typeof updateHost
+      | typeof cloneRepo | typeof codespaces | typeof importCodespace): HostIpcBinding => async ([input], req) => {
       const owner = ctx.wave4SshOwner(req);
       const db = getCurrentDbClientSnapshot();
       if (!owner || !db || db.userId !== req.owner.dataOwnerId || !req.registerReplyCheck)
@@ -114,6 +121,7 @@ export const wave4SshAssembly = {
       [access]: bind(access),
       [stat]: directory(stat), [list]: directory(list), [mkdir]: directory(mkdir),
       [draftGit]: bind(draftGit), [dismiss]: bind(dismiss), [generate]: bind(generate),
+      [cloneRepo]: bind(cloneRepo), [codespaces]: bind(codespaces), [importCodespace]: bind(importCodespace),
       [addHost]: bind(addHost), [removeHost]: bind(removeHost), [updateHost]: bind(updateHost),
       [generateKey]: keyAction(generateKey), [loadKey]: keyAction(loadKey),
       [sshReads.list]: read(sshReads.list),

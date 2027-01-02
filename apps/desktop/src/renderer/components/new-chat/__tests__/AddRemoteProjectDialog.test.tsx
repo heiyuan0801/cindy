@@ -51,6 +51,46 @@ function stubReadySshHost() {
 }
 
 describe('remote project mode selection', () => {
+  it('opens the remote home folder if a Codespace has no standard workspace directory', async () => {
+    vi.stubGlobal('electronAPI', { remoteSsh: { list: async () => ({ hosts: [{ status: 'ready',
+      config: { id: 'cs-demo', user: 'dev', hostname: 'demo.codespaces.openmo.invalid' } }] }) } });
+    mocks.statPath.mockResolvedValueOnce({ kind: 'missing', resolvedPath: '/workspaces' });
+    mocks.listDir.mockResolvedValueOnce({ resolvedPath: '/home/dev', parent: '/home', entries: [] });
+    render(<AddRemoteProjectDialog open onOpenChange={vi.fn()} onProjectAdded={vi.fn()} />);
+    await waitFor(() => expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe('ssh:cs-demo'));
+    fireEvent.click(screen.getByRole('radio', { name: 'newChat.addRemoteProject.tabBrowse' }));
+    await waitFor(() => expect(screen.getByDisplayValue('/home/dev')).toBeTruthy());
+    expect(mocks.statPath).toHaveBeenCalledWith('/workspaces');
+    expect(mocks.listDir).toHaveBeenCalledWith('~');
+    expect(mocks.mkdirP).not.toHaveBeenCalled();
+  });
+
+  it('clones on the selected SSH target and opens only the returned project', async () => {
+    stubReadySshHost();
+    const cloneRepo = vi.fn().mockResolvedValue({ resolvedPath: '/src/sample' });
+    Object.assign(window.electronAPI.remoteSsh, { cloneRepo });
+    mocks.statPath.mockResolvedValueOnce({ kind: 'dir', resolvedPath: '/src' });
+    const onProjectAdded = vi.fn();
+    render(<AddRemoteProjectDialog open onOpenChange={vi.fn()} onProjectAdded={onProjectAdded} />);
+    fireEvent.click(await screen.findByRole('radio', { name: 'cloudCoding.clone' }));
+    const submit = screen.getByRole('button', { name: 'cloudCoding.cloneOpen' });
+    expect(submit.hasAttribute('disabled')).toBe(true);
+    fireEvent.change(screen.getByPlaceholderText('owner/repo'), { target: { value: 'org/sample' } });
+    await waitFor(() => expect(submit.hasAttribute('disabled')).toBe(false));
+    fireEvent.click(submit);
+    await waitFor(() => expect(onProjectAdded).toHaveBeenCalledWith({ kind: 'ssh', hostId: 'audit', path: '/src/sample' }));
+    expect(cloneRepo).toHaveBeenCalledWith('audit', '/src', 'org/sample');
+    expect(mocks.mkdirP).not.toHaveBeenCalled();
+  });
+
+  it('keeps repository creation out of existing-only pickers', async () => {
+    stubReadySshHost();
+    Object.assign(window.electronAPI.remoteSsh, { cloneRepo: vi.fn() });
+    render(<AddRemoteProjectDialog open existingOnly onOpenChange={vi.fn()} onProjectAdded={vi.fn()} />);
+    await screen.findByRole('combobox');
+    expect(screen.queryByRole('radio', { name: 'cloudCoding.clone' })).toBeNull();
+  });
+
   it('browses lazily, clears the old path on return, and locks both modes while adding', async () => {
     stubReadySshHost();
     const onProjectAdded = vi.fn();

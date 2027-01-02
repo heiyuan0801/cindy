@@ -1,3 +1,5 @@
+import type { Duplex } from 'node:stream';
+import { codespaceName, codespaceStream } from './codespacesTransport.js';
 import { EventEmitter } from 'node:events';
 import net from 'node:net';
 import os from 'node:os';
@@ -13,6 +15,7 @@ import { type HostKeyStore, hostKeyFingerprint, hostKeyId, decideHostKey } from 
 import { dialTimeoutError } from './dialTimeout.js';
 
 export interface RemoteHostDeps {
+  jump?: (id: string, hostname: string, port: number, signal: AbortSignal) => Promise<Duplex>;
   logger: {
     debug(msg: string, ctx?: Record<string, unknown>): void;
     info(msg: string, ctx?: Record<string, unknown>): void;
@@ -417,6 +420,7 @@ export class RemoteHost {
   private networkRecoveryArmed = false;
   private readySinceConnect = false;
   private events = new EventEmitter();
+  private readonly jump?: RemoteHostDeps['jump'];
   private readonly log: RemoteHostDeps['logger'];
   private readonly hostKeys?: HostKeyStore;
   private readonly formatHostKeyError?: RemoteHostDeps['formatHostKeyError'];
@@ -435,6 +439,7 @@ export class RemoteHost {
     this.id = config.id;
     this.cfg = config;
     this.log = deps.logger;
+    this.jump = deps.jump;
     this.hostKeys = deps.hostKeys;
     this.captureDialAdmission = deps.captureDialAdmission;
     this.requestPassphrase = deps.requestPassphrase;
@@ -517,6 +522,41 @@ export class RemoteHost {
 
   async assertReadyHostKeyCurrent(): Promise<void> {
     await this.captureReadyHostKey();
+  }
+
+  async openJumpChannel(hostname: string, port: number, signal: AbortSignal): Promise<Duplex> {
+    signal.throwIfAborted();
+    const client = this.client;
+    if (!client || this.getStatus() !== 'ready') throw new Error('Connect the SSH jump host first');
+    const trust = await this.captureReadyHostKey();
+    signal.throwIfAborted();
+    trust.assertCurrent();
+    return new Promise<Duplex>((resolve, reject) => {
+      let finished = false;
+      const stop = () => {
+        finished = true;
+        signal.removeEventListener('abort', fail);
+        clearTimeout(timer);
+      };
+      const fail = () => { stop(); reject(new Error('SSH jump connection unavailable')); };
+      const timer = setTimeout(fail, 20_000);
+      signal.addEventListener('abort', fail, { once: true });
+      try {
+        client.forwardOut('127.0.0.1', 0, hostname, port, (error, channel) => {
+          if (finished) { channel?.destroy(); return; }
+          if (error) { fail(); return; }
+          stop();
+          try {
+            trust.assertCurrent();
+            channel.on('error', () => channel.destroy());
+            resolve(channel);
+          } catch (reason) {
+            channel.destroy();
+            reject(reason);
+          }
+        });
+      } catch { fail(); }
+    });
   }
 
   async captureReadyHostKey(): Promise<{ fingerprint: string; assertCurrent(): void }> {
@@ -1348,6 +1388,7 @@ export class RemoteHost {
     this.verifiedHostKey = null;
     this.lastAuthError = null;
 
+    let socket: Duplex | undefined;
     let auth: ResolvedAuth;
     let ssh2: typeof import('ssh2');
     let assertReconnectCurrent: (() => void) | undefined;
@@ -1357,6 +1398,8 @@ export class RemoteHost {
         if (!isCurrentAttempt()) throw cancelledError();
         assertAdmitted();
       }
+      const space = codespaceName(attemptConfig);
+      if (space) socket = await codespaceStream(space, attemptConfig.identityFile!, signal, assertAdmitted);
       auth = await resolveAuth(attemptConfig, assertDial ? async () => {
         assertAdmitted();
         const passphrase = await this.requestPassphrase?.(attemptConfig, signal);
@@ -1366,7 +1409,15 @@ export class RemoteHost {
       } : undefined);
       if (!isCurrentAttempt()) throw cancelledError();
       ssh2 = await loadSsh2();
+      if (attemptConfig.jumpHost) {
+        assertAdmitted();
+        if (!this.jump) throw new Error('SSH jump transport unavailable');
+        socket = await this.jump(attemptConfig.jumpHost, attemptConfig.hostname, attemptConfig.port, signal);
+      }
+      assertAdmitted();
+      if (!isCurrentAttempt()) throw cancelledError();
     } catch (err) {
+      socket?.destroy();
       if (!isCurrentAttempt()) throw cancelledError();
       const authError = (err as { code?: string }).code === 'SSH_AGENT_UNAVAILABLE'
         ? agentUnavailableError(err as Error, this.formatAgentUnavailableError,
@@ -1404,6 +1455,7 @@ export class RemoteHost {
     };
 
     const connectConfig: ConnectConfig = {
+      ...(socket ? { sock: socket } : {}),
       host: attemptConfig.hostname,
       port: attemptConfig.port,
       username: attemptConfig.user,
@@ -1570,6 +1622,7 @@ export class RemoteHost {
         handshakeCompleted = true;
         if (!settled && isCurrentAttempt()) this.setStatus('authenticating');
       });
+      if (socket) client.once('close', () => socket.destroy());
       client.on('ready', onReady);
       client.on('error', (err: Error) => onError(err, false));
       client.on('close', onClose);
@@ -1579,6 +1632,7 @@ export class RemoteHost {
       try {
         assertReconnectCurrent?.();
         assertAdmitted();
+        if (socket?.destroyed) throw new Error('SSH transport closed');
         refusedBeforeDial = false;
         client.connect(connectConfig);
       } catch (err) {
@@ -1587,7 +1641,10 @@ export class RemoteHost {
         delete auth.passphrase;
         delete connectConfig.passphrase;
       }
-    }).finally(() => detachAbort?.());
+    }).finally(() => {
+      detachAbort?.();
+      if (!accepted) socket?.destroy();
+    });
   }
 
   private startConnectAttempt(options?: ConnectOpts): Promise<void> {

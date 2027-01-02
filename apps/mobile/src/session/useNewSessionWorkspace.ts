@@ -441,8 +441,9 @@ export function useNewSessionWorkspaceActions(
     setWorkspacePickerOpen(false);
     setBrowseOpen(true);
     initialWorkspaceKeyRef.current = `${selectedDeviceId}:${initialWorkingDir ?? ""}`;
-    void loadBrowsePath(draft.workingDir.trim() || "~");
+    void loadBrowsePath(draft.cloudWorkspace ? "~" : draft.workingDir.trim() || "~");
   }, [
+    draft.cloudWorkspace,
     draft.workingDir,
     loadBrowsePath,
     onUserWorkspaceChange,

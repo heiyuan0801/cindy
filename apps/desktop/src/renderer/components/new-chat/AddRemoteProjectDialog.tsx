@@ -12,7 +12,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { toast } from '@/lib/toast';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog-provider';
-import { mapIpcErrorToI18nKey } from '@/utils/ipcError';
+import { extractIpcError, mapIpcErrorToI18nKey } from '@/utils/ipcError';
 import {
   SshModelSelectionError,
   sshModelSelectionErrorKeys,
@@ -115,7 +115,8 @@ export function AddRemoteProjectDialog({
             key: `ssh:${h.config.id}`,
             kind: 'ssh' as const,
             hostId: h.config.id,
-            label: `${identity} (${h.config.user}@${h.config.hostname})`,
+            label: h.config.hostname?.endsWith('.codespaces.openmo.invalid') ? displayName
+              : `${identity} (${h.config.user}@${h.config.hostname})`,
           };
         });
     const dev: RemoteTarget[] = devices.map((d) => ({
@@ -143,7 +144,10 @@ export function AddRemoteProjectDialog({
     [targets, selectedKey],
   );
 
-  const [mode, setMode] = useState<'existing' | 'browse'>(initialMode);
+  const [mode, setMode] = useState<'existing' | 'browse' | 'clone'>(initialMode);
+  const [repository, setRepository] = useState('');
+  const canClone = !existingOnly && selectedTarget?.kind === 'ssh' && !window.electronAPI.hostClientMode
+    && !!window.electronAPI.remoteSsh?.cloneRepo;
   const [deviceExisting, setDeviceExisting] = useState<ExistingRemoteProject[]>([]);
   const [existingLoading, setExistingLoading] = useState(false);
   const [existingFailedKey, setExistingFailedKey] = useState<string | null>(null);
@@ -235,8 +239,8 @@ export function AddRemoteProjectDialog({
 
   const refreshList = useCallback(
     async (browseApi: RemoteBrowseAdapter, targetPath: string, {
-      root = authorizedRoot, fromInput = false,
-    }: { root?: string | null; fromInput?: boolean } = {}) => {
+      root = authorizedRoot, fromInput = false, codespaceStart = false,
+    }: { root?: string | null; fromInput?: boolean; codespaceStart?: boolean } = {}) => {
       if (browseApi.selectProject && !withinProject(root, targetPath)) return;
       const mySeq = ++requestSeqRef.current;
       const isCurrent = () => mySeq === requestSeqRef.current && currentBrowseRef.current.open
@@ -251,7 +255,13 @@ export function AddRemoteProjectDialog({
             return;
           }
         }
-        let res = await browseApi.listDir(targetPath);
+        let directory = targetPath;
+        if (codespaceStart && !browseApi.selectProject) {
+          const info = await browseApi.statPath(targetPath);
+          if (!isCurrent()) return;
+          if (info.kind !== 'dir') directory = '~';
+        }
+        let res = await browseApi.listDir(directory);
         if (!isCurrent()) return;
         setParent(browseApi.selectProject && res.resolvedPath === root ? null : res.parent);
         setEntries(res.entries);
@@ -293,6 +303,7 @@ export function AddRemoteProjectDialog({
     if (!open) return;
     setAuthorizedRoot(null);
     setMode(initialMode);
+    setRepository('');
     selectPath('');
     setEntries([]);
     setListedSymlinks([]);
@@ -346,14 +357,16 @@ export function AddRemoteProjectDialog({
     setExistingReloadNonce((n) => n + 1);
   }, [provided, existingLoading, open, selectedTarget]);
 
+  const initialDirectory = selectedTarget?.kind === 'ssh' && sshHosts.some(host => host.config.id === selectedTarget.hostId &&
+    host.config.hostname?.endsWith('.codespaces.openmo.invalid')) ? '/workspaces' : '~';
   useEffect(() => {
-    if (!open || mode !== 'browse' || !adapter || adapter.selectProject) return;
+    if (!open || mode === 'existing' || !adapter || adapter.selectProject) return;
     requestSeqRef.current += 1;
     setEntries([]);
     setParent(null);
-    selectPath('~');
-    void refreshList(adapter, '~');
-  }, [open, mode, adapter, refreshList, selectPath]);
+    selectPath(initialDirectory);
+    void refreshList(adapter, initialDirectory, { codespaceStart: initialDirectory === '/workspaces' });
+  }, [open, mode, adapter, refreshList, selectPath, initialDirectory]);
 
   function refreshFromInput() {
     if (!adapter) return;
@@ -421,6 +434,24 @@ export function AddRemoteProjectDialog({
         return;
       }
       let finalPath = stat.resolvedPath;
+      if (mode === 'clone') {
+        if (!canClone || !repository.trim() || stat.kind !== 'dir') {
+          toast.error(t('cloudCoding.invalid'));
+          return;
+        }
+        try {
+          const cloned = await window.electronAPI.remoteSsh.cloneRepo(selectedTarget.hostId, finalPath, repository.trim());
+          if (!isCurrent()) return;
+          finalPath = cloned.resolvedPath;
+          selectPath(finalPath);
+        } catch (error) {
+          if (!isCurrent()) return;
+          const code = extractIpcError(error)?.code;
+          toast.error(t(code === 'INVALID_PARAMS' ? 'cloudCoding.invalid' : code === 'ALREADY_EXISTS'
+            ? 'cloudCoding.exists' : 'cloudCoding.failed'));
+          return;
+        }
+      }
       if (stat.kind === 'file') {
         toast.error(t('newChat.addRemoteProject.toast.pathIsFile', { path: finalPath }));
         return;
@@ -475,7 +506,7 @@ export function AddRemoteProjectDialog({
       setBusy(false);
     }
   }, [selectedTarget, adapter, path, pathWasTyped, selectPath, confirm, onProjectAdded, onOpenChange, t, errorText, existingOnly,
-    choosingRoot, existingProjects, authorizedRoot, listedSymlinks, mode, refreshList, resetRoot]);
+    choosingRoot, existingProjects, authorizedRoot, listedSymlinks, mode, refreshList, resetRoot, canClone, repository]);
 
   const noTargets = listedTargets.length === 0;
   const emptyIsPiSshFiltered = false;
@@ -531,6 +562,15 @@ export function AddRemoteProjectDialog({
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
+            {sshTargets.length === 0 && !excludeSsh && !fixedDeviceId && !existingOnly && !sshUnavailableReason &&
+              !window.electronAPI.hostClientMode && (
+              <div className="flex justify-center">
+                <Button type="button" variant="secondary" onClick={() => {
+                  onOpenChange(false);
+                  window.location.hash = '#/settings?tab=remote-control&section=remoteControl.ssh';
+                }}>{t('cloudCoding.setup')}</Button>
+              </div>
+            )}
             {noTargets ? (
               <div className="text-13 py-8 text-center" style={{ color: 'var(--text-secondary)' }}>
                 {t(emptyIsPiSshFiltered
@@ -609,9 +649,19 @@ export function AddRemoteProjectDialog({
                   options={[
                     { value: 'existing', label: t('newChat.addRemoteProject.tabExisting') },
                     { value: 'browse', label: t('newChat.addRemoteProject.tabBrowse') },
+                    ...(canClone ? [{ value: 'clone' as const, label: t('cloudCoding.clone') }] : []),
                   ]}
                 />
 
+                {mode === 'clone' && canClone && (
+                  <label className="flex flex-col gap-1">
+                    <span className="text-12 font-medium">{t('cloudCoding.repo')}</span>
+                    <input value={repository} autoCapitalize="none" spellCheck={false} maxLength={512}
+                      placeholder="owner/repo" disabled={busy} onChange={event => setRepository(event.target.value)}
+                      className="h-9 rounded-lg border border-[var(--border-default)] bg-transparent px-2 text-13" />
+                    <span className="text-12 text-[var(--text-secondary)]">{t('cloudCoding.parent')}</span>
+                  </label>
+                )}
                 {mode === 'existing' || choosingRoot ? (
                   <div
                     className="min-h-0 flex-1 overflow-y-auto rounded-lg border"
@@ -847,10 +897,11 @@ export function AddRemoteProjectDialog({
               loading={busy}
               type="button"
               onClick={() => void handleAddProject()}
-              disabled={busy || noTargets || !selectedTarget || !path.trim()}
+              disabled={busy || noTargets || !selectedTarget || !path.trim() || (loadingList && initialDirectory === '/workspaces') ||
+                (mode === 'clone' && (!canClone || !repository.trim() || loadingList))}
               className="min-w-[96px]"
             >
-              {choosingRoot && mode === 'browse' ? t('newChat.addRemoteProject.tabBrowse') : confirmText ?? t('newChat.addRemoteProject.add')}
+              {mode === 'clone' ? t('cloudCoding.cloneOpen') : choosingRoot && mode === 'browse' ? t('newChat.addRemoteProject.tabBrowse') : confirmText ?? t('newChat.addRemoteProject.add')}
             </Button>
           </div>
         </Dialog.Content>

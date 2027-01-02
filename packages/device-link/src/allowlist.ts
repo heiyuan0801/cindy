@@ -9,6 +9,7 @@ import {
 import { FILE_PEER_CHANNEL } from './filePeer.js';
 import { MACHINE_STATUS_CHANNEL } from './machineStatus.js';
 import { AGENT_NET_SWITCH_CHANNEL, AGENT_NET_SWITCH_TIMEOUT_MS } from './agentNetSwitch.js';
+import { CLOUD_WORKSPACE_CHANNEL } from './cloudWorkspaces.js';
 import { SSH_ACCESS_CHANNEL } from './sshAccess.js';
 import { SSH_TUNNEL_CHANNEL } from './sshTunnel.js';
 import { WEB_TUNNEL_CHANNEL } from './webTunnel.js';
@@ -233,6 +234,7 @@ const CORE_INVOKE_CHANNELS: readonly string[] = [
   SETUP_SNAPSHOT_CHANNEL,
   SETUP_TRANSFER_CHANNEL,
   AGENT_NET_SWITCH_CHANNEL,
+  CLOUD_WORKSPACE_CHANNEL,
   SSH_ACCESS_CHANNEL,
   SSH_TUNNEL_CHANNEL,
   WEB_TUNNEL_CHANNEL,
