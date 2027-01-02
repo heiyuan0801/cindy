@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import SegmentedControl from "@expo/ui/community/segmented-control";
 import { Check, ChevronDown } from "lucide-react-native";
+import { openMo } from "@/config/openmo";
 import { useTranslation } from "react-i18next";
 import {
   REMOTE_DESKTOP_VIDEO_QUALITIES,
@@ -48,6 +49,7 @@ const ROUTE_LABELS = {
 const ROUTE_ROWS = [["auto", "preferDirect"], ["direct", "relay"]] as const;
 
 function routeHint(route: MobileVideoPreference = "auto", hasTurn?: boolean | null) {
+  if (openMo && hasTurn === false) return "remoteDesktop.openMoDirectOnly";
   if (route === "direct") return "remoteDesktop.routeDirectHint";
   if (route !== "auto" && hasTurn === false) return "remoteDesktop.connectionRouteRelayUnavailable";
   if (route === "preferDirect") return "remoteDesktop.routePreferDirectHint";
@@ -308,7 +310,7 @@ export function RemoteDesktopDisplaySettings({
                   route === (video.directSupported === false && video.connectionRoute === "preferDirect"
                     ? "auto" : video.connectionRoute ?? "auto"),
                   () => video.onConnectionRoute?.(route),
-                  !connected || (video.directSupported === false &&
+                  !connected || (!!openMo && video.turnAvailable === false && route === "relay") || (video.directSupported === false &&
                     (route === "direct" || route === "preferDirect")),
                 ))}
               </View>

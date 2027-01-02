@@ -1,4 +1,6 @@
 {
+  "openMoSearchHint": "Elige Brave, Tavily o DeepSeek e introduce tu clave de API. Antes de leer una página, confirma que aceptas enviar la URL completa al servicio elegido.",
+  "openMoArtHint": "Elige un modelo para generar imágenes o vídeos. Si la lista está vacía, añade un proveedor compatible y su clave de API en los ajustes de modelos.",
   "settingsHostUpdateRequired": "Actualiza Cindy en la computadora seleccionada para autorizar en este teléfono.",
   "settingsComputerLink": "Este enlace abre un servicio en la computadora. Ábrelo ahí.",
   "settingsLinkUnavailable": "No se pudo abrir este enlace.",
@@ -447,6 +449,8 @@
     "undo": "Deshacer"
   },
   "market": {
+    "openMoSearchSummary": "Necesitas tu propia clave de API de Brave, Tavily o DeepSeek",
+    "openMoArtSummary": "Genera imágenes o vídeos con un modelo que hayas configurado",
     "title": "Mercado de complementos",
     "installDestination": "Instalar en: {{device}}",
     "categories": {
@@ -487,6 +491,7 @@
       "local": "Local"
     },
     "publisherDescription": {
+      "openMoOfficial": "Este plugin figura como oficial en el mercado público.",
       "official": "Publicado y mantenido por Cindy",
       "community": "Publicado y mantenido por desarrolladores de la comunidad",
       "organization": "Compartido por tu organización con los miembros autorizados",
@@ -506,12 +511,12 @@
       "downloadTimeout": "Se agotó el tiempo de descarga del complemento. Inténtalo más tarde.",
       "downloadFailed": "No se pudo descargar el complemento. Revisa tu conexión e inténtalo de nuevo.",
       "brokerRedirectPortRequired": "Este complemento declara un intermediario de autorización, pero falta redirectPort en la misma configuración de OAuth, por lo que no se puede instalar desde el mercado de complementos. Contacta al editor para que agregue el campo y publique una nueva versión.",
-      "hostUnsupported": "Esta versión de Cindy no puede leer el formato del manifiesto de este complemento.",
-      "namespaceClientRequired": "Esta versión no puede mostrar los complementos de la organización. Actualiza Cindy para continuar. Los complementos de la organización instalados siguen disponibles.",
+      "hostUnsupported": "Esta versión de {{appName}} no puede leer el formato del manifiesto de este complemento.",
+      "namespaceClientRequired": "Esta versión no puede mostrar los complementos de la organización. Actualiza {{appName}} para continuar. Los complementos de la organización instalados siguen disponibles.",
       "organizationContextUnavailable": "La identidad de la organización no está disponible temporalmente. Inténtalo más tarde. Los complementos de la organización instalados siguen disponibles.",
       "namespaceConfigRequired": "Los complementos de la organización no están disponibles temporalmente. Los complementos de la organización instalados siguen disponibles.",
       "organizationUnavailable": "Los complementos de la organización no están disponibles temporalmente. Los complementos de la organización instalados siguen disponibles.",
-      "idReserved": "El identificador de este complemento usa un prefijo reservado para complementos oficiales, así que no se puede instalar desde un mercado de complementos personalizado. Instala el complemento oficial correspondiente desde el mercado de complementos de Cindy."
+      "idReserved": "El identificador de este complemento usa un prefijo reservado para complementos oficiales, así que no se puede instalar desde un mercado de complementos personalizado. Instala el complemento oficial correspondiente desde el mercado de complementos de {{appName}}."
     },
     "segmentsLabel": "Mostrar complementos",
     "installTo": "Instalar en {{device}}",

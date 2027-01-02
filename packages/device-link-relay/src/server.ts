@@ -23,6 +23,7 @@ import { openProviderShares } from './openmoProviderShares';
 import { serveProviderInvitation } from './openmoSharePage';
 import { accountPushSubject, RelayPush } from './push';
 import { createPushDelivery, type PushDelivery } from './pushDelivery';
+import { PushStreams } from './pushStream';
 import { parsePushRegistration, PushTokenStore } from './pushStore';
 
 const API_PREFIX = '/api/device-link';
@@ -128,7 +129,11 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
   await media.init();
   const tokens = await PushTokenStore.open(options.dataDir, store.mediaSigningKey, now);
   const delivery = options.pushDelivery ?? createPushDelivery(process.env, provider => logger.warn('push provider unavailable', { provider }));
-  const push = new RelayPush(tokens, delivery, now);
+  const streams = new PushStreams(await PushTokenStore.open(options.dataDir, store.mediaSigningKey, now, 'stream'), now);
+  const push = new RelayPush(tokens, delivery, now, streams);
+  async function clearNotifications(subject: string, deviceId?: string) {
+    await Promise.all([tokens.remove(subject, deviceId), streams.remove(subject, deviceId)]);
+  }
   const manualSubject = 'private:' + store.relayId + ':' + store.ownerUserId;
   const hub = new Hub(store, store.ownerUserId, now, logger, { ...DEFAULT_HUB_LIMITS, ...options.hub }, { push, subject: manualSubject });
   const official = options.openMoOfficial
@@ -207,7 +212,7 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
         throw new RelayError('RELAY_CREDENTIAL_INVALID', 'invalid cleanup authorization');
       }
       official.revokeAccount(params[0]);
-      await tokens.remove(accountPushSubject(params[0]));
+      await clearNotifications(accountPushSubject(params[0]));
       await shares?.removeAccount(params[0]);
       sendEmpty(res, 204);
     });
@@ -223,7 +228,7 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
       relayId: store.relayId,
       name: store.relayName,
       protocolVersion: PROTOCOL_VERSION,
-      capabilities: { push: push.enabled },
+      capabilities: { push: push.enabled, pushStream: true },
       relayVersion: RELAY_VERSION,
       features: ['pairing-v1', 'device-signatures-v1', ...(official ? ['openmo-account-v1', 'openmo-provider-share-v1'] : []), ...(agentNet ? [AGENT_NET_RELAY_FEATURE] : [])],
       ownerPublicKey: store.ownerPublicKey,
@@ -270,7 +275,7 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
     if (lease) {
       if (self.deviceId !== deviceId) throw new RelayError('FORBIDDEN', 'can only leave this device');
       official!.leave(lease);
-      await tokens.remove(accountPushSubject(lease.directory.subject), deviceId);
+      await clearNotifications(accountPushSubject(lease.directory.subject), deviceId);
       sendJson(res, 200, { deviceId, deleted: true });
       return;
     }
@@ -283,7 +288,7 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
     store.remove(deviceId);
     hub.disconnectDevice(target, CLOSE_DEVICE_REMOVED, 'device removed');
     agentNet?.disconnectDevice(deviceId);
-    await tokens.remove(manualSubject, deviceId);
+    await clearNotifications(manualSubject, deviceId);
     logger.info('device removed', { bySelf: self.deviceId === deviceId });
     sendJson(res, 200, { deviceId, deleted: true });
   });
@@ -311,18 +316,49 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
   });
 
   route('GET', /^\/api\/device-link\/ice-servers$/, async ({ req, res }) => {
-    authenticate(req);
-    if (!options.turnUrl || (options.turnReady && !await options.turnReady(store.relayId))) {
+    const caller = access(req);
+    const url = options.turnUrl;
+    let ready = true;
+    if (url && options.turnReady) {
+      try { ready = await options.turnReady(store.relayId); } catch { ready = false; }
+      const current = access(req);
+      if (current.owner !== caller.owner || current.device.credentialHash !== caller.device.credentialHash) {
+        throw new RelayError('RELAY_CREDENTIAL_INVALID', 'device session changed');
+      }
+    }
+    if (!url || ready !== true) {
       throw new RelayError('NOT_FOUND', 'no ICE configuration on this relay');
     }
-    const device = authenticate(req);
-    sendJson(res, 200, turnIceConfig(options.turnUrl, store.mediaSigningKey, device.deviceId, now()));
+    const scope = caller.owner ? JSON.stringify([caller.owner, caller.device.deviceId]) : caller.device.deviceId;
+    sendJson(res, 200, turnIceConfig(url, store.mediaSigningKey, scope, now()));
+  });
+  route('POST', /^\/api\/device-link\/push-stream\/token$/, async ({ req, res }) => {
+    const { owner, device } = access(req);
+    const { openmoScope } = await readJson(req);
+    const token = await streams.issue(owner ? accountPushSubject(owner) : manualSubject,
+      device.deviceId, openmoScope, req.headers['accept-language'], () => {
+        try { return access(req).device.credentialHash === device.credentialHash; } catch { return false; }
+      });
+    sendJson(res, 200, token);
+  });
+  route('DELETE', /^\/api\/device-link\/push-stream\/token$/, async ({ req, res }) => {
+    if (req.headers.authorization?.startsWith('CindyPush ')) await streams.revoke(req.headers.authorization);
+    else {
+      const { owner, device } = access(req);
+      await streams.remove(owner ? accountPushSubject(owner) : manualSubject, device.deviceId);
+    }
+    sendEmpty(res, 204);
+  });
+  route('GET', /^\/api\/device-link\/push-stream$/, async ({ req, res, url }) => {
+    streams.listen(res, req.headers.authorization, url.searchParams, row => row.subject === manualSubject
+      ? hub.isOnline(row.deviceId)
+      : !!official?.isOnline(row.subject.slice('account:'.length), row.deviceId));
   });
   route('PUT', /^\/api\/device-link\/push-token$/, async ({ req, res }) => {
     const { device, owner } = access(req);
     const registration = parsePushRegistration(await readJson(req), req.headers['accept-language']);
     const subject = owner ? accountPushSubject(owner) : manualSubject;
-    const configured = delivery.configured(registration.platform);
+    const configured = delivery.configured(registration.platform, registration.apnsEnv);
     if (configured) {
       await tokens.upsert(subject, device.deviceId, registration, () => access(req).device.credentialHash === device.credentialHash);
     }
@@ -382,6 +418,11 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
       return;
     }
     try {
+      if (req.headers.authorization?.startsWith('CindyPush ') &&
+        !(req.method === 'GET' && url.pathname === API_PREFIX + '/push-stream') &&
+        !(req.method === 'DELETE' && url.pathname === API_PREFIX + '/push-stream/token')) {
+        throw new RelayError('RELAY_CREDENTIAL_INVALID', 'invalid notification stream');
+      }
       if (shares && req.method === 'GET' && url.pathname === '/provider-share/join' && !url.search) {
         return serveProviderInvitation(res);
       }
@@ -440,6 +481,10 @@ export async function startRelayServer(options: RelayServerOptions): Promise<Rel
       url = new URL(req.url ?? '/', 'http://relay.invalid');
     } catch {
       socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+      return;
+    }
+    if (req.headers.authorization?.startsWith('CindyPush ')) {
+      socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
       return;
     }
     if (shares && url.pathname === SHARE_PATH + '/ws') {

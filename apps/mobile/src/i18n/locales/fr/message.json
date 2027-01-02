@@ -75,6 +75,7 @@
       "permission": "L’autorisation du microphone est requise. Activez-la dans les réglages système puis réessayez.",
       "microphone": "Impossible de démarrer le microphone. Vérifiez votre périphérique audio et réessayez.",
       "busy": "Un autre appel vocal est déjà en cours. Terminez-le d’abord.",
+      "openMoSetup": "Dans les réglages vocaux de l’ordinateur, choisissez un modèle vocal en temps réel ou configurez la reconnaissance vocale, le dialogue et la synthèse vocale. Des frais peuvent s’appliquer.",
       "modelUnavailable": "Aucun modèle vocal configuré sur votre ordinateur. Vérifiez Réglages → Voix.",
       "hostOffline": "Votre ordinateur est hors ligne ou déconnecté. Reconnectez-vous puis réessayez.",
       "invalidCompanion": "Les appels vocaux ne sont pas disponibles dans cette conversation.",

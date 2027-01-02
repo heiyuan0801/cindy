@@ -19,6 +19,7 @@
     "openSettings": "Réglages"
   },
   "settings": {
+    "openmoCustomHint": "Votre téléphone se connecte à vos ordinateurs via {{address}}. L’authentification et la facturation restent gérées sur le site d’OpenMo.",
     "sectionTitle": "Service de relais",
     "currentLabel": "Service de relais",
     "official": "Relais officiel {{appName}}",

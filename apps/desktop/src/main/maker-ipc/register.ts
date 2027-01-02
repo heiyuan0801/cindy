@@ -567,6 +567,7 @@ import { teammateWorkspaceDir } from './botProjectMemory.js';
 import { resolveSessionProject, listProjects } from '../mcp-integrations/projectManagement.js';
 import { isRetainableProjectSession } from '../../shared/sessionSource.js';
 import { initializePluginOauthCards } from '../plugin-oauth/cards.js';
+import { relayScope as pluginRelayScope } from '../device-link/openmoRelayIdentity.js';
 import { currentOauthIdentityScope, loadOauthSigningKey } from '../plugin-oauth/desktopIdentity.js';
 import { readDeviceLinkSettings, readLastKnownDeviceNames } from '../device-link/settings-store.desktop.js';
 import {
@@ -6062,8 +6063,9 @@ initializePluginOauthCards({
   bridge: ghostSetupInteractionBridge,
   bots: getBotAuthorizationService,
   inputHandoff: getInputHandoffService,
-  owner: () => currentOauthIdentityScope() ? activeOwnerScopeKey() : null,
+  owner: () => currentOauthIdentityScope() ? pluginRelayScope(activeOwnerScopeKey()) : null,
   available: peer => {
+    if (IS_OPENMO_DESKTOP && isScopedPeer(peer)) return false;
     const settings = readDeviceLinkSettings();
     return getDeviceLinkStatus() === 'online' && settings.remoteControlEnabled && !settings.revokedControllers.includes(peer);
   },

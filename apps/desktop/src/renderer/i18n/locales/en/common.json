@@ -3665,6 +3665,9 @@
       "openLogsDir": "Open",
       "openLogsDirTooltip": "Open the logs directory in the system file manager",
       "logUpload": {
+        "openMoCrashLabel": "Automatically send crash summaries",
+        "openMoCrashConsent": "Automatically send OpenMo the error type, line and column, approximate hour, operating system, architecture and app version. Reports are kept for 30 days and exclude chats, files, keys and raw logs. Turning this off or signing out clears pending reports.",
+        "openMoAllow": "Allow reports",
         "crashAutoLabel": "Send crash and error diagnostics automatically",
         "crashAutoDescription": "When on, OpenMo automatically sends the run records from around a crash, plus a redacted error summary (error code, error type, and where in the app it happened), to our backend so you don't have to upload anything yourself. Conversations, file contents, prompts, and paths are never included. Off by default in stable releases and can be turned off at any time; queued diagnostics are cleared immediately when you turn it off or sign out.",
         "crashAutoPrereleaseDefault": "On by default because you're using a pre-release build: when OpenMo crashes or hits an error, it automatically sends the run records from around it and a redacted error summary to our backend so we can fix it sooner. Conversations, file contents, prompts, and paths are never included. You can turn it off at any time; queued diagnostics are cleared immediately when you turn it off or sign out.",
@@ -11633,6 +11636,8 @@
           "forbidden": "Could not read the GitHub release. Check the repository link and your GitHub account’s access.",
           "unavailable": "Couldn't check or install the update. Try again."
         },
+        "openMoSearchHint": "Choose Brave, Tavily, or DeepSeek and enter your own API key. Before reading a page, confirm that you agree to send its full URL to the selected service.",
+        "openMoArtHint": "Choose a model that generates images or videos. If the list is empty, add a provider that supports the feature and enter its API key in model settings.",
         "customSlotTitle": "Plugin custom settings area",
         "dangerTitle": "Uninstall plugin",
         "infoContents": "Contains",
@@ -25963,6 +25968,33 @@
     }
   },
   "skillhub": {
+    "community": {
+      "title": "My submissions",
+      "notice": "Only text entered here is submitted. A reviewer must approve it before publication. Leave out private data and keys.",
+      "create": "Submit a skill",
+      "slug": "ID (lowercase letters, digits and hyphens)",
+      "name": "Display name",
+      "category": "Category",
+      "office": "Office",
+      "development": "Development",
+      "data": "Data",
+      "instructions": "Skill instructions",
+      "consent": "I have permission to publish this content under Apache-2.0.",
+      "submit": "Submit for review",
+      "refresh": "Refresh",
+      "empty": "No submissions yet",
+      "approved": "Published",
+      "withdrawn": "Withdrawn",
+      "superseded": "Newer version published",
+      "withdraw": "Withdraw",
+      "withdrawHint": "Withdrawal stops review or removes all published versions. Downloaded copies remain available.",
+      "delete": "Delete record",
+      "deleteHint": "This removes the record from your list. The ID stays reserved for this account.",
+      "invalid": "Check the ID, version and text. Remove sensitive data and limit instructions to 60,000 bytes.",
+      "conflict": "The ID is taken, a submission is pending or a higher version is required.",
+      "limited": "Submission limit reached. Try again later.",
+      "failed": "Request failed. Refresh the list to check the status."
+    },
     "remote": {
       "loading": "Loading skills…",
       "readFailed": "Could not load skills. Try again.",

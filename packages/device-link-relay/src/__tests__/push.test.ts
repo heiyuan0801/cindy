@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from 'node:crypto';
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -61,6 +62,34 @@ it('coalesces identical registrations but applies token or scope changes immedia
   expect(tokens.targets('a').map(item => item.token)).toEqual(['other' + token]);
 });
 
+it('limits APNs registration and delivery to the configured signing environment', async () => {
+  const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const env = {
+    OPENMO_APNS_KEY_ID: 'ABCDEFGHIJ', OPENMO_APNS_TEAM_ID: '1234567890',
+    OPENMO_APNS_PRIVATE_KEY_P8: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+  };
+  const invalid = vi.fn();
+  const enabled = (scope?: string) => createPushDelivery({ ...env, OPENMO_APNS_ENVIRONMENT: scope }, invalid);
+  for (const allowed of ['production', 'sandbox'] as const) {
+    const blocked = allowed === 'production' ? 'sandbox' : 'production';
+    const delivery = enabled(allowed);
+    expect(delivery.configured('ios')).toBe(true);
+    expect(delivery.configured('ios', allowed)).toBe(true);
+    expect(delivery.configured('ios', blocked)).toBe(false);
+    expect(delivery.configured('android')).toBe(false);
+    expect(enabled().configured('ios', blocked)).toBe(true);
+    await tokens.upsert('a', 'phone', parsePushRegistration({
+      platform: 'ios', token: 'a'.repeat(64), apnsEnv: blocked,
+    }), current);
+    expect(await delivery.send(tokens.targets('a')[0], {
+      deviceId: device, category: 'session-done', sessionId: 'test',
+    })).toBe('failed');
+  }
+  expect(invalid).not.toHaveBeenCalled();
+  expect(enabled('other').configured('ios')).toBe(false);
+  expect(invalid).toHaveBeenCalledWith('apns');
+});
+
 it('disables missing providers and rejects untrusted registration values', async () => {
   const empty = createPushDelivery({}, vi.fn());
   expect(empty.configured('ios')).toBe(false);
@@ -82,13 +111,44 @@ it('selects only offline targets in the authenticated scope and limits fanout', 
   relay.notify('a', device, { ...payload, targetDeviceIds: ['missing'] }, online);
   expect(send).not.toHaveBeenCalled();
   now += 60001;
-  for (let n = 0; n < 35; n++) relay.notify('a', device, payload, online);
+  for (let n = 0; n < 35; n++) {
+    relay.notify('a', device, { ...payload, deepLink: '/sessions/task-' + n + '?deviceId=' + device }, online);
+  }
   expect(send).toHaveBeenCalledTimes(30);
   for (const [target, data] of send.mock.calls) {
     expect(target.subject).toBe('a');
     expect(target.deviceId).toBe('phone');
     expect(JSON.stringify(data)).not.toContain('private');
   }
+  await relay.close();
+});
+
+it('deduplicates for 30 seconds per account, receiver, source, task and category without consuming the rate window', async () => {
+  const send = vi.fn<PushDelivery['send']>(async () => 'sent');
+  const relay = new RelayPush(tokens, { send, configured: () => true }, () => now);
+  await tokens.upsert('a', 'phone', registration, current);
+  await tokens.upsert('a', 'tablet', { ...registration, token: 'tablet' + token }, current);
+  await tokens.upsert('b', 'phone', { ...registration, token: 'other' + token }, current);
+  const single = { ...payload, targetDeviceId: 'phone' };
+  const offline = () => false;
+  relay.notify('a', device, single, () => true);
+  expect(send).not.toHaveBeenCalled();
+  for (let i = 0; i < 40; i++) relay.notify('a', device, single, offline);
+  expect(send).toHaveBeenCalledOnce();
+  relay.notify('a', device, payload, offline);
+  expect(send.mock.calls.map(([binding]) => binding.deviceId)).toEqual(['phone', 'tablet']);
+  relay.notify('b', device, single, offline);
+  relay.notify('a', device, { ...single, category: 'session-error' }, offline);
+  relay.notify('a', device, { ...single, deepLink: '/sessions/task-2?deviceId=mac-1' }, offline);
+  relay.notify('a', 'mac-2', { ...single, deepLink: '/sessions/task-1?deviceId=mac-2' }, offline);
+  expect(send).toHaveBeenCalledTimes(6);
+  now += 29999;
+  relay.notify('a', device, single, offline);
+  expect(send).toHaveBeenCalledTimes(6);
+  now += 1;
+  await relay.sweep();
+  relay.notify('a', device, single, offline);
+  expect(send).toHaveBeenCalledTimes(7);
   await relay.close();
 });
 

@@ -1,0 +1,6 @@
+{
+  "kind": "invoke",
+  "channel": "voice-input:local-asr:tiny-asr-action",
+  "row": "| `voice-input:local-asr:tiny-asr-action` | invoke | B（本机输入设备与语音） | 两次快照都未注册（按需注册或未走到） | 0 | `voice-input/local-asr/index.ts` |",
+  "retiredDebt": false
+}

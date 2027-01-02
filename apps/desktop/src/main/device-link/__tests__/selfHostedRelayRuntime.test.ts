@@ -3004,6 +3004,29 @@ it('auto-connects the signed-in desktop through the official route and yields to
   }
 });
 
+it('deploys a private OpenMo relay with owner bootstrap and no regional account issuer', async () => {
+  await disposeRelay();
+  h.openMo = true;
+  try {
+    disposeRelay = registerSelfHostedRelayIpc();
+    acceptOpenMoRelayResult({ status: 'connected', profile: { id: '895', email: '', name: 'Example', balance: null } });
+    h.deploy.mockResolvedValueOnce({ relayVersion: RELAY_VERSION });
+    await command(deployCommand);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(h.deploy).toHaveBeenCalledOnce();
+    const params = h.deploy.mock.calls[0]![0];
+    expect(params.agentNetBootstrap).toBeTypeOf('function');
+    expect(params).not.toHaveProperty('agentNetAuthIssuer');
+    expect(params).not.toHaveProperty('agentNetAuthRegion');
+    expect(params).not.toHaveProperty('agentNetAuthPeer');
+    expect(getState().deployJob).toMatchObject({ status: 'done' });
+  } finally {
+    acceptOpenMoRelayResult({ status: 'signed-out' });
+    await disposeRelay();
+    h.openMo = false;
+  }
+});
+
 it('pairs OpenMo with the verified website id while the regional account is signed out', async () => {
   await disposeRelay();
   h.openMo = true;

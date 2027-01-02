@@ -41,7 +41,7 @@ function signingTargets(keychain, team) {
     const file = join(work, id + '.mobileprovision');
     writeFileSync(file, bytes, { mode: 0o600, flag: 'wx' });
     const profile = plist.parse(command('security', ['cms', '-D', '-i', file]));
-    assertProfile(profile, { id, team, certificate: der =>
+    assertProfile(profile, { id, team, pushEnabled: capabilityOptions(id).pushEnabled, certificate: der =>
       createHash('sha1').update(der).digest('hex').toUpperCase() === fingerprint });
     const uuid = profile.UUID;
     const installed = join(folder, uuid + '.mobileprovision');

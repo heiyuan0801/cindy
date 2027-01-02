@@ -701,19 +701,34 @@ function getLogDirSafe(): string | null {
 }
 
 function initOpenMoEndpoints(): boolean {
-  const bundled = resolveClientEndpointsStrict(
-    getBundledEndpointManifest(BUILD_AUTH_REGION, `${ENDPOINT_MANIFEST_BASE_URL}/${MANIFEST_FILE_NAME}`),
-  );
-  if (!bundled.ok || (bundled.region !== null && bundled.region !== BUILD_AUTH_REGION)) {
-    throw new Error('openmo-bundled-endpoints-invalid');
-  }
-  const endpoints = Object.freeze({
-    ...bundled.endpoints,
+  const endpoints: ClientEndpointMap = Object.freeze({
     websiteUrl: OPENMO_ORIGIN,
     deviceLinkApiBaseUrl: OPENMO_RELAY_ORIGIN,
     pluginApiBaseUrl: OPENMO_RELAY_ORIGIN,
-    cloudInstanceApiBaseUrl: '',
+    cdnBaseUrl: `${OPENMO_RELAY_ORIGIN}/cdn`,
+    cindySkillHubApiBaseUrl: OPENMO_RELAY_ORIGIN,
+    authApiBaseUrl: '',
+    authDesktopCallbackUrl: '',
     chatApiBaseUrl: '',
+    agentNetApiBaseUrl: '',
+    cloudInstanceApiBaseUrl: '',
+    oauthBrokerApiBaseUrl: '',
+    ossApiBaseUrl: '',
+    heartbeatUrl: '',
+    telegramHookWsUrl: '',
+    xHookWsUrl: '',
+    feishuHookWsUrl: '',
+    discordHookWsUrl: '',
+    wecomHookWsUrl: '',
+    dingtalkHookWsUrl: '',
+    slackHookWsUrl: '',
+    webhookApiBaseUrl: '',
+    modelAccessApiBaseUrl: '',
+    voiceApiBaseUrl: '',
+    githubApiBaseUrl: '',
+    skillhubApiBaseUrl: '',
+    shareBaseUrl: '',
+    mobileUpdateBaseUrl: '',
   });
   resolvedEndpoints = endpoints;
   resolvedRegion = BUILD_AUTH_REGION;
@@ -735,8 +750,7 @@ function initOpenMoEndpoints(): boolean {
 export async function initClientEndpoints(recovery?: StartupRecovery): Promise<boolean> {
   const versionSnapshot = getCindyVersionEndpointOverride();
   if (IS_OPENMO_DESKTOP && (app.isPackaged || (
-    BUILD_VARIANT !== 'dev' && !versionSnapshot && !getInstanceConfig() &&
-    !process.env.XDT_ENDPOINT_MANIFEST_FILE?.trim()
+    !versionSnapshot && !getInstanceConfig() && !process.env.XDT_ENDPOINT_MANIFEST_FILE?.trim()
   ))) return initOpenMoEndpoints();
   const source: EndpointSource = versionSnapshot
     ? { kind: 'file', filePath: 'Cindy Make' }

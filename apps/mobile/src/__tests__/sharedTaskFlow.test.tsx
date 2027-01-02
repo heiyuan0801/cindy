@@ -17,15 +17,20 @@ import sharedTask from '@/i18n/locales/zh-CN/sharedTask.json';
 import SharedSessionScreen from '../../app/shared-session';
 
 const h = vi.hoisted(() => ({
+  openMo: undefined as undefined | { agentNet: boolean },
   mode: 'light' as ThemeMode, selected: 'none' as 'custom' | 'none',
   params: {} as { sessionId?: string; deviceId?: string; sharedTaskId?: string; expectedOwnedSharedTaskId?: string; mode?: string }, generation: 1,
   router: { replace: vi.fn(), push: vi.fn() }, alert: vi.fn(), revoked: vi.fn(),
-  link: { sharedTaskAvailable: true, invoke: vi.fn(), openLink: vi.fn(), closeLink: vi.fn(), readDeviceList: vi.fn() },
+  link: { sharedTaskAvailable: true as boolean | undefined, invoke: vi.fn(), openLink: vi.fn(), closeLink: vi.fn(), readDeviceList: vi.fn() },
   api: { list: vi.fn(), get: vi.fn(), join: vi.fn(), leave: vi.fn(), close: vi.fn(), isPrivateOwner: vi.fn(), noteHostClosed: vi.fn(), transportBlockReason: vi.fn(), transportPolicy: vi.fn() },
   store: { getSessions: vi.fn(), removeDevice: vi.fn(), setDeviceSessions: vi.fn(), upsertDeviceSession: vi.fn() },
   t: (key: string, options?: { title?: string; link?: string }) => key === 'sharedTask.inviteNotice' ? sharedTask.inviteNotice : key === 'sharedTask.invitationMessage' ? `Join “${options?.title}”\n${options?.link}\nOpen the link, or paste it into Join Shared Task in Cindy.` : options?.title ? key + ':' + options.title : key,
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: h.t }) }));
+vi.mock('@/config/openmo', async original => ({
+  ...await original<typeof import('@/config/openmo')>(),
+  get openMo() { return h.openMo; },
+}));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem: vi.fn(async () => null), setItem: vi.fn(async () => undefined) } }));
 vi.mock('@/config/env', () => ({ DEVICE_LINK_API_BASE_URL: 'https://own-relay.example.test', getOfficialDeviceLinkApiBaseUrl: () => 'https://relay.example.test', APP_SCHEME: 'cindy' }));
 vi.mock('@/i18n', () => ({ i18n: { t: (key: string) => key } }));
@@ -107,6 +112,7 @@ beforeEach(() => {
   vi.useFakeTimers(); vi.resetAllMocks(); clearSharedTaskInvitationIntent(); h.params = {}; h.generation = 1;
   h.selected = 'none'; h.mode = 'light'; Platform.OS = 'android';
   setMobileAuthOwner('owner'); h.link.sharedTaskAvailable = true;
+  h.openMo = undefined;
   h.api.list.mockResolvedValue([]); h.api.get.mockResolvedValue(detail);
   h.store.getSessions.mockReturnValue(['host', 'desktop', sharedTaskHostPeer('shared', 'desktop'), sharedTaskHostPeer('guest-task', 'host'), sharedTaskHostPeer('Already-joined', 'host')]
     .map(deviceLinkDeviceId => ({ id: 'task', source: 'desktop', deviceLinkDeviceId })));
@@ -312,6 +318,64 @@ it('rejects an invitation on the selected self-hosted origin without joining', a
   await click('sharedTask.join');
   expect(h.api.join).not.toHaveBeenCalled();
   expect(element.textContent).toContain('sharedTask.invitationDifferentServer');
+});
+it.each([
+  [{ mode: 'manage' }, undefined],
+  [{ sessionId: 'task', deviceId: 'desktop' }, false],
+  [{ sharedTaskId: 'shared' }, false],
+  [{}, undefined],
+] as const)('keeps an OpenMo link with no sharing capability idle on %j', async (params, available) => {
+  h.openMo = { agentNet: false };
+  h.params = params;
+  h.link.sharedTaskAvailable = available;
+  const interval = vi.spyOn(globalThis, 'setInterval');
+  onTestFinished(() => { interval.mockRestore(); });
+  if (!Object.keys(params).length) receiveSharedTaskInvitationIntent(invitationIntent);
+  await render();
+  expect(getPendingSharedTaskInvitationIntent()).toBeNull();
+  expect(element.textContent).toContain('sharedTask.connectionUnavailable');
+  expect(element.textContent).not.toContain('sharedTask.upgrade');
+  expect(element.querySelector('textarea')).toBeNull();
+  expect(interval).not.toHaveBeenCalledWith(expect.any(Function), 5_000);
+  await act(async () => vi.advanceTimersByTimeAsync(20_000));
+  expect(h.api.list).not.toHaveBeenCalled();
+  expect(h.api.get).not.toHaveBeenCalled();
+  expect(h.api.join).not.toHaveBeenCalled();
+  expect(h.link.invoke).not.toHaveBeenCalled();
+  expect(h.link.readDeviceList).not.toHaveBeenCalled();
+});
+it('polls only while the OpenMo connection supports task sharing', async () => {
+  h.openMo = { agentNet: false };
+  h.params = { mode: 'manage' };
+  h.link.sharedTaskAvailable = false;
+  await render();
+  expect(vi.getTimerCount()).toBe(0);
+  h.link.sharedTaskAvailable = true;
+  await render();
+  expect(element.textContent).toContain('sharedTask.joinedTab');
+  const loads = h.api.list.mock.calls.length;
+  expect(loads).toBeGreaterThan(0);
+  await act(async () => vi.advanceTimersByTimeAsync(5_000));
+  expect(h.api.list).toHaveBeenCalledTimes(loads + 1);
+  h.link.sharedTaskAvailable = undefined;
+  await render();
+  expect(vi.getTimerCount()).toBe(0);
+  await act(async () => vi.advanceTimersByTimeAsync(20_000));
+  expect(h.api.list).toHaveBeenCalledTimes(loads + 1);
+});
+it('discards a late OpenMo admission result after moving to a connection without sharing', async () => {
+  h.openMo = { agentNet: false };
+  let finish!: () => void;
+  h.api.join.mockImplementation(() => new Promise(resolve => { finish = () => resolve({ sharedTaskId: 'shared' }); }));
+  receiveSharedTaskInvitationIntent(invitationIntent);
+  await render();
+  expect(h.api.join).toHaveBeenCalledOnce();
+  h.link.sharedTaskAvailable = false;
+  await render();
+  await act(async () => finish());
+  expect(h.api.get).not.toHaveBeenCalled();
+  expect(h.link.openLink).not.toHaveBeenCalled();
+  expect(h.router.replace).not.toHaveBeenCalled();
 });
 it('claims a received invitation while capability loads, then joins and enters only once', async () => {
   h.link.sharedTaskAvailable = false;
@@ -997,6 +1061,32 @@ it.each([
   expect(h.link.closeLink).not.toHaveBeenCalled();
 });
 
+it.each([
+  [false, 'sharedTask.agentNetBuildDisabled'],
+  [true, 'sharedTask.agentNetUpdateRequired'],
+] as const)('distinguishes a disabled OpenMo build from a missing Agent-Net module (enabled=%s)', async (agentNet, expectedKey) => {
+  h.openMo = { agentNet };
+  h.params = { mode: 'manage' };
+  h.api.list.mockResolvedValue([{ ...detail, ownerAccountId: 'other', sessionSource: 'chat' }]);
+  h.api.transportBlockReason.mockReturnValue('agent-net-update-required');
+  await render();
+  await click('sharedTask.joinedTab');
+  await click('sharedTask.enterTask');
+  expect(element.textContent).toContain(expectedKey);
+  expect(element.textContent).not.toContain('sharedTask.openConnectionSettings');
+  expect(element.textContent).toContain('sharedTask.leaveShort');
+  expect(h.link.openLink).not.toHaveBeenCalled();
+});
+
+it('does not point OpenMo users to a disabled Agent-Net setting after a rejected join', async () => {
+  h.openMo = { agentNet: false };
+  h.api.join.mockRejectedValue(new Error('AGENT_NET_SHARING_RETIRED'));
+  await render();
+  await fill('sharedTask.invitation', invitationLink);
+  await click('sharedTask.join');
+  expect(element.textContent).toContain('sharedTask.agentNetBuildDisabled');
+  expect(element.textContent).not.toContain('sharedTask.openConnectionSettings');
+});
 it('explains Agent-Net transport blockers when entering a joined task and links to connection settings', async () => {
   const joinedTask = { sharedTaskId: 'shared', sessionId: 'task', title: 'Agent-Net task', ownerAccountId: 'other', hostDeviceId: 'desktop', sessionSource: 'chat' };
   h.params = { mode: 'manage' };

@@ -3,6 +3,7 @@ import * as Crypto from "expo-crypto";
 import { fetch } from "expo/fetch";
 import { Platform } from "react-native";
 import { AUTH_REGION } from "@/config/env";
+import { openMo } from "@/config/openmo";
 import { hydratePrivacyConsent } from "@/update/updateConsentGate";
 import { diagnosticSnapshot } from "./localDiagnostics";
 import {
@@ -11,7 +12,7 @@ import {
   type DiagnosticUploadResult,
 } from "./diagnosticUpload";
 
-const rawTarget = process.env.EXPO_PUBLIC_CINDY_LOG_UPLOAD_TARGET ?? "";
+const rawTarget = openMo ? "" : process.env.EXPO_PUBLIC_CINDY_LOG_UPLOAD_TARGET ?? "";
 let uploading = false;
 export function diagnosticUploadConfigured(): boolean {
   return parseDiagnosticUploadTarget(rawTarget, AUTH_REGION) !== null;

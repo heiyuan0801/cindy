@@ -196,6 +196,7 @@
   "switchToAuto": "Auf Automatisch umstellen",
   "routeRelay": "Relay",
   "connectionRouteHint": "Auto richtet sich nach dem Netzwerk. Bei stockender direkter Verbindung über Regionen hinweg zu Relay wechseln.",
+  "openMoDirectOnly": "Die Videoübertragung über das Relay ist nicht verfügbar. Verbinde beide Geräte mit demselben WLAN oder einem Netz mit Direktverbindung. Einige Mobilfunknetze benötigen TURN.",
   "connectionRouteRelayUnavailable": "In diesem Netzwerk ist kein Relay konfiguriert. Es wird auf eine direkte Verbindung zurückgegriffen.",
   "resolution": "Computerauflösung",
   "settingUnsupported": "Dieser Computer unterstützt diese Einstellung noch nicht",

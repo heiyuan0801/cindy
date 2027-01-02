@@ -178,6 +178,12 @@ test('archive identity, profile expiry and signed entitlements are independently
     Entitlements: rights, DeveloperCertificates: [1], ExpirationDate: new Date(2000) };
   const context = { id: BUNDLE, team, certificate: item => item === 1, now: 1000 };
   assertProfile(profile, context);
+  assertProfile(profile, { ...context, pushEnabled: true });
+  for (const environment of [undefined, 'development']) {
+    const noPush = { ...profile, Entitlements: { ...rights, 'aps-environment': environment } };
+    assertProfile(noPush, context);
+    assert.throws(() => assertProfile(noPush, { ...context, pushEnabled: true }), /production APNs/);
+  }
   for (const Name of [undefined, '', '   ', 'name\ninvalid']) assert.throws(() => assertProfile({ ...profile, Name }, context));
   assert.throws(() => assertProfile(profile, { ...context, now: 3000 }));
   assert.throws(() => assertProfile(profile, { ...context, certificate: () => false }));

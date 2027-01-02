@@ -83,7 +83,7 @@ function LanguagePacks({ status }: { status: TinyAsrStatus }) {
           onPress={() => run({ type: 'select', language: choice })} />
       ) : null}
       {!expanded && !progress && status.language ? (
-        <ActionInfoRow accessibilityLabel={t('settings.tinyAsr.restore')} label={t('settings.tinyAsr.restore')} chevron={false}
+        <ActionInfoRow accessibilityLabel={t('settings.tinyAsr.disable')} label={t('settings.tinyAsr.disable')} chevron={false}
           onPress={() => run({ type: 'select', language: null })} />
       ) : null}
       {!expanded && !progress && status.installed.includes(pack.file) && !pack.languages.includes(status.language ?? '') ? (

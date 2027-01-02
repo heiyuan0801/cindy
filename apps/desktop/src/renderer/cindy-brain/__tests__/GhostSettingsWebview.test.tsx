@@ -8,6 +8,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const brand = vi.hoisted(() => ({ openMo: false }));
+vi.mock('@cindy/maker-shared/brand-identity', async original => ({
+  ...await original<typeof import('@cindy/maker-shared/brand-identity')>(),
+  get IS_OPENMO_DESKTOP() { return brand.openMo; },
+}));
+
 const authState = vi.hoisted(() => ({
   mode: 'cloud' as 'signed-out' | 'local' | 'cloud',
   dataOwnerId: 'owner-a' as string | null,
@@ -43,6 +49,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  brand.openMo = false;
   cleanup();
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -109,6 +116,20 @@ describe('GhostSettingsWebview layout ownership', () => {
     enabled: false, dir: '/plugins/example', namespace: 'local', namespaceState: 'confirmed',
     manifest: { id: 'example-plugin', name: 'Example', githubRelease: 'example/plugin', version: '0.2.14', settingsHtml: 'settings.html' },
   } as InstalledGhost;
+
+  it.each([['cindy-web-search', 'openMoSearchHint'], ['cindy-art', 'openMoArtHint']])(
+    'shows service setup help only for trusted local %s', (id, hint) => {
+      brand.openMo = true;
+      const { ghost, view } = renderSettings();
+      const plugin: InstalledGhost = {
+        ...ghost, builtin: true, namespace: null, namespaceState: 'confirmed', manifest: { ...ghost.manifest, id },
+      };
+      view.rerender(<GhostSettingsWebview ghost={plugin} />);
+      expect(screen.getByText('settings.ghosts.detail.' + hint)).toBeTruthy();
+      view.rerender(<GhostSettingsWebview ghost={{ ...plugin, builtin: false }} />);
+      expect(screen.queryByText('settings.ghosts.detail.' + hint)).toBeNull();
+    },
+  );
 
   it('keeps the local settings form active for updates until it closes', async () => {
     const acquirePanelSlot = vi.fn().mockResolvedValue({ acquired: true, token: 'settings' });

@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { CHROME_ACTIONS_MAC_RIGHT_EDGE } from './chromeActionsGeometry';
 import { useRightSidebarMaximizeEscape } from './useRightSidebarMaximizeEscape';
 import { useRememberedPluginMaximize } from './useRememberedPluginMaximize';
@@ -1013,6 +1014,7 @@ function MainLayoutContent() {
         return;
       }
       if (payload.type === 'shared-task-join') {
+        if (IS_OPENMO_DESKTOP) return;
         setSharedTaskInvitation({ link: payload.link ?? buildSharedTaskInvitationLink(payload.invitation, payload.server), id: ++invitationSequence.current });
         return;
       }
@@ -2585,7 +2587,7 @@ function MainLayoutContent() {
       <RelayShareGlobalHost manualOnly={isSecondaryWindow()} />
       {!isSecondaryWindow() && <ChatInviteHost />}
       {isSecondaryWindow() ? <RemoteVoiceCallSurface /> : <GlobalVoiceCallHost />}
-      {sharedTaskInvitation && !legalTermsGateBlocking && (
+      {!IS_OPENMO_DESKTOP && sharedTaskInvitation && !legalTermsGateBlocking && (
         <Suspense fallback={null}>
           <JoinSharedTaskDialog
             key={sharedTaskInvitation.id}

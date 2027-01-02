@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { StructuredDiagnosticsStatusPayload } from '../../../../shared/logUpload';
@@ -17,13 +17,17 @@ vi.mock('@/contexts/AuthContext', () => ({ useOptionalAuthUser: () => null }));
 vi.mock('@/features/bots/chatInviteQueue', () => ({ requestPublicGroup: vi.fn() }));
 vi.mock('@/hooks/useAutoUpdateSettings', () => ({ useAutoUpdateSettings: () => ({ state: { loading: false } }) }));
 vi.mock('@/hooks/useAnalyticsSettings', () => ({ useAnalyticsSettings: () => ({ state: { loading: false } }) }));
-vi.mock('@/hooks/useLogUploadSettings', () => ({ useLogUploadSettings: () => ({ state: { loading: false } }) }));
+const crash = vi.hoisted(() => ({
+  state: { loading: false, crashAutoUploadReady: false, crashAutoUploadEnabled: false },
+  confirm: vi.fn<() => Promise<boolean>>(), setCrashAutoUpload: vi.fn(),
+}));
+vi.mock('@/hooks/useLogUploadSettings', () => ({ useLogUploadSettings: () => crash }));
 vi.mock('@/hooks/useExperimentalFeatures', () => ({ useExperimentalFlag: () => ({ enabled: false, setEnabled: vi.fn() }) }));
-vi.mock('@/components/ui/confirm-dialog-provider', () => ({ useConfirmDialog: () => ({ confirm: vi.fn() }) }));
+vi.mock('@/components/ui/confirm-dialog-provider', () => ({ useConfirmDialog: () => ({ confirm: crash.confirm }) }));
 vi.mock('@/components/log-support/LogSupportActions', () => ({ OpenLogsRow: () => null, UploadLogsRow: () => null }));
 vi.mock('../PiKernelVersionRow', () => ({ PiKernelVersionRow: () => null }));
 
-import { CrashAutoUploadToggleView, StructuredDiagnosticsStatusSummary } from '../AboutSection';
+import { OpenMoCrashToggle, CrashAutoUploadToggleView, StructuredDiagnosticsStatusSummary } from '../AboutSection';
 
 function status(overrides: Partial<StructuredDiagnosticsStatusPayload> = {}): StructuredDiagnosticsStatusPayload {
   return {
@@ -39,6 +43,32 @@ function status(overrides: Partial<StructuredDiagnosticsStatusPayload> = {}): St
 }
 
 afterEach(() => cleanup());
+
+describe('OpenMoCrashToggle', () => {
+  it('blocks changes until ready and discards confirmations across account changes', async () => {
+    const view = render(<OpenMoCrashToggle />);
+    const toggle = screen.getByRole('switch') as HTMLButtonElement;
+    expect(toggle.disabled).toBe(true);
+    fireEvent.click(toggle);
+    expect(crash.confirm).not.toHaveBeenCalled();
+    crash.state = { ...crash.state, crashAutoUploadReady: true };
+    view.rerender(<OpenMoCrashToggle />);
+    expect(toggle.disabled).toBe(false);
+    let finish!: (value: boolean) => void;
+    crash.confirm.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    fireEvent.click(toggle);
+    expect(crash.confirm).toHaveBeenCalledOnce();
+    crash.state = { ...crash.state, crashAutoUploadReady: false };
+    view.rerender(<OpenMoCrashToggle />);
+    await act(async () => { finish(true); });
+    expect(crash.setCrashAutoUpload).not.toHaveBeenCalled();
+    crash.state = { ...crash.state, crashAutoUploadReady: true };
+    view.rerender(<OpenMoCrashToggle />);
+    crash.confirm.mockResolvedValueOnce(true);
+    await act(async () => { fireEvent.click(toggle); });
+    expect(crash.setCrashAutoUpload).toHaveBeenCalledExactlyOnceWith(true);
+  });
+});
 
 describe('StructuredDiagnosticsStatusSummary', () => {
   it('shows pending count and that nothing was sent yet', () => {

@@ -24,6 +24,7 @@ import { PluginPendingChecksSheet } from "@/plugins/PluginPendingChecksSheet";
 vi.mock("expo-image", () => ({ Image: () => null }));
 
 const bridge = vi.hoisted(() => ({
+  openMo: false,
   maker: { getCapabilities: async () => ({ availableModels: [], effortLevels: [], permissionModes: [] }) },
   props: new Map<string, any>(),
   ownerCurrent: true,
@@ -35,6 +36,7 @@ const bridge = vi.hoisted(() => ({
   scrolledTo: [] as Array<[string | undefined, unknown]>,
   scrollMounts: new Map<string, number>(),
 }));
+vi.mock("@/config/openmo", () => ({ get openMo() { return bridge.openMo ? {} : undefined; } }));
 vi.mock("@/hooks/useReduceMotion", () => ({ useReduceMotionEnabled: () => false }));
 vi.mock("@/plugins/PluginMarketRows", () => import("@/plugins/PluginMarketRows.ios"));
 vi.mock("@/plugins/usePluginManagement", () => ({ retryPluginCheckReadback: () => {} }));
@@ -327,6 +329,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const roots: ReturnType<typeof createRoot>[] = [];
 afterEach(() => {
   act(() => roots.splice(0).forEach((root) => root.unmount()));
+  bridge.openMo = false;
   bridge.props.clear();
   bridge.scrolledTo = [];
   bridge.scrollMounts.clear();
@@ -474,6 +477,55 @@ function marketModel(patch: Record<string, unknown> = {}) {
     detail: null, openDetail: vi.fn(), closeDetail: vi.fn(), retryDetail: vi.fn(), confirmation: null, ...patch,
   };
 }
+describe.each([["iOS", PluginDirectoryView, MarketDetailView], ["Android", PluginMarketSection, AndroidMarketDetailView]] as const)(
+  "%s marketplace descriptions", (_platform, List, Detail) => {
+    const item = Object.freeze({ pluginId: "market/search", ghostId: "cindy-web-search", name: "Web Search",
+      description: "Uses Cindy AI by default", author: "Cindy", publisherKind: "official", scope: "public",
+      namespace: null, organizationId: null, sourceType: "server", installState: "not-installed", icon: null });
+    const show = (entry: typeof item | Record<string, unknown>) => {
+      const market = marketModel({ items: [entry] });
+      const list = mount(List, { ...directory(), market, segment: "market" }).container;
+      const detail = mount(Detail, { market, detail: { item: entry, target: row.host, loading: false, failed: false } }).container;
+      return { list, detail, market };
+    };
+    it.each([
+      [item, "plugins.market.openMoSearchSummary", "plugins.openMoSearchHint"],
+      [Object.freeze({ ...item, ghostId: "cindy-art", name: "Art", description: "Default art service" }),
+        "plugins.market.openMoArtSummary", "plugins.openMoArtHint"],
+    ] as const)("shows the setup requirement and keeps the original author, ID and install target for %s", (entry, summary, hint) => {
+      bridge.openMo = true;
+      const { list, detail, market } = show(entry);
+      expect(list.textContent).toContain(summary);
+      expect(list.textContent).not.toContain(entry.description);
+      expect(detail.textContent).toContain(summary);
+      expect(detail.textContent).toContain(hint);
+      expect(detail.textContent).not.toContain(entry.description);
+      expect(detail.textContent).toContain("plugins.market.publisherDescription.openMoOfficial");
+      expect(detail.textContent).toContain("plugins.detail.authorCindy");
+      expect(detail.textContent?.match(/Cindy/g)).toHaveLength(1);
+      expect(detail.textContent).toContain(entry.ghostId);
+      act(() => bridge.props.get("plugins.market.install." + entry.pluginId).onPress());
+      expect(market.install.mock.calls[0]?.[0]).toBe(entry);
+    });
+    it("keeps other publishers, sources and IDs intact", () => {
+      bridge.openMo = true;
+      for (const patch of [{ publisherKind: "personal" }, { publisherKind: null }, { scope: "organization" },
+        { sourceType: "git-market" }, { sourceType: "local-market" }, { namespace: "team" },
+        { ghostId: "cindy-web-search-other" }, { ghostId: "cindy-art", publisherKind: "personal" }]) {
+        const { list, detail } = show({ ...item, ...patch });
+        expect(list.textContent, JSON.stringify(patch)).toContain(item.description);
+        expect(detail.textContent, JSON.stringify(patch)).toContain(item.description);
+        if (patch.publisherKind === "personal") expect(detail.textContent).toContain("plugins.market.communityDisclaimer");
+      }
+    });
+    it("keeps the original listing in Cindy", () => {
+      const { list, detail } = show(item);
+      expect(list.textContent).toContain(item.description);
+      expect(detail.textContent).toContain(item.description);
+      expect(detail.textContent).toContain("plugins.market.publisherDescription.official");
+      expect(detail.textContent).not.toContain("plugins.openMoSearchHint");
+    });
+  });
 it("switches to the native market segment and routes row taps to detail, install and progress", () => {
   const item = { pluginId: "market/demo", ghostId: "demo", name: "Market Demo", description: "From the market",
     publisherKind: "official", scope: "public", sourceType: "server", installState: "not-installed", icon: null };

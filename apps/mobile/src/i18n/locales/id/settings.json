@@ -1,5 +1,9 @@
 {
   "tinyAsr": {
+    "setupHint": "Unduh dan aktifkan paket bahasa TinyASR di ponsel ini. Rekaman ditranskripsikan secara lokal.",
+    "openSettings": "Buka pengaturan suara",
+    "nativeMissing": "Perbarui OpenMo untuk memakai dikte lokal.",
+    "disable": "Matikan dikte lokal",
     "title": "Dikte luring",
     "language": "Paket bahasa",
     "hint": "Ubah ucapan menjadi teks di perangkat ini. Unduh hanya bahasa yang diperlukan.",
@@ -17,6 +21,8 @@
     "missing": "Belum terpasang"
   },
   "openmoPush": {
+    "background": "Mode otomatis mengutamakan notifikasi sistem. Jika tidak tersedia, OpenMo terhubung ke relai dan menampilkan notifikasi tetap. Ini dapat meningkatkan pemakaian baterai. Izinkan aktivitas latar belakang jika notifikasi tidak masuk.",
+    "online": "Terhubung ke relai untuk menerima notifikasi latar belakang.",
     "privacy": "Terima notifikasi saat tugas selesai, gagal, atau perlu perhatian. Isi percakapan tidak disertakan.",
     "pending": "Relay belum mengonfirmasi dukungan pengiriman. Notifikasi latar belakang mungkin tidak masuk."
   },
@@ -269,6 +275,10 @@
     "updateMethodInApp": "Bisa diperbarui di dalam App dan berlaku setelah mulai ulang.",
     "updateMethodPackage": "Unduh dan pasang versi baru untuk memperbarui.",
     "updateMethodUnavailable": "Build pengembangan tidak mendukung pembaruan di dalam App.",
+    "openMoAndroid": "Unduh APK terbaru dari situs resmi dan instal secara manual.",
+    "openMoIos": "Perbarui lewat TestFlight atau App Store. IPA pada halaman rilis tidak dapat diinstal langsung.",
+    "openMoDownload": "Buka halaman unduhan",
+    "openMoRelease": "Lihat rilis di GitHub",
     "checkAction": "Periksa pembaruan",
     "testFlightCheckAction": "Periksa pembaruan konten",
     "checking": "Memeriksa…",
@@ -807,6 +817,10 @@
     "recommendedModels": "Rekomendasi",
     "otherModels": "Model lain",
     "moreModelsHint": "Untuk memakai model lain, tambahkan dahulu di Penyedia Model di “{{device}}”.",
+    "openMoSetupTitle": "Belum ada model untuk panggilan suara",
+    "openMoSetupHint": "Di “{{device}}”, buka Pengaturan → Penyedia model di OpenMo dan hubungkan layanan suara dengan kunci API Anda sendiri. Di Kelola, tambahkan model audio real-time (misalnya OpenAI Realtime) atau model suara (misalnya ElevenLabs TTS). Panggilan dengan TTS juga memerlukan pengenalan suara dan model percakapan di komputer.",
+    "recheckModels": "Periksa lagi",
+    "checkingModels": "Memeriksa…",
     "searchVoice": "Cari suara",
     "searchVoiceOrId": "Cari atau masukkan ID suara",
     "enterVoiceId": "Masukkan ID suara",
@@ -833,6 +847,7 @@
     "title": "Tentang {{appName}}"
   },
   "sharing": {
+    "sharingOnly": "Berbagi",
     "title": "Berbagi & Kartu Hadiah"
   },
   "community": {
@@ -841,6 +856,9 @@
     "officialGroupHint": "Gabung grup obrolan resmi di Cindy untuk berbagi masukan dan tips bersama tim serta pengguna lain."
   },
   "autoDiagnostics": {
+    "openMoCrashLabel": "Kirim ringkasan kerusakan secara otomatis",
+    "openMoCrashConsent": "Kirim otomatis jenis kesalahan, baris dan kolom, perkiraan jam, sistem, arsitektur dan versi aplikasi ke OpenMo. Disimpan 30 hari tanpa obrolan, berkas, kunci atau log mentah. Menonaktifkan atau keluar akan menghapus antrean.",
+    "openMoAllow": "Izinkan pengiriman",
     "sectionTitle": "Diagnostik & masukan",
     "toggle": "Kirim diagnostik crash dan error",
     "footer": "Nonaktif secara default di versi toko dan aktif secara default di build TestFlight, Beta, dan Canary. Anda dapat menonaktifkannya kapan saja. Hanya jenis error, kode error, dan jumlah yang telah dianonimkan yang dikirim—tidak pernah obrolan, lampiran, atau log debug terperinci di ponsel ini.",

@@ -1,3 +1,4 @@
+import { voiceCallsEnabled } from '@/config/serviceAvailability';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
@@ -29,6 +30,7 @@ import { spacing, useTheme } from '@/theme';
 import { useGlobalVoiceSettings } from '@/voice-call/voiceSettingsStore';
 import { voiceConversationMode } from '@/voice-call/globalVoiceSettingsView';
 import { hasVoiceSettingsOverride } from '@/voice-call/mobileVoiceSettingsModel';
+import { OpenMoVoiceSetupNotice, useOpenMoVoiceSetupHint } from '@/voice-call/OpenMoVoiceSetupNotice';
 import {
   REALTIME_PICKERS,
   SPEECH_PICKERS,
@@ -89,7 +91,7 @@ export default function VoiceSettingsScreen() {
 
   useEffect(() => {
     void hydrateMobileSpeakerFilter();
-    void hydrateMobileVoiceInteractionSounds().catch(() => undefined);
+    if (voiceCallsEnabled) void hydrateMobileVoiceInteractionSounds().catch(() => undefined);
   }, []);
 
   const deviceIds = useMemo(() => desktopDevices.map((device) => device.deviceId), [desktopDevices]);
@@ -100,14 +102,15 @@ export default function VoiceSettingsScreen() {
     ?? desktopDevices.find((device) => device.online)
     ?? desktopDevices[0]
     ?? null;
-  const activeDeviceId = activeDevice?.deviceId;
+  const activeDeviceId = voiceCallsEnabled ? activeDevice?.deviceId : undefined;
   useEffect(() => {
     if (activeDeviceId) setSelectedDeviceId(activeDeviceId);
   }, [activeDeviceId]);
 
-  const online = Boolean(activeDevice?.online);
+  const online = voiceCallsEnabled && Boolean(activeDevice?.online);
   const deviceName = activeDevice?.name ?? '';
   const { error, loading, reload, save, saveFailed, settings } = useGlobalVoiceSettings(activeDeviceId, online);
+  const setupHint = useOpenMoVoiceSetupHint(deviceName, online && !error && !saveFailed ? settings : null);
   const { clearSpeechDraft, pickers: voicePickers, speechDraftIncomplete } = useVoicePickers({
     currency: accountGeneration >= 0 && getActiveMobileSessionRealm() === 'cn' ? 'CNY' : 'USD',
     deviceId: activeDeviceId,
@@ -116,6 +119,7 @@ export default function VoiceSettingsScreen() {
     openId: sheetVisible ? sheetId : null,
     save,
     settings,
+    setupHint,
   });
 
   const hostTitle = t('settings.voice.hostSection');
@@ -232,6 +236,8 @@ export default function VoiceSettingsScreen() {
     />
   ) : saveFailed ? (
     <ErrorNotice accessibilityRole="alert" message={t('message.voiceCall.settings.saveFailed')} />
+  ) : setupHint ? (
+    <OpenMoVoiceSetupNotice hint={setupHint} loading={loading} reload={reload} />
   ) : null;
 
   return (
@@ -251,9 +257,9 @@ export default function VoiceSettingsScreen() {
       {pickers.host ? (
         <SettingsGroup footer={t('settings.voice.hostHint')}>{pickerRows(['host'], false)}</SettingsGroup>
       ) : null}
-      {notice}
+      {voiceCallsEnabled && notice}
 
-      {settings ? (
+      {voiceCallsEnabled && settings ? (
         <>
           <SettingsGroup
             footer={t(mode === 'realtime' ? 'settings.voice.modeRealtimeHint' : 'settings.voice.modeSpeechHint')}
@@ -316,14 +322,14 @@ export default function VoiceSettingsScreen() {
             </SettingsGroup>
           ) : null}
         </>
-      ) : online && loading ? (
+      ) : voiceCallsEnabled && online && loading ? (
         <View style={styles.loading}>
           <ActivityIndicator color={colors.textSecondary} />
         </View>
       ) : null}
 
       <SettingsGroup
-        footer={t('settings.voice.sharedSectionHint')}
+        footer={voiceCallsEnabled ? t('settings.voice.sharedSectionHint') : undefined}
         testID="settings.voice.sharedGroup"
         title={t('settings.voice.sharedSectionTitle')}
       >
@@ -351,7 +357,7 @@ export default function VoiceSettingsScreen() {
         ) : null}
       </SettingsGroup>
 
-      {settings && hasVoiceSettingsOverride(settings) ? (
+      {voiceCallsEnabled && settings && hasVoiceSettingsOverride(settings) ? (
         <SettingsGroup>
           <ActionInfoRow
             accessibilityLabel={t('settings.voice.restoreDefaults')}

@@ -7,6 +7,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { AUTH_API_BASE_URL, AUTH_REGION } from '@/config/env';
 import { openMo } from '@/config/openmo';
 import { AgentNetSettingsGroup } from '@/device-link/AgentNetSettingsGroup';
+import { agentNetBuildEnabled } from '@/device-link/mobileSharingAvailability';
 import { useDeviceLink } from '@/device-link/DeviceLinkContext';
 import { buildMobileDeviceName } from '@/device-link/mobileDeviceIdentity';
 import { useRelayAccountOffers } from '@/device-link/relayAccountDirectory';
@@ -107,12 +108,13 @@ export default function ConnectionSettingsScreen() {
   return (
     <SettingsSubpage testID="settings.connection" title={t('settings.connection.title')}>
       <SettingsGroup
-        footer={selfHostedRelay?.shared
-          ? t('relay.settings.sharedHint', { address: selfHostedRelay.baseUrl })
-          : selfHostedRelay
-            ? t('relay.settings.selfHostedHint', { address: selfHostedRelay.baseUrl })
-            : openMo
-              ? t('relay.settings.openmoOfficialHint', { address: openMo.relay })
+        footer={openMo
+          ? t(selfHostedRelay ? 'relay.settings.openmoCustomHint' : 'relay.settings.openmoOfficialHint',
+            { address: selfHostedRelay?.baseUrl ?? openMo.relay })
+          : selfHostedRelay?.shared
+            ? t('relay.settings.sharedHint', { address: selfHostedRelay.baseUrl })
+            : selfHostedRelay
+              ? t('relay.settings.selfHostedHint', { address: selfHostedRelay.baseUrl })
               : t('relay.settings.officialHint')}
         messages={[
           relayIssueMessage ? { text: relayIssueMessage, testID: 'settings.relay.issue' } : null,
@@ -158,7 +160,7 @@ export default function ConnectionSettingsScreen() {
         ) : null}
       </SettingsGroup>
 
-      <AgentNetSettingsGroup deviceName={deviceName} />
+      {agentNetBuildEnabled() ? <AgentNetSettingsGroup deviceName={deviceName} /> : null}
 
       {aboutSection ? (
         <SettingsGroup footer={aboutSection.footer} title={aboutSection.title}>

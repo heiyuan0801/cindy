@@ -10,7 +10,7 @@ import { PluginMarketIcon } from "./PluginMarketIcon";
 import { PluginToolChips } from "./PluginToolChips";
 import { PluginToolsDisclosure } from "./PluginDetailView";
 import {
-  pluginMarketFacts, pluginMarketOrigin, pluginMarketPublisherKey, pluginMarketShowsCommunityNotice, pluginMarketSubtitle, pluginMarketTools,
+  pluginMarketFacts, pluginMarketPresentation, pluginMarketShowsCommunityNotice, pluginMarketTools,
 } from "./pluginMarketCatalog";
 import type { PluginMarketDetailState, PluginMarketModel } from "./usePluginMarket";
 
@@ -28,8 +28,7 @@ export function PluginMarketDetailView({ detail, market }: PluginMarketDetailVie
   const [toolsOverflow, setToolsOverflow] = useState(false);
   const item = detail.item;
   const state = market.rowState(item);
-  const origin = pluginMarketOrigin(item);
-  const publisher = pluginMarketPublisherKey(item);
+  const { origin, publisher, subtitle, description } = pluginMarketPresentation(item, t);
   const tools = pluginMarketTools(detail.detail?.manifest);
   const device = detail.target.deviceName;
   const online = market.online && market.target?.deviceId === detail.target.deviceId;
@@ -56,7 +55,7 @@ export function PluginMarketDetailView({ detail, market }: PluginMarketDetailVie
             <Text style={[styles.title, styles.shrink]}>{item.name}</Text>
             {origin ? <Text style={styles.badge}>{t("plugins.market.filter." + origin)}</Text> : null}
           </View>
-          {pluginMarketSubtitle(item) ? <Text style={styles.note}>{pluginMarketSubtitle(item)}</Text> : null}
+          {subtitle ? <Text style={styles.note}>{subtitle}</Text> : null}
         </View>
       </View>
       {pluginMarketShowsCommunityNotice(item) ? (
@@ -83,7 +82,7 @@ export function PluginMarketDetailView({ detail, market }: PluginMarketDetailVie
       ) : null}
       {state.kind === "installed" ? <Text style={styles.note}>{t("plugins.market.alreadyInstalled")}</Text> : null}
       {publisher ? <Text style={styles.body}>{t(publisher)}</Text> : null}
-      {item.description ? <Text style={styles.body}>{item.description}</Text> : null}
+      {description ? <Text style={styles.body}>{description}</Text> : null}
       {detail.loading ? <ActivityIndicator testID="plugins.market.detailLoading" color={colors.textSecondary} /> : null}
       {tools.length ? (
         <View style={styles.section} testID="plugins.market.tools">

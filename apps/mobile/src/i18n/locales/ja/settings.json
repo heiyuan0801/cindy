@@ -1,5 +1,9 @@
 {
   "tinyAsr": {
+    "setupHint": "TinyASR の言語パックをダウンロードし、この端末で有効にしてください。録音は端末上で文字に変換されます。",
+    "openSettings": "音声設定を開く",
+    "nativeMissing": "端末で音声入力するには OpenMo を更新してください。",
+    "disable": "端末での音声入力を無効にする",
     "title": "端末で音声入力",
     "language": "言語パック",
     "hint": "音声は端末内で文字に変換されます。必要な言語だけをダウンロードできます。",
@@ -17,6 +21,8 @@
     "missing": "未インストール"
   },
   "openmoPush": {
+    "background": "自動ではシステムのプッシュ通知を優先します。利用できない場合、OpenMo は中継サーバーに接続して常駐通知を表示します。電池の消費が増えることがあります。通知が届かない場合はバックグラウンド動作を許可してください。",
+    "online": "中継サーバーに接続し、バックグラウンド通知を受信しています。",
     "privacy": "タスクの完了、エラー、確認が必要な場合に通知します。会話の内容は含みません。",
     "pending": "リレーの配信対応が未確認のため、バックグラウンド通知が届かない場合があります。"
   },
@@ -269,6 +275,10 @@
     "updateMethodInApp": "アプリ内で更新でき、再起動後に反映されます。",
     "updateMethodPackage": "新しいバージョンをダウンロードしてインストールしてください。",
     "updateMethodUnavailable": "開発版はアプリ内で更新できません。",
+    "openMoAndroid": "公式サイトから最新版の APK をダウンロードし、手動でインストールしてください。",
+    "openMoIos": "TestFlight または App Store で更新してください。公開された IPA は直接インストールできません。",
+    "openMoDownload": "ダウンロードページを開く",
+    "openMoRelease": "GitHub のリリースを見る",
     "checkAction": "更新を確認",
     "testFlightCheckAction": "コンテンツ更新を確認",
     "checking": "確認中",
@@ -807,6 +817,10 @@
     "recommendedModels": "おすすめ",
     "otherModels": "その他のモデル",
     "moreModelsHint": "別のモデルを使うには、先に「{{device}}」のモデルプロバイダー設定で追加してください。",
+    "openMoSetupTitle": "音声通話に使えるモデルがありません",
+    "openMoSetupHint": "「{{device}}」の OpenMo で「設定 → プロバイダー」を開き、ご自身の API キーで音声サービスに接続します。「管理」からリアルタイム音声モデル（OpenAI Realtime など）または読み上げ用の音声モデル（ElevenLabs TTS など）を追加します。TTS での通話には、パソコン側で音声認識と会話モデルの設定も必要です。",
+    "recheckModels": "再確認",
+    "checkingModels": "確認中…",
     "searchVoice": "音色を検索",
     "searchVoiceOrId": "検索または音色 ID を入力",
     "enterVoiceId": "音色 ID を入力",
@@ -833,6 +847,7 @@
     "title": "{{appName}}について"
   },
   "sharing": {
+    "sharingOnly": "共有",
     "title": "共有とギフトカード"
   },
   "community": {
@@ -841,6 +856,9 @@
     "officialGroupHint": "Cindy 内の公式グループチャットに参加して、チームや他のユーザーとフィードバックや活用法を共有できます。"
   },
   "autoDiagnostics": {
+    "openMoCrashLabel": "クラッシュの概要を自動送信",
+    "openMoCrashConsent": "エラーの種類、行と列、発生時間帯、OS、アーキテクチャ、アプリのバージョンを OpenMo に自動送信し、30 日間保存します。チャット、ファイル、鍵、生のログは含みません。オフにするかログアウトすると未送信分が消去されます。",
+    "openMoAllow": "送信を許可",
     "sectionTitle": "診断とフィードバック",
     "toggle": "クラッシュとエラーの診断を自動送信",
     "footer": "ストア版では既定でオフ、TestFlight・Beta・Canary などのテスト版では既定でオンです。いつでもオフにできます。送信するのは匿名化したエラーの種類・エラーコード・件数のみで、チャット内容・添付ファイル・端末内の詳細なデバッグログは送信しません。",

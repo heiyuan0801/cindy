@@ -1,11 +1,12 @@
 import { installOpenMoBilling } from './usage/openmoBillingRuntime.desktop.js';
 import { app, safeStorage, shell } from 'electron';
-import { readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { readFileSync, writeFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createOpenMoAuthorization } from './openmoAuthorization.js';
 import { setOpenMoModelAccess } from './maker-host/openmo-model-access.js';
-import { bindOpenMoRelayAccess } from './device-link/openmoRelayIdentity.js';
+import { acceptOpenMoRelayResult, bindOpenMoRelayAccess } from './device-link/openmoRelayIdentity.js';
 
 function filename() {
   return join(app.getPath('userData'), 'openmo-desktop-session.enc');
@@ -19,6 +20,11 @@ function requireEncryption() {
 }
 
 export function desktopAuthorization(focus: () => void) {
+  if (IS_OPENMO_DESKTOP) {
+    try {
+      if (!statSync(filename(), { throwIfNoEntry: false })) acceptOpenMoRelayResult({ status: 'signed-out' });
+    } catch {}
+  }
   return createOpenMoAuthorization({
     fetch: (input, init) => fetch(input, init),
     open: url => shell.openExternal(url),

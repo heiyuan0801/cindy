@@ -196,6 +196,7 @@
   "switchToAuto": "자동으로 전환",
   "routeRelay": "중계",
   "connectionRouteHint": "자동은 네트워크 상태에 따라 경로를 선택합니다. 지역 간 직접 연결이 느릴 때 중계로 전환하세요.",
+  "openMoDirectOnly": "영상 중계를 사용할 수 없습니다. 두 기기를 같은 Wi-Fi 또는 직접 연결이 가능한 네트워크에 연결하세요. 일부 이동통신망에서는 TURN이 필요합니다.",
   "connectionRouteRelayUnavailable": "이 네트워크에 중계가 구성되어 있지 않아 직접 연결로 전환했습니다.",
   "resolution": "컴퓨터 해상도",
   "settingUnsupported": "이 컴퓨터는 아직 이 설정을 지원하지 않습니다",

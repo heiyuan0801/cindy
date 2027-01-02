@@ -32,6 +32,7 @@ import {
 } from '@/session/mobileVoiceInput';
 import { isMobileRealtimeAudioAvailable } from '@/session/mobileRealtimeAudio';
 import { createMobileSpeakerGate } from '@/session/mobileSpeakerFilter';
+import { canStartMobileDictation } from './openMoDictationPrompt';
 import { resolveMobileVoiceRecordingPermission } from '@/session/mobileVoiceStartup';
 
 type AppStateListener = (state: string) => void;
@@ -66,6 +67,7 @@ export async function startAskCardDictation(input: {
   onRetainedFailedAudio?: (audio: RetainedFailedVoiceAudio) => void;
 }): Promise<{ stop: () => Promise<void>; cancel: () => Promise<void> }> {
   const requestedAt = Date.now();
+  if (input.signal?.aborted || !canStartMobileDictation()) throw new AskCardVoiceCancelledError();
   if (!isMobileRealtimeAudioAvailable()) {
     throw new Error(mobileVoiceRealtimeAudioUnavailableError());
   }
@@ -185,6 +187,7 @@ export async function replayAskCardDictation(input: {
   getSelection: () => MobileVoiceSelection;
   onError: (message: string) => void;
 }): Promise<void> {
+  if (input.signal?.aborted || !canStartMobileDictation()) throw new AskCardVoiceCancelledError();
   const credential = createMobileDictationSource(input.deviceId);
   const voiceContext = new MobileCindyVoiceRunContext(
     input.getAccessToken,

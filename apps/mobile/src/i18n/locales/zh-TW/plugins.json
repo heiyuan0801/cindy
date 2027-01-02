@@ -1,4 +1,6 @@
 {
+  "openMoSearchHint": "選擇 Brave、Tavily 或 DeepSeek 並填入自己的 API Key。讀取網頁內文前，請確認可以將完整網址傳送給所選服務。",
+  "openMoArtHint": "請選擇支援圖片或影片生成的模型。若清單為空，請先在模型設定中新增支援該功能的供應商並設定 API Key。",
   "settingsHostUpdateRequired": "請更新所選電腦上的 Cindy，以便在手機上完成授權。",
   "settingsComputerLink": "此連結指向電腦上的本機服務，請在該電腦開啟。",
   "settingsLinkUnavailable": "無法開啟此連結。",
@@ -446,6 +448,8 @@
     "undo": "撤銷"
   },
   "market": {
+    "openMoSearchSummary": "需自備 Brave、Tavily 或 DeepSeek API Key",
+    "openMoArtSummary": "用已設定的模型生成圖片或影片",
     "title": "插件市場",
     "installDestination": "安裝到：{{device}}",
     "categories": {
@@ -486,6 +490,7 @@
       "local": "本機"
     },
     "publisherDescription": {
+      "openMoOfficial": "公開市場將此插件列為官方插件。",
       "official": "由 Cindy 官方發布及維護",
       "community": "由社群開發者發布及維護",
       "organization": "由目前組織分享給有權限的成員",
@@ -505,12 +510,12 @@
       "downloadTimeout": "插件下載逾時，請稍後重試。",
       "downloadFailed": "插件下載失敗，請檢查網路後重試。",
       "brokerRedirectPortRequired": "此插件宣告了授權 broker，但同一項 OAuth 設定缺少 redirectPort，無法從插件市場安裝。請聯絡釋出者補上該欄位並重新釋出。",
-      "hostUnsupported": "目前 Cindy 無法識別此插件的清單格式。",
-      "namespaceClientRequired": "目前版本無法查看企業插件，請更新 Cindy。已安裝的企業插件仍可使用。",
+      "hostUnsupported": "目前 {{appName}} 無法識別此插件的清單格式。",
+      "namespaceClientRequired": "目前版本無法查看企業插件，請更新 {{appName}}。已安裝的企業插件仍可使用。",
       "organizationContextUnavailable": "暫時無法確認企業身份，請稍後重試。已安裝的企業插件仍可使用。",
       "namespaceConfigRequired": "企業插件服務暫時無法使用。已安裝的企業插件仍可使用。",
       "organizationUnavailable": "企業插件暫時無法使用。已安裝的企業插件仍可使用。",
-      "idReserved": "這個插件的標識使用了官方插件保留的字首，無法從自訂插件市場安裝；請從 Cindy 插件市場安裝對應的官方插件。"
+      "idReserved": "這個插件的標識使用了官方插件保留的字首，無法從自訂插件市場安裝；請從 {{appName}} 插件市場安裝對應的官方插件。"
     },
     "segmentsLabel": "查看插件",
     "installTo": "安裝到 {{device}}",

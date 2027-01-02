@@ -1,4 +1,6 @@
 {
+  "connectionUnavailable": "此连接暂不可共事。仍可用同一账号，阅已连电脑之事。",
+  "agentNetBuildDisabled": "此事须用 Agent-Net，此版未启。",
   "officialRelayNote": "Agent-Net 分享循邀请所定中转；旧版分享仍经 {{appName}} 官方中转。",
   "selfJoin": "此乃君所发起之共事，无须加入。请自「吾所发」打开",
   "waitingHost": "候房主处置；君且续遣讯无妨。",

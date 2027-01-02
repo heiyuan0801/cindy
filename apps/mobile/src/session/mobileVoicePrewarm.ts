@@ -1,3 +1,4 @@
+import { openMo } from '@/config/openmo';
 import { usingMobileTinyAsr } from './mobileTinyAsr';
 import {
   buildAsrRecognitionHints,
@@ -49,7 +50,7 @@ export function prewarmMobileVoiceStart(
   },
 ): void {
   prewarmMobileRealtimeAudio();
-  if (usingMobileTinyAsr()) {
+  if (openMo || usingMobileTinyAsr()) {
     discardPendingPrewarm();
     return;
   }
@@ -78,7 +79,7 @@ export function prewarmMobileVoiceStart(
 export function takePrewarmedMobileVoiceAsr(
   deviceId: string,
 ): Promise<PrewarmedMobileVoiceAsr | null> | null {
-  if (usingMobileTinyAsr()) {
+  if (openMo || usingMobileTinyAsr()) {
     discardPendingPrewarm();
     return null;
   }

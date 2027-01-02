@@ -14,7 +14,7 @@ import { computeContextSheetSnapHeights, type ContextSheetSnap } from "@/session
 import { PluginNotice } from "./PluginNotice";
 import { PluginMarketCategoryTags } from "./PluginMarketCategoryTags";
 import { PluginMarketIcon } from "./PluginMarketIcon";
-import { pluginMarketOrigin } from "./pluginMarketCatalog";
+import { pluginMarketOrigin, pluginMarketPresentation } from "./pluginMarketCatalog";
 import type { ManagedMarketItem } from "./pluginManagementTypes";
 import type { PluginMarketModel, PluginMarketRowState } from "./usePluginMarket";
 
@@ -91,7 +91,7 @@ export function PluginMarketSection({ market, onConnectComputer }: {
       : state.kind === "conflict" ? t("plugins.market.conflict")
         : state.kind === "sourceUnverified" ? t("plugins.market.sourceUnverifiedShort")
         : state.kind === "installed" ? t("plugins.market.alreadyInstalled")
-        : state.kind === "unknown" ? t("plugins.market.resultUnknownDetail") : item.description ?? "";
+        : state.kind === "unknown" ? t("plugins.market.resultUnknownDetail") : pluginMarketPresentation(item, t).line;
     return (
       <MarketRow key={item.pluginId} item={item} kind={state.kind} line={line} online={market.online}
         canInstall={market.canInstall} onOpen={openRow} onCheck={checkRow} onInstall={installRow} />

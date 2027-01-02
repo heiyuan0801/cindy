@@ -5,6 +5,9 @@ import { fetch as expoFetch } from 'expo/fetch';
 import i18n from 'i18next';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
+import { mobileOpenMoCrashes, openMoCrashNetwork } from './openmoCrash';
+import { mobileCrashNow } from './openmoCrashCore';
+import { openMo } from '@/config/openmo';
 import { diagnosticNetworkType } from '@/device-link/diagnosticNetworkType';
 import { getAnalyticsConsentState, readPrivacyConsentPermission, subscribeAnalyticsConsent } from '@/analytics/analyticsConsentStore';
 import { APP_BINARY_VERSION, AUTH_REGION, IS_TESTFLIGHT_BUILD } from '@/config/env';
@@ -65,7 +68,7 @@ function getController(): MobileStructuredDiagnostics {
   controller ??= createMobileStructuredDiagnostics({
     queueStorage: AsyncStorage,
     preferenceStorage: AsyncStorage,
-    rawTarget: process.env.EXPO_PUBLIC_CINDY_LOG_UPLOAD_TARGET ?? '',
+    rawTarget: openMo ? '' : process.env.EXPO_PUBLIC_CINDY_LOG_UPLOAD_TARGET ?? '',
     region: AUTH_REGION,
     platform: Platform.OS === 'ios' ? 'ios' : 'android',
     appVersion: APP_BINARY_VERSION,
@@ -127,7 +130,12 @@ export function startMobileStructuredDiagnostics(): () => void {
   activeStarts += 1;
   if (activeStarts === 1) diagnostics.handleAppStateChange(getEffectiveAppState());
   let stopped = false;
-  setStructuredDiagnosticSink(input => diagnostics.record(input));
+  const crashes = mobileOpenMoCrashes();
+  setStructuredDiagnosticSink(input => {
+    if (!crashes) return diagnostics.record(input);
+    const crash = mobileCrashNow(input, Date.now());
+    return crash ? crashes.record(crash) : false;
+  });
   void prepareChannel()
     .then(() => (stopped ? undefined : diagnostics.start()))
     .then(() => {
@@ -204,14 +212,19 @@ export function startMobileStructuredDiagnostics(): () => void {
   const appState = subscribeAppForegroundState((next) => {
     sceneSampler?.observe(next, currentRoute);
     diagnostics.handleAppStateChange(next);
-    if (next === 'active') logStatus(true);
+    if (next === 'active') {
+      logStatus(true);
+      void crashes?.resume();
+    }
   });
   const unsubscribeBeta = subscribeBetaChannel(() => diagnostics.refreshDefault());
   const unsubscribeCanary = subscribeCanaryChannel(() => diagnostics.refreshDefault());
   let network: { remove(): void } | undefined;
   const applyNetwork = (state: { isConnected?: boolean | null; isInternetReachable?: boolean | null; type?: unknown }) => {
     networkType = normalizeNetworkType(diagnosticNetworkType(state));
-    diagnostics.setOnline(state.isConnected !== false && state.isInternetReachable !== false);
+    const online = state.isConnected !== false && state.isInternetReachable !== false;
+    diagnostics.setOnline(online);
+    if (crashes) openMoCrashNetwork(online);
   };
   void import('expo-network').then(({ addNetworkStateListener, getNetworkStateAsync }) => {
     if (stopped) return;
@@ -251,6 +264,7 @@ let previousScope: AutoDiagnosticsAuthScope;
 export function setMobileDiagnosticsAuthScope(scope: AutoDiagnosticsAuthScope): void {
   if (typeof previousScope === 'string' && scope !== previousScope) resetObservedScene();
   previousScope = scope;
+  void mobileOpenMoCrashes()?.attach(scope);
   getController().setAuthScope(scope);
 }
 

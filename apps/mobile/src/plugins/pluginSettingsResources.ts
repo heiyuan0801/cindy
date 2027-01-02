@@ -1,6 +1,7 @@
 import { Directory, File, Paths } from "expo-file-system";
 import { getRandomBytes } from "expo-crypto";
 import native from "../../modules/cindy-html-preview/src/CindyHtmlPreviewModule";
+import type { OpenMoPluginSetup } from "./openMoPluginSettings";
 import type { PluginSettingsClient } from "./pluginSettingsClient";
 import type { SettingsBootstrapConfig } from "./pluginSettingsBootstrap";
 import {
@@ -17,6 +18,7 @@ export async function preparePluginSettingsResources(
   client: PluginSettingsClient,
   theme: SettingsBootstrapConfig["theme"],
   signal: AbortSignal,
+  setup?: OpenMoPluginSetup,
 ) {
   if (!native) throw new Error("PLUGIN_SETTINGS_NATIVE_UNAVAILABLE");
   const server = native;
@@ -55,6 +57,7 @@ export async function preparePluginSettingsResources(
     check();
     dir.create({ intermediates: true });
     const { document } = client;
+    if (setup && document.manifestId !== setup) throw new Error("PLUGIN_SETTINGS_CHANGED");
     const bridge = settingsBridgeAsset(document, theme);
     const files: string[][] = [];
     for (let offset = 0; offset < document.files.length; offset += 4) {
@@ -80,7 +83,7 @@ export async function preparePluginSettingsResources(
                 .split("cindy-ghost://" + document.manifestId + "/")
                 .join("/");
               if (mediaType === "text/html")
-                text = prepareSettingsHtml(text, bridge.path);
+                text = prepareSettingsHtml(text, bridge.path, setup);
               file.writeSync(text);
             } else file.writeSync(bytes);
             return [declaration.path, file.name, mediaType];

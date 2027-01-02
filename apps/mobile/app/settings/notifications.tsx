@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { openMo } from '@/config/openmo';
-import { onOpenMoPushChange, openMoPushAvailable } from '@/notifications/openmoPush';
+import { onOpenMoPushChange, openMoPushAvailable, openMoStreamStatus } from '@/notifications/openmoPush';
 import { AppState, Linking, Platform, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -35,6 +35,8 @@ export default function NotificationSettingsScreen() {
   const deliveryReady = useSyncExternalStore(onOpenMoPushChange, openMoPushAvailable, openMoPushAvailable);
   const windowDimensions = useWindowDimensions();
   const safeAreaInsets = useSafeAreaInsets();
+  const stream = useSyncExternalStore(onOpenMoPushChange, openMoStreamStatus, openMoStreamStatus);
+  const canStream = Platform.OS === 'android' && !!openMo && isChatBackgroundSupported();
   const [pushEnabled, setPushEnabled] = useState(false);
   const [pushPreview, setPushPreview] = useState(true);
   const [pushBusy, setPushBusy] = useState(false);
@@ -165,12 +167,14 @@ export default function NotificationSettingsScreen() {
     >
       {isPushSupported() ? (
         <SettingsGroup
-          footer={openMo ? t('settings.openmoPush.privacy') : t('settings.notifications.taskDoneHint')
+          footer={openMo ? t('settings.openmoPush.privacy') + (canStream ? ' ' + t('settings.openmoPush.background') : '') : t('settings.notifications.taskDoneHint')
             + (isChatBackgroundSupported() ? ` ${t('settings.notifications.backgroundHint')}` : '')
             + (selfHostedRelay ? ` ${t('relay.settings.pushUnavailable')}` : '')}
           messages={[pushMessage ? { text: pushMessage, testID: 'settings.pushMessage' }
-            : openMo && pushEnabled && !deliveryReady && !pushBusy
-              ? { text: t('settings.openmoPush.pending'), testID: 'settings.pushNotReady' } : null]}
+            : canStream && pushEnabled && stream === 'online'
+              ? { text: t('settings.openmoPush.online'), testID: 'settings.pushStreamOnline' }
+              : openMo && pushEnabled && !deliveryReady && !pushBusy
+                ? { text: t('settings.openmoPush.pending'), testID: 'settings.pushNotReady' } : null]}
           testID="settings.notifications.push"
         >
           <SettingsSwitchRow
@@ -198,7 +202,7 @@ export default function NotificationSettingsScreen() {
               }).catch(error => setPushMessage(formatRemoteError(error))).finally(() => setPushBusy(false));
             }}
           />}
-          {!openMo && isChatBackgroundSupported() ? <ChoicePickerRow
+          {((!openMo && isChatBackgroundSupported()) || canStream) ? <ChoicePickerRow
             expanded={backgroundPickerOpen}
             label={t('settings.notifications.background')}
             value={t(`settings.notifications.backgroundModes.${chatBackground}`)}

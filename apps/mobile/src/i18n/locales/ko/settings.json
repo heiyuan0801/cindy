@@ -1,5 +1,9 @@
 {
   "tinyAsr": {
+    "setupHint": "TinyASR 언어 팩을 다운로드한 뒤 이 휴대폰에서 사용하도록 설정하세요. 녹음은 기기에서 텍스트로 변환됩니다.",
+    "openSettings": "음성 설정 열기",
+    "nativeMissing": "기기에서 받아쓰기를 사용하려면 OpenMo를 업데이트하세요.",
+    "disable": "기기 받아쓰기 끄기",
     "title": "기기 내 받아쓰기",
     "language": "언어 팩",
     "hint": "이 기기에서 음성을 텍스트로 변환합니다. 필요한 언어만 다운로드하세요.",
@@ -17,6 +21,8 @@
     "missing": "설치되지 않음"
   },
   "openmoPush": {
+    "background": "자동 모드에서는 시스템 푸시를 우선 사용합니다. 사용할 수 없으면 OpenMo가 중계 서버에 연결해 알림을 계속 표시하며 배터리 소모가 늘 수 있습니다. 알림이 오지 않으면 백그라운드 실행을 허용하세요.",
+    "online": "중계 서버에 연결해 백그라운드 알림을 받고 있습니다.",
     "privacy": "작업 완료, 오류 또는 확인이 필요할 때 대화 내용 없이 알림을 보냅니다.",
     "pending": "릴레이에서 전송 지원을 확인하지 못했습니다. 백그라운드 알림이 도착하지 않을 수 있습니다."
   },
@@ -269,6 +275,10 @@
     "updateMethodInApp": "앱에서 업데이트하며, 다시 시작하면 적용됩니다.",
     "updateMethodPackage": "새 버전을 내려받아 설치해 주세요.",
     "updateMethodUnavailable": "개발 빌드는 앱에서 업데이트할 수 없습니다.",
+    "openMoAndroid": "공식 사이트에서 최신 APK를 다운로드한 후 직접 설치하세요.",
+    "openMoIos": "TestFlight 또는 App Store에서 업데이트하세요. 릴리스의 IPA 파일은 직접 설치할 수 없습니다.",
+    "openMoDownload": "다운로드 페이지 열기",
+    "openMoRelease": "GitHub 릴리스 보기",
     "checkAction": "업데이트 확인",
     "testFlightCheckAction": "콘텐츠 업데이트 확인",
     "checking": "확인 중",
@@ -807,6 +817,10 @@
     "recommendedModels": "추천",
     "otherModels": "다른 모델",
     "moreModelsHint": "다른 모델을 쓰려면 먼저 \"{{device}}\"의 모델 제공자 설정에서 추가하세요.",
+    "openMoSetupTitle": "음성 통화에 사용할 수 있는 모델이 없습니다",
+    "openMoSetupHint": "‘{{device}}’의 OpenMo에서 설정 → 제공자를 열고 본인의 API 키로 음성 서비스에 연결하세요. 관리에서 OpenAI Realtime 같은 실시간 음성 모델이나 ElevenLabs TTS 같은 음성 합성 모델을 추가하세요. TTS로 통화하려면 컴퓨터에 음성 인식과 대화 모델도 설정해야 합니다.",
+    "recheckModels": "다시 확인",
+    "checkingModels": "확인 중…",
     "searchVoice": "음색 검색",
     "searchVoiceOrId": "검색하거나 음색 ID 입력",
     "enterVoiceId": "음색 ID 입력",
@@ -833,6 +847,7 @@
     "title": "{{appName}} 정보"
   },
   "sharing": {
+    "sharingOnly": "공유",
     "title": "공유 및 기프트 카드"
   },
   "community": {
@@ -841,6 +856,9 @@
     "officialGroupHint": "Cindy 공식 그룹 채팅에 참여해 팀 및 다른 사용자와 피드백과 활용 팁을 나눠보세요."
   },
   "autoDiagnostics": {
+    "openMoCrashLabel": "비정상 종료 요약 자동 전송",
+    "openMoCrashConsent": "오류 유형, 코드 행과 열, 발생 시간대, 운영체제, 아키텍처, 앱 버전을 OpenMo에 자동 전송하고 30일간 보관합니다. 대화, 파일, 키, 원본 로그는 제외합니다. 끄거나 로그아웃하면 대기 항목이 삭제됩니다.",
+    "openMoAllow": "전송 허용",
     "sectionTitle": "진단 및 문제 신고",
     "toggle": "충돌 및 오류 진단 자동 전송",
     "footer": "정식 버전은 기본적으로 꺼져 있고, TestFlight·Beta·Canary 등 테스트 버전은 기본적으로 켜져 있습니다. 언제든지 끌 수 있습니다. 비식별화한 오류 유형, 오류 코드, 횟수만 전송하며 채팅 내용, 첨부 파일, 휴대폰의 상세 디버그 로그는 전송하지 않습니다.",

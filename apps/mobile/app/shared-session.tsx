@@ -8,11 +8,13 @@ import { buildSharedTaskInvitationLink, parseSharedTaskInvitation, sharedTaskAcc
 import { isCindyMakeSource } from '@cindy/maker-shared/cindy-make-feature';
 import { useAuth } from '@/auth/AuthContext';
 import { APP_SCHEME, getOfficialDeviceLinkApiBaseUrl } from '@/config/env';
+import { openMo } from '@/config/openmo';
 import { clearSharedTaskInvitationIntent, usePendingSharedTaskInvitationIntent } from '@/device-link/sharedTaskInvitationIntent';
 import { goBackGuarded } from '@/utils/backGuard';
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent } from '@/auth/authOwnerGeneration';
 import { useDeviceLink } from '@/device-link/DeviceLinkContext';
 import { useSharedTaskApi } from '@/device-link/useSharedTaskApi';
+import { agentNetBuildEnabled } from '@/device-link/mobileSharingAvailability';
 import { parseAgentNetSharingInvitation } from '@cindy/agent-net/portable';
 import { getActiveSelfHostedRelay, subscribeSelfHostedRelayRoute } from '@/device-link/selfHostedRelayRouting';
 import { notifySharedTaskMembershipChanged } from '@/device-link/sharedTaskMembershipSignal';
@@ -43,6 +45,9 @@ export default function SharedSessionScreen() {
   const selfHostedRelay = useSyncExternalStore(subscribeSelfHostedRelayRoute, getActiveSelfHostedRelay, getActiveSelfHostedRelay);
   const confirmation = useSharedTaskConfirmation();
   const link = useDeviceLink();
+  const sharingBlocked = !!openMo && link.sharedTaskAvailable !== true;
+  const unavailableKey = sharingBlocked ? 'sharedTask.connectionUnavailable'
+    : link.sharedTaskAvailable === false ? 'sharedTask.upgrade' : 'sharedTask.retry';
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const [invitation, setInvitation] = useState('');
@@ -148,6 +153,7 @@ export default function SharedSessionScreen() {
     return () => { mounted.current = false; epoch.current++; };
   }, [accountGeneration, deviceId, sessionId, sharedTaskId, expectedOwnedSharedTaskId, management]);
   useFocusEffect(useCallback(() => {
+    if (sharingBlocked) return;
     const captured = ++pageGeneration.current;
     return () => {
       if (pageGeneration.current === captured) pageGeneration.current++;
@@ -155,7 +161,7 @@ export default function SharedSessionScreen() {
       pending.current = false;
       setBusy(false);
     };
-  }, []));
+  }, [sharingBlocked]));
   const refresh = useCallback(async (visible: () => boolean = () => true) => {
     const captured = epoch.current, page = pageGeneration.current, seq = ++loadSeq.current, owner = getMobileAuthOwner();
     const current = () => visible() && mounted.current && captured === epoch.current && page === pageGeneration.current && seq === loadSeq.current && isMobileAuthOwnerCurrent(owner);
@@ -168,6 +174,7 @@ export default function SharedSessionScreen() {
     }
   }, [api, load, sessionId, t]);
   useFocusEffect(useCallback(() => {
+    if (!isAuthenticated || link.sharedTaskAvailable !== true || ended) return;
     let disposed = false;
     let polling = false;
     const poll = async () => {
@@ -178,7 +185,7 @@ export default function SharedSessionScreen() {
     void poll();
     const timer = setInterval(() => void poll(), 5_000);
     return () => { disposed = true; clearInterval(timer); };
-  }, [accountGeneration, refresh]));
+  }, [accountGeneration, ended, isAuthenticated, link.sharedTaskAvailable, refresh]));
   const run = async (work: (current: () => boolean) => Promise<void>, reload: boolean | 'invalidate' = true, context: 'join' | 'operation' = 'operation') => {
     if (pending.current) return;
     pending.current = true; setBusy(true); setNotice('');
@@ -188,7 +195,7 @@ export default function SharedSessionScreen() {
     const current = () => mounted.current && captured === epoch.current && page === pageGeneration.current && isMobileAuthOwnerCurrent(owner);
     let shouldReload = false;
     try {
-      if (link.sharedTaskAvailable !== true) { setNotice(t(link.sharedTaskAvailable === false ? 'sharedTask.upgrade' : 'sharedTask.retry')); return; }
+      if (link.sharedTaskAvailable !== true) { setNotice(t(unavailableKey)); return; }
       await work(current);
       shouldReload = reload === true && current();
     } catch (error) {
@@ -220,6 +227,10 @@ export default function SharedSessionScreen() {
     });
   };
   const showTransportBlocker = (blocker: ReturnType<NonNullable<typeof api.transportBlockReason>>) => {
+    if ((blocker === 'agent-net-disabled' || blocker === 'agent-net-update-required') && !agentNetBuildEnabled()) {
+      setNotice(t('sharedTask.agentNetBuildDisabled'));
+      return true;
+    }
     if (blocker === 'agent-net-disabled') {
       setNotice(t('sharedTask.agentNetRequired'), 'connection-settings');
       return true;
@@ -276,6 +287,7 @@ export default function SharedSessionScreen() {
   };
   const joinInvitation = (input: string, enter = false) => void run(async (current) => {
     const v2 = parseAgentNetSharingInvitation(input, 'shared-task');
+    if (v2 && !agentNetBuildEnabled()) { setNotice(t('sharedTask.agentNetBuildDisabled')); return; }
     const parsed = v2 ? { ok: true as const, invitation: input } : parseSharedTaskInvitation(input, getOfficialDeviceLinkApiBaseUrl());
     if (!parsed.ok) { setNotice(t(parsed.reason === 'different-server' ? 'sharedTask.invitationDifferentServer' : 'sharedTask.invalid')); return; }
     const joined = await api.join(parsed.invitation, sharedTaskAccountName(user?.name));
@@ -537,7 +549,7 @@ export default function SharedSessionScreen() {
     {!isAuthenticated ? <Text style={styles.intro}>{t('sharedTask.login')}</Text> : ended ? <SharedTaskEndedState onReturnToTasks={() => {
       setJoinedId(undefined); setEnded(false); setState(null); setNotice(''); setLoadError('');
       router.replace('/devices');
-    }} /> : link.sharedTaskAvailable !== true ? <Text style={styles.intro}>{t(link.sharedTaskAvailable === false ? 'sharedTask.upgrade' : 'sharedTask.retry')}</Text> : <>
+    }} /> : link.sharedTaskAvailable !== true ? <Text style={styles.intro}>{t(unavailableKey)}</Text> : <>
       {!!selfHostedRelay && <Text style={styles.intro}>{t('sharedTask.officialRelayNote')}</Text>}
       {!guestId && !management && <View style={styles.tabs}>
         <MainWindowRowButton accessibilityLabel={t(hostContext ? 'sharedTask.tabCurrent' : 'sharedTask.join')} selected={tab === 'current'} style={[styles.tab, tab === 'current' && styles.tabSelected]} onPress={() => { setNotice(''); setTab('current'); }}><Text style={styles.small}>{t(hostContext ? 'sharedTask.tabCurrent' : 'sharedTask.join')}</Text></MainWindowRowButton>

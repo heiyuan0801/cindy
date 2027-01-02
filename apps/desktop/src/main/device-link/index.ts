@@ -2809,7 +2809,10 @@ export function initDeviceLinkService(options: DeviceLinkServiceOptions = {}): v
   if (sharedWiring.allowed() || isHostClientMode()) {
     unsubscribeStableSession = onAppSessionStable(() => syncWithAuthState(linkAuthenticated()));
     unsubscribeAuthState = IS_OPENMO_DESKTOP
-      ? onOpenMoRelayChange(() => syncWithAuthState(linkAuthenticated()))
+      ? onOpenMoRelayChange(() => {
+        invalidatePluginOauth();
+        syncWithAuthState(linkAuthenticated());
+      })
       : authManager.onAuthStateChange((state) => syncWithAuthState(state.isAuthenticated));
     syncWithAuthState(linkAuthenticated());
   }

@@ -782,7 +782,9 @@ describe('installQuitHandler render-process-gone', () => {
       'uncaughtException',
       'unhandledRejection',
     ]);
-    const { installQuitHandler, trackMainWindow, onFatalShutdown } = await freshLifecycle();
+    const { installQuitHandler, trackMainWindow, onFatalShutdown, onMainRendererRecovery } = await freshLifecycle();
+    const recovery = vi.fn();
+    onMainRendererRecovery(recovery);
     const fatal = vi.fn();
     onFatalShutdown(fatal);
     function openWindow(contents: object, isQuitting = () => false) {
@@ -799,7 +801,7 @@ describe('installQuitHandler render-process-gone', () => {
     );
     expect(call).toBeDefined();
     return {
-      openWindow, fatal,
+      openWindow, fatal, recovery,
       handler: call![1] as unknown as RenderGoneHandler,
       app,
       restore: () => snapshot.restore(),
@@ -1523,7 +1525,7 @@ describe('installQuitHandler render-process-gone', () => {
         pid += 1000;
       }),
     });
-    const { handler, fatal, app, restore } = await installAndGrabHandler(contents);
+    const { handler, fatal, recovery, app, restore } = await installAndGrabHandler(contents);
     try {
       handler(undefined, contents, { reason: 'crashed', exitCode: -1073741819 });
       expect(contents.reload).toHaveBeenCalledTimes(1);
@@ -1550,6 +1552,7 @@ describe('installQuitHandler render-process-gone', () => {
       handler(undefined, contents, { reason: 'crashed', exitCode: -1073741819 });
       await vi.waitFor(() => expect(app.exit).toHaveBeenCalledWith(1));
       expect(contents.reload).toHaveBeenCalledTimes(2);
+      expect(recovery.mock.calls).toEqual([['crashed'], ['crashed']]);
       expect(fatal.mock.calls).toEqual([['render-process-gone:crashed']]);
       expect(mocks.spawn).toHaveBeenCalledOnce();
       expect(mocks.logger.error).toHaveBeenCalledWith(

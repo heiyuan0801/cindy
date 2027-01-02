@@ -3,6 +3,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const brand = vi.hoisted(() => ({ openMo: false }));
+vi.mock('@cindy/maker-shared/brand-identity', async original => ({
+  ...await original<typeof import('@cindy/maker-shared/brand-identity')>(),
+  get IS_OPENMO_DESKTOP() { return brand.openMo; },
+}));
+
 const confirm = vi.fn<(options: Record<string, unknown>) => Promise<boolean>>();
 
 vi.mock('react-i18next', async (importOriginal) => ({
@@ -26,14 +32,14 @@ import { aboutSettings } from '../AboutSection.settings-search';
 type Schedule = { hour: number; weekdays: number[] };
 type Payload = { autoRelaunchOnIdle: boolean; scheduledRelaunch: Schedule | null; timeZone?: string };
 
-function installApi(initial: Payload) {
+function installApi(initial: Payload & { unattendedInstallSupported?: boolean }, platform = 'darwin') {
   let current = { ...initial };
   const setAutoUpdateSettings = vi.fn(async (patch: Partial<Payload>) => {
     current = { ...current, ...patch };
     return current;
   });
   (window as unknown as { electronAPI: Record<string, unknown> }).electronAPI = {
-    platform: 'darwin',
+    platform,
     getAutoUpdateSettings: vi.fn(async () => current),
     setAutoUpdateSettings,
   };
@@ -48,6 +54,7 @@ const weekdayButton = (day: number) =>
 describe('scheduled forced update installation setting', () => {
   beforeEach(() => {
     confirm.mockReset();
+    brand.openMo = false;
   });
   afterEach(() => cleanup());
 
@@ -60,6 +67,24 @@ describe('scheduled forced update installation setting', () => {
       expect(entry.isVisible?.({ platform: 'linux' } as never)).toBe(false);
       expect(entry.isVisible?.({ platform: 'darwin' } as never)).toBe(true);
     }
+  });
+
+  it.each(['win32', 'linux', 'darwin'])('shows only the manual download hint on an unsupported OpenMo installation on %s', async platform => {
+    brand.openMo = true;
+    installApi({ autoRelaunchOnIdle: true, scheduledRelaunch: null, unattendedInstallSupported: platform !== 'darwin' }, platform);
+    render(<AutoUpdateToggleRow showScheduledRelaunch />);
+    expect(await screen.findByText('update.agentInstall.reasons.manualDownload')).toBeTruthy();
+    expect(screen.queryAllByRole('switch')).toHaveLength(0);
+    expect(aboutSettings.scheduledRelaunchLabel.isVisible?.({ platform, openMoAutoInstall: false } as never)).toBe(false);
+    expect(aboutSettings.autoUpdateWindowLabel.isVisible?.({ platform, openMoAutoInstall: false } as never)).toBe(false);
+  });
+
+  it('shows a verified OpenMo Mac the supported restart options in both settings and search', async () => {
+    brand.openMo = true;
+    installApi({ autoRelaunchOnIdle: false, scheduledRelaunch: null, unattendedInstallSupported: true });
+    render(<AutoUpdateToggleRow showScheduledRelaunch />);
+    expect(await scheduledSwitch()).toBeTruthy();
+    expect(aboutSettings.scheduledRelaunchLabel.isVisible?.({ platform: 'darwin', openMoAutoInstall: true } as never)).toBe(true);
   });
 
   it('only appears on the About page', async () => {

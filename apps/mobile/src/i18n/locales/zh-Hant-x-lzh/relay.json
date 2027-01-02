@@ -19,6 +19,7 @@
     "openSettings": "往設定"
   },
   "settings": {
+    "openmoCustomHint": "手機經 {{address}} 連至己之電腦。登入與帳務仍由 OpenMo 官網辦理。",
     "sectionTitle": "中繼",
     "currentLabel": "中繼",
     "official": "{{appName}} 官方中繼",

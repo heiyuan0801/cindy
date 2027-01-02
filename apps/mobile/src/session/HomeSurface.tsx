@@ -1,3 +1,5 @@
+import { remoteDesktopEnabled } from '@/config/serviceAvailability';
+import { openMoDesktopAllowed } from '@/remote-desktop/openMoDesktop';
 import { DimmingReadingRow, HomeReadingRow } from './HomeReadingRow';
 import { getColdStartScope, putColdStartValue } from './mobileColdStartCache';
 import { homeDeviceRosterPublisher, type HomeDeviceRosterState } from './homeDeviceRosterPublisher';
@@ -3761,7 +3763,8 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
       ?? t('devices.list.thisComputer');
   }, [home.deviceFilters, restoredDeviceName, selectedDeviceId, t]);
   const homeTitle = useBalancedTitle();
-  const showHeaderRemoteDesktop = Boolean(selectedDeviceId) && !embedded;
+  const selectedDesktopAllowed = remoteDesktopEnabled && !!selectedDeviceId && openMoDesktopAllowed(selectedDeviceId);
+  const showHeaderRemoteDesktop = selectedDesktopAllowed && !embedded;
   const reportHomeTitleSlot = homeTitle.reportSlot;
   const [homeHeaderWidth, setHomeHeaderWidth] = useState(0);
   const [homeTitleSlotFrame, setHomeTitleSlotFrame] = useState<{ x: number; width: number } | null>(null);
@@ -5306,7 +5309,7 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
           onDisplayAction={stableDisplayAction}
           onOpenDeviceMenu={openDeviceMenu}
           onOpenMenu={openChromeMenu}
-          onOpenRemoteDesktop={selectedDeviceId ? openSelectedRemoteDesktop : undefined}
+          onOpenRemoteDesktop={selectedDesktopAllowed ? openSelectedRemoteDesktop : undefined}
           remoteDesktopA11y={t('remoteDesktop.title')}
           showRemoteGuide={showRemoteGuide}
           title={selectedDeviceLabel}
@@ -5693,7 +5696,7 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
             testID: 'home.deviceOptions.showTasks',
             onPress: () => runAfterDeviceOptionsClose(() => selectHomeScope(deviceFilter)),
           }] : []),
-          {
+          ...(remoteDesktopEnabled && openMoDesktopAllowed(target.deviceId) ? [{
             id: 'remoteDesktop',
             title: t('remoteDesktop.title'),
             sfSymbol: 'desktopcomputer',
@@ -5703,7 +5706,7 @@ function HomeScreenContent({ active = true, width, newSessionInSystemBar = false
               pathname: '/devices/desktop/[deviceId]',
               params: { deviceId: target.deviceId, deviceName: target.title },
             })),
-          },
+          }] : []),
           {
             id: 'deviceDetails',
             title: t('devices.management.details'),

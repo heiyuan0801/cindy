@@ -3627,6 +3627,9 @@
       "openLogsDir": "打开",
       "openLogsDirTooltip": "在系统文件管理器中打开日志目录",
       "logUpload": {
+        "openMoCrashLabel": "自动发送崩溃摘要",
+        "openMoCrashConsent": "向 OpenMo 自动发送错误类型、代码行列号、发生时段、系统、架构和应用版本，保留 30 天。不含对话、文件、密钥或原始日志。关闭或退出账号会清空待发送记录。",
+        "openMoAllow": "允许发送",
         "crashAutoLabel": "自动发送崩溃与异常诊断",
         "crashAutoDescription": "开启后，OpenMo 崩溃或出现异常时，会自动把崩溃前后的运行记录和脱敏后的错误摘要（错误码、错误类型、出错的界面位置）发送到我们的后台，你不用再手动上传。不包含对话、文件内容、提示词和路径。正式版默认关闭，随时可关；关闭或退出登录后，排队中的诊断会被立即清除。",
         "crashAutoPrereleaseDefault": "你正在使用测试版，因此默认开启：OpenMo 崩溃或出现异常时，会自动把崩溃前后的运行记录和脱敏后的错误摘要发送到我们的后台，帮助我们尽快修复。不包含对话、文件内容、提示词和路径。随时可关；关闭或退出登录后，排队中的诊断会被立即清除。",
@@ -11571,6 +11574,8 @@
           "forbidden": "无法读取 GitHub Release。请检查仓库链接和 GitHub 账号的访问权限。",
           "unavailable": "无法检查或安装更新，请重试。"
         },
+        "openMoSearchHint": "选择 Brave、Tavily 或 DeepSeek 并填写自己的 API Key。读取网页正文前，请确认可以将完整网址发送给所选服务。",
+        "openMoArtHint": "请选择支持图片或视频生成的模型。如果列表为空，请先在模型设置中添加支持相应功能的供应商并配置 API Key。",
         "customSlotTitle": "插件自定义设置区",
         "dangerTitle": "卸载插件",
         "infoContents": "包含",
@@ -25783,6 +25788,33 @@
     }
   },
   "skillhub": {
+    "community": {
+      "title": "我的投稿",
+      "notice": "仅提交表单中的文字。人工审核通过后将公开，切勿填写隐私信息或密钥。",
+      "create": "投稿技能",
+      "slug": "标识（小写英文、数字和短横线）",
+      "name": "显示名称",
+      "category": "分类",
+      "office": "办公",
+      "development": "开发",
+      "data": "数据",
+      "instructions": "技能正文",
+      "consent": "我有权按 Apache-2.0 许可公开这些内容。",
+      "submit": "提交审核",
+      "refresh": "刷新",
+      "empty": "还没有投稿",
+      "approved": "已上架",
+      "withdrawn": "已撤回",
+      "superseded": "已有新版",
+      "withdraw": "撤回",
+      "withdrawHint": "撤回后会停止审核。已上架的技能会下架所有版本，已下载的副本会保留。",
+      "delete": "删除记录",
+      "deleteHint": "删除后此记录将从列表移除，标识仍归当前账号所有。",
+      "invalid": "请检查标识、版本号和正文，移除敏感内容。正文最多 60,000 字节。",
+      "conflict": "该标识已被使用、已有待审稿件或需要更高的版本号。",
+      "limited": "已达到投稿上限，请稍后再试。",
+      "failed": "请求失败，请刷新列表查看最新状态。"
+    },
     "remote": {
       "loading": "正在读取技能…",
       "readFailed": "无法读取技能，请重试。",

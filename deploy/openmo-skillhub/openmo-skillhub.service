@@ -1,0 +1,36 @@
+[Unit]
+Description=OpenMo public skill catalog
+After=network.target
+
+[Service]
+Type=simple
+User=openmo-skillhub
+Group=openmo-skillhub
+WorkingDirectory=/opt/openmo-skillhub/current
+Environment=OPENMO_SKILLHUB_PUBLISH_TOKEN_FILE=/etc/openmo-skillhub/publish-token
+ExecStartPre=/usr/bin/sha256sum --check --quiet SHA256SUMS
+ExecStart=/usr/bin/node /opt/openmo-skillhub/current/serve.mjs
+Restart=on-failure
+RestartSec=5s
+StateDirectory=openmo-skillhub
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=
+MemoryMax=256M
+TasksMax=32
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

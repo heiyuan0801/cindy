@@ -1,3 +1,4 @@
+import { voiceCallsEnabled } from '@/config/serviceAvailability';
 import { WallpaperBackdrop } from '@/theme/WallpaperBackdrop';
 import { isWallpaperActive, useAppWallpaper, wallpaperRaisedFill } from '@/theme/wallpaper';
 import Constants from 'expo-constants';
@@ -47,6 +48,7 @@ import {
   AUTH_REGION,
 } from '@/config/env';
 import { useDeviceLink } from '@/device-link/DeviceLinkContext';
+import { showSharedTaskEntry } from '@/device-link/mobileSharingAvailability';
 import { buildMobileDeviceName } from '@/device-link/mobileDeviceIdentity';
 import { formatRemoteError } from '@/device-link/remoteStatus';
 import { useSelfHostedRelay } from '@/device-link/selfHostedRelay';
@@ -133,7 +135,7 @@ export default function SettingsScreen() {
   const languageOption: LanguageOption = classical ? CLASSICAL_OPTION : locale;
   const windowDimensions = useWindowDimensions();
   const safeAreaInsets = useSafeAreaInsets();
-  const { status } = useDeviceLink();
+  const { status, sharedTaskAvailable } = useDeviceLink();
   const selfHostedRelay = useSelfHostedRelay();
   const [loggingOut, setLoggingOut] = useState(false);
   const [accountDeletionAvailable, setAccountDeletionAvailable] =
@@ -338,7 +340,7 @@ export default function SettingsScreen() {
         ) : null}
 
         <SettingsGroup
-          footer={`${t('settings.voice.entryHint')}\n${t('settings.language.hint')}`}
+          footer={voiceCallsEnabled ? `${t('settings.voice.entryHint')}\n${t('settings.language.hint')}` : t('settings.language.hint')}
           testID="settings.general"
         >
           {notificationsAvailable ? (
@@ -450,13 +452,16 @@ export default function SettingsScreen() {
           />
         </SettingsGroup>
 
-        <SettingsGroup footer={openMo ? undefined : t('giftCard.settingsFooter')} testID="settings.sharing" title={t('settings.sharing.title')}>
-          <ActionInfoRow
-            accessibilityLabel={t('sharedTask.manageSharing')}
-            label={t('sharedTask.title')}
-            onPress={() => push({ pathname: '/shared-session', params: { mode: 'manage' } })}
-            testID="settings.sharedTasks.row"
-          />
+        <SettingsGroup footer={openMo ? undefined : t('giftCard.settingsFooter')} testID="settings.sharing"
+          title={t(openMo ? 'settings.sharing.sharingOnly' : 'settings.sharing.title')}>
+          {showSharedTaskEntry(sharedTaskAvailable) ? (
+            <ActionInfoRow
+              accessibilityLabel={t('sharedTask.manageSharing')}
+              label={t('sharedTask.title')}
+              onPress={() => push({ pathname: '/shared-session', params: { mode: 'manage' } })}
+              testID="settings.sharedTasks.row"
+            />
+          ) : null}
           <ActionInfoRow
             accessibilityLabel={t('providerShare.manage.list.title')}
             label={t('providerShare.link.title')}

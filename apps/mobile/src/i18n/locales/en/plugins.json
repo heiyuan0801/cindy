@@ -1,4 +1,6 @@
 {
+  "openMoSearchHint": "Choose Brave, Tavily, or DeepSeek and enter your API key. The selected computer stores it. Before reading a page, confirm that its full URL may be sent to the selected service.",
+  "openMoArtHint": "Select a model for images or videos. If the list is empty, configure a supported provider and API key in model settings on the selected computer.",
   "settingsHostUpdateRequired": "Update Cindy on the selected computer to authorize on this phone.",
   "settingsComputerLink": "This link opens a service on the computer. Open it there.",
   "settingsLinkUnavailable": "Could not open this link.",
@@ -446,6 +448,8 @@
     "undo": "Undo"
   },
   "market": {
+    "openMoSearchSummary": "Requires your own Brave, Tavily, or DeepSeek API key",
+    "openMoArtSummary": "Generate images or videos with a model you set up",
     "title": "Plugin marketplace",
     "installDestination": "Install to: {{device}}",
     "categories": {
@@ -486,6 +490,7 @@
       "local": "Local"
     },
     "publisherDescription": {
+      "openMoOfficial": "The public marketplace lists this plugin as official.",
       "official": "Published and maintained by Cindy",
       "community": "Published and maintained by community developers",
       "organization": "Shared by your organization with authorized members",
@@ -505,12 +510,12 @@
       "downloadTimeout": "The plugin download timed out. Try again later.",
       "downloadFailed": "The plugin download failed. Check your connection and try again.",
       "brokerRedirectPortRequired": "This plugin declares an authorization broker but is missing redirectPort in the same OAuth configuration, so it cannot be installed from the plugin marketplace. Contact the publisher to add the field and publish a new release.",
-      "hostUnsupported": "This Cindy version cannot read this plugin's manifest format.",
-      "namespaceClientRequired": "This version cannot show organization plugins. Update Cindy to continue. Installed organization plugins remain available.",
+      "hostUnsupported": "This {{appName}} version cannot read this plugin's manifest format.",
+      "namespaceClientRequired": "This version cannot show organization plugins. Update {{appName}} to continue. Installed organization plugins remain available.",
       "organizationContextUnavailable": "Organization identity is temporarily unavailable. Try again later. Installed organization plugins remain available.",
       "namespaceConfigRequired": "Organization plugins are temporarily unavailable. Installed organization plugins remain available.",
       "organizationUnavailable": "Organization plugins are temporarily unavailable. Installed organization plugins remain available.",
-      "idReserved": "This plugin’s ID uses a prefix reserved for official plugins, so it can’t be installed from a custom plugin marketplace. Install the corresponding official plugin from the Cindy plugin market."
+      "idReserved": "This plugin’s ID uses a prefix reserved for official plugins, so it can’t be installed from a custom plugin marketplace. Install the corresponding official plugin from the {{appName}} plugin market."
     },
     "segmentsLabel": "Show plugins",
     "installTo": "Install to {{device}}",

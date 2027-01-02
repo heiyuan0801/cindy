@@ -1,5 +1,9 @@
 {
   "tinyAsr": {
+    "setupHint": "Téléchargez un pack de langue TinyASR et activez-le sur ce téléphone. La transcription se fait sur l’appareil.",
+    "openSettings": "Réglages de la voix",
+    "nativeMissing": "Mettez à jour OpenMo pour utiliser la dictée locale.",
+    "disable": "Désactiver la dictée locale",
     "title": "Dictée hors ligne",
     "language": "Pack de langue",
     "hint": "Transcription sur cet appareil. Téléchargez uniquement les langues utiles.",
@@ -17,6 +21,8 @@
     "missing": "Non installé"
   },
   "openmoPush": {
+    "background": "Le mode automatique privilégie les notifications du système. Si elles sont indisponibles, OpenMo se connecte au relais et affiche une notification permanente. Cela peut consommer plus de batterie. Autorisez l’activité en arrière-plan si des alertes manquent.",
+    "online": "Connexion au relais établie pour les notifications en arrière-plan.",
     "privacy": "Recevez une alerte de fin, d’erreur ou de confirmation, sans le contenu des conversations.",
     "pending": "Le relais n’a pas confirmé la prise en charge des alertes. Les notifications en arrière-plan peuvent ne pas arriver."
   },
@@ -269,6 +275,10 @@
     "updateMethodInApp": "Les mises à jour s'installent dans l'application et s'appliquent après un redémarrage.",
     "updateMethodPackage": "Téléchargez et installez la nouvelle version pour mettre à jour.",
     "updateMethodUnavailable": "Les versions de développement ne peuvent pas se mettre à jour dans l'application.",
+    "openMoAndroid": "Téléchargez le nouvel APK sur le site officiel et installez-le manuellement.",
+    "openMoIos": "Utilisez TestFlight ou l’App Store. L’IPA de la version ne peut pas être installé directement.",
+    "openMoDownload": "Page de téléchargement",
+    "openMoRelease": "Voir la version sur GitHub",
     "checkAction": "Rechercher des mises à jour",
     "testFlightCheckAction": "Rechercher des mises à jour de contenu",
     "checking": "Vérification",
@@ -807,6 +817,10 @@
     "recommendedModels": "Recommandés",
     "otherModels": "Autres modèles",
     "moreModelsHint": "Pour utiliser un autre modèle, ajoutez-le d’abord dans Fournisseurs de modèles sur « {{device}} ».",
+    "openMoSetupTitle": "Aucun modèle disponible pour les appels vocaux",
+    "openMoSetupHint": "Sur « {{device}} », ouvrez Paramètres → Fournisseurs dans OpenMo et connectez un service vocal avec votre propre clé API. Sous Gérer, ajoutez un modèle audio en temps réel (comme OpenAI Realtime) ou de synthèse vocale (comme ElevenLabs TTS). Les appels avec TTS nécessitent aussi la reconnaissance vocale et un modèle de conversation sur l’ordinateur.",
+    "recheckModels": "Vérifier à nouveau",
+    "checkingModels": "Vérification…",
     "searchVoice": "Rechercher une voix",
     "searchVoiceOrId": "Rechercher ou saisir un ID de voix",
     "enterVoiceId": "Saisir un ID de voix",
@@ -833,6 +847,7 @@
     "title": "À propos de {{appName}}"
   },
   "sharing": {
+    "sharingOnly": "Partage",
     "title": "Partage et cartes cadeaux"
   },
   "community": {
@@ -841,6 +856,9 @@
     "officialGroupHint": "Rejoignez le groupe officiel dans Cindy pour partager vos retours et astuces avec l’équipe et d’autres utilisateurs."
   },
   "autoDiagnostics": {
+    "openMoCrashLabel": "Envoyer automatiquement les résumés de plantages",
+    "openMoCrashConsent": "OpenMo reçoit automatiquement le type d’erreur, la ligne et la colonne, l’heure approximative, le système, l’architecture et la version de l’app pendant 30 jours, sans conversations, fichiers, clés ni journaux bruts. Désactiver ou se déconnecter vide la file.",
+    "openMoAllow": "Autoriser l’envoi",
     "sectionTitle": "Diagnostic et retours",
     "toggle": "Envoyer les diagnostics de plantage et d’erreur",
     "footer": "Désactivé par défaut dans les versions des stores et activé par défaut dans les builds TestFlight, Beta et Canary. Vous pouvez le désactiver à tout moment. Seuls des types d’erreur, codes d’erreur et compteurs anonymisés sont envoyés, jamais vos conversations, pièces jointes ni les journaux de débogage détaillés de ce téléphone.",

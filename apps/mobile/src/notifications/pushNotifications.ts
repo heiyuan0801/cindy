@@ -1,5 +1,5 @@
 import { openMo } from '@/config/openmo';
-import { deleteOpenMoPush, notificationScope, openMoPushScope, openMoPushTargets, reportOpenMoPush } from './openmoPush';
+import { deleteOpenMoPush, deleteOpenMoStream, removeOpenMoRegistrations, notificationScope, openMoPushScope, openMoPushTargets, reportOpenMoPush } from './openmoPush';
 import { setAndroidPushAvailability } from './androidPushAvailability';
 import { i18n } from '@/i18n';
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent, type MobileAuthOwnerGeneration } from '@/auth/authOwnerGeneration';
@@ -499,7 +499,8 @@ async function deletePushTokenWithAccessToken(
 }
 
 export function isPushSupported(): boolean {
-  return (!openMo || openMo.push) && (Platform.OS === 'ios' || Platform.OS === 'android');
+  return (Platform.OS === 'android' && openMo?.androidPushStream === true)
+    || ((!openMo || openMo.push) && (Platform.OS === 'ios' || Platform.OS === 'android'));
 }
 
 const pushPreferenceListeners = new Set<(signedOut?: boolean) => void>();
@@ -555,7 +556,7 @@ export function configureForegroundNotificationBehavior(
       const generation = pushLifecycleGeneration;
       const route = parseNotificationResponseDeepLink({ notification });
       const enabled = await readPushEnabled();
-      const scope = openMo ? notificationScope({ notification }) : null;
+      const scope = openMo ? notificationScope({ notification }, route) : null;
       const stillCurrent = () => generation === pushLifecycleGeneration && current()
         && (!openMo || (!!scope && scope === openMoPushScope()));
       const unread = enabled && stillCurrent() && !!route && !isReading(route);
@@ -597,8 +598,17 @@ async function syncPushRegistrationInternal(
     && (!openMo || relayAtStart === getActiveSelfHostedRelay())
     && (!opts.enabled || !!owner.accountKey && isMobileAuthOwnerCurrent(owner));
   if (!isPushSupported()) return 'unsupported';
-  if (openMo && opts.enabled && !openMoPushTargets(relayAtStart).length) return 'local-only';
+  const streamOnly = Platform.OS === 'android' && openMo?.androidPushStream && !openMo.push;
+  if (openMo && !streamOnly && opts.enabled && !openMoPushTargets(relayAtStart).length) return 'local-only';
   if (!registrationCurrent()) return 'skipped';
+  if (!opts.enabled && openMo?.androidPushStream && Platform.OS === 'android' && relayAtStart) {
+    if (streamOnly) {
+      if (!await removeOpenMoRegistrations(relayAtStart)) throw new Error('RELAY_UNAVAILABLE');
+      return 'unregistered';
+    }
+    await deleteOpenMoStream(relayAtStart);
+    if (!registrationCurrent()) return 'skipped';
+  }
   const realm = stateScope.legacyRealm;
   if (opts.enabled && opts.deviceToken) {
     const desiredTaskBadgeVersion = await resolveDesiredTaskBadgeVersion(
@@ -644,6 +654,7 @@ async function syncPushRegistrationInternal(
     if (!registrationCurrent()) return 'skipped';
   }
   if (permission.status !== 'granted') {
+    if (openMo?.androidPushStream && Platform.OS === 'android' && registrationCurrent()) await deleteOpenMoStream(relayAtStart);
     if (openMo && (await readPushRealms(PUSH_REGISTERED_KEY, stateScope)).has(realm) && registrationCurrent()) {
       if (await deleteOpenMoPush(relayAtStart)) {
         if (registrationCurrent()) await removePushRealm(PUSH_REGISTERED_KEY, realm, stateScope);
@@ -656,6 +667,10 @@ async function syncPushRegistrationInternal(
   }
 
   if (Platform.OS === 'android') await opts.onPermissionGranted?.();
+  if (streamOnly) {
+    if (registrationCurrent()) setAndroidPushAvailability('unavailable');
+    return 'local-only';
+  }
   if (lifecycleGeneration !== pushLifecycleGeneration) return 'skipped';
 
   let deviceToken;
@@ -767,7 +782,7 @@ export function syncPushRegistration(opts: {
       }
       const automatic = opts.enabled && !!(opts.skipConfirmed || opts.deviceToken);
       let deviceToken = opts.deviceToken;
-      if (automatic) {
+      if (automatic && (!openMo || openMo.push)) {
         if (opts.skipConfirmed && !await readPushEnabled()) return 'skipped';
         const desiredTaskBadgeVersion = opts.skipConfirmed
           ? await resolveDesiredTaskBadgeVersion(pushTaskBadgePreferenceOwner, owner.accountKey)
@@ -846,7 +861,7 @@ async function unregisterPushTokenBestEffortInternal(
   if (openMo) {
     const route = getActiveSelfHostedRelay();
     if (!route) return;
-    if (await deleteOpenMoPush(route)) {
+    if (await removeOpenMoRegistrations(route)) {
       await removePushRealm(PUSH_REGISTERED_KEY, realm, stateScope).catch(() => undefined);
       await removePushRealm(PUSH_PENDING_UNREGISTER_KEY, realm, stateScope).catch(() => undefined);
     }

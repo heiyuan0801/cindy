@@ -1,0 +1,32 @@
+[Unit]
+Description=OpenMo isolated paired TURN allocations
+StopWhenUnneeded=yes
+
+[Service]
+Type=notify
+NotifyAccess=all
+User=openmo-turn-media
+DynamicUser=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+ProtectProc=invisible
+InaccessiblePaths=-/var/lib/openmo-relay -/etc/openmo-relay -/etc/letsencrypt -/etc/ssl/private
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+UMask=0077
+LoadCredential=eturnal.yml:/etc/openmo-relay/paired-turn.yml
+RuntimeDirectory=openmo-relay-turn
+RuntimeDirectoryMode=0700
+WorkingDirectory=/run/openmo-relay-turn
+Environment=HOME=/run/openmo-relay-turn ETURNAL_PREFIX=/opt/openmo-relay/eturnal RELX_OUT_FILE_PATH=/run/openmo-relay-turn
+Environment="ERL_FLAGS=+S 2:2 +SDcpu 1 +SDio 1"
+ExecStartPre=/usr/bin/node /opt/openmo-relay/serve.mjs turn-check-network
+ExecStart=:/bin/sh -ec 'export ETURNAL_ETC_DIR="${CREDENTIALS_DIRECTORY:?}"; exec /opt/openmo-relay/eturnal/bin/eturnalctl foreground'
+TimeoutStartSec=15
+MemoryMax=256M
+LimitNOFILE=256
+LimitCORE=0

@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import manifest from '../shared/wallpaper-video-manifest.json';
-import type { WallpaperDownloadProgress } from '../shared/appearanceSettings.js';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { SELECTABLE_WALLPAPER_IDS, type WallpaperDownloadProgress } from '../shared/appearanceSettings.js';
 import { readBoundedFileNoFollow } from './utils/readBoundedFile.js';
 import { throwIpcError } from './utils/ipcValidate.js';
 import type { createDownloader } from './downloader/index.js';
@@ -91,6 +92,7 @@ export function createWallpaperAssets(ports: WallpaperAssetPorts, assertWritable
             return url;
           }
 
+          if (IS_OPENMO_DESKTOP && !SELECTABLE_WALLPAPER_IDS.some(value => value === id)) return null;
           const base = ports.cdn();
           if (!base) throw new Error('Wallpaper CDN unavailable');
           const source = new URL(base.replace(/\/+$/, '') + '/wallpapers/' + key);

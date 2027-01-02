@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { canLookupMarketSkill } from './lib/marketLookup';
 import { useAuth } from '@/contexts/AuthContext';
 import { getDataOwnerGeneration, isDataOwnerGenerationCurrent } from '@/contexts/dataOwnerGeneration';
 import { SkillhubDetailView } from './SkillhubDetailView';
@@ -29,7 +31,8 @@ export function SkillhubDetailRoute() {
   const { skills, bootstrapped, loading, learnSkillEnabled } = useSkillhub();
   const explicitLocal = findLocalSkillRouteEntry(skills, skillDetailLocalParams(search), search);
   const remoteName = search.get('remote')
-    ?? (explicitLocal?.kind === 'skill' && !explicitLocal.builtIn ? explicitLocal.registrySkillName ?? explicitLocal.name : null);
+    ?? (explicitLocal?.kind === 'skill' && !explicitLocal.builtIn &&
+      canLookupMarketSkill(explicitLocal) ? explicitLocal.registrySkillName ?? explicitLocal.name : null);
   const catalogScope = search.has('remote') ? skillDetailCatalog(search) : explicitLocal?.registryEntry?.catalogScope;
   const targetKey = JSON.stringify([owner, remoteName, catalogScope]);
   const [remote, setRemote] = useState<{ key: string; info: SkillhubInfoResult | null; failed: boolean } | null>(null);
@@ -114,9 +117,9 @@ export function SkillhubDetailRoute() {
         onUninstalled={() => info ? selectSource('market', null) : navigate(returnTo)} />
     ) : showingMarket && market ? (
       <SkillhubMarketDetailView key={`${owner.generation}:${remoteName}:${catalogScope}`} skill={market} onClose={() => navigate(returnTo)}
-        navigation={navigation()} primaryAction={user ? info?.canManage && identity.canWrite ? 'manage' : 'clone' : 'none'}
+        navigation={navigation()} primaryAction={IS_OPENMO_DESKTOP || user ? info?.canManage && identity.canWrite ? 'manage' : 'clone' : 'none'}
         onClone={() => setPickerOpen(true)} onManageAction={management.handleManageAction} learnSkillEnabled={learnSkillEnabled}
-        onUpdate={user ? marketUpdate.update : undefined} updating={marketUpdate.updatingNames.has(market.name)}
+        onUpdate={IS_OPENMO_DESKTOP || user ? marketUpdate.update : undefined} updating={marketUpdate.updatingNames.has(market.name)}
         localActions={selected ? <LocalSkillControls key={selected.id} skill={selected} disabled={marketUpdate.updatingNames.has(market.name)} /> : null} />
     ) : (
       <SkillDetailPage>

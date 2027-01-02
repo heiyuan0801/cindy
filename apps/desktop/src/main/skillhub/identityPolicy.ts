@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { deriveSkillhubIdentityPolicy } from '../../shared/skillhubIdentityPolicy';
 import { getAuthState } from '../authManager';
 import { ServerApiError } from '../serverApiClient.desktop';
@@ -5,7 +6,7 @@ import type { SkillhubPublishVisibility } from '../../shared/skillhubIdentityPol
 import { isAppSessionBoundaryPending } from '../appSessionState.js';
 
 export function currentSkillhubIdentityPolicy() {
-  return deriveSkillhubIdentityPolicy(getAuthState().user);
+  return deriveSkillhubIdentityPolicy(IS_OPENMO_DESKTOP ? null : getAuthState().user);
 }
 
 function skillhubWritePolicyError(): ServerApiError {

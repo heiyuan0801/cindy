@@ -1,5 +1,5 @@
 import { allowedRelay, openMo } from '@/config/openmo';
-import { deleteOpenMoPush } from '@/notifications/openmoPush';
+import { removeOpenMoRegistrations } from '@/notifications/openmoPush';
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { sha256 } from '@noble/hashes/sha256';
@@ -246,8 +246,8 @@ async function saveSelfHostedRelayNow(input: {
     throw error;
   }
   if (!isMobileAuthOwnerCurrent(input.owner)) return;
-  if (openMo?.push && previousRoute && (previousRoute.official || previousRoute.relayId !== config.relayId || previousRoute.baseUrl !== baseUrl)) {
-    await deleteOpenMoPush(previousRoute);
+  if ((openMo?.push || openMo?.androidPushStream) && previousRoute && (previousRoute.official || previousRoute.relayId !== config.relayId || previousRoute.baseUrl !== baseUrl)) {
+    await removeOpenMoRegistrations(previousRoute);
     if (!isMobileAuthOwnerCurrent(input.owner)) return;
   }
   currentConfig = config;
@@ -292,8 +292,8 @@ async function clearSelfHostedRelayNow(owner: MobileAuthOwnerGeneration, pushDet
   const leavingConfig = currentConfig;
   const leaving = getActiveSelfHostedRelay();
   const leavingCredential = leaving?.credential ?? null;
-  if (!pushDetached && openMo?.push && leaving && !leaving.official) {
-    await deleteOpenMoPush(leaving);
+  if (!pushDetached && (openMo?.push || openMo?.androidPushStream) && leaving && !leaving.official) {
+    await removeOpenMoRegistrations(leaving);
     assertOwnerCurrent(owner);
   }
   await AsyncStorage.removeItem(configKey(owner.accountKey));

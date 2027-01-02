@@ -19,6 +19,7 @@
     "openSettings": "설정"
   },
   "settings": {
+    "openmoCustomHint": "휴대폰이 {{address}}을(를) 통해 내 컴퓨터에 연결됩니다. 로그인과 결제는 계속 OpenMo 웹사이트에서 처리됩니다.",
     "sectionTitle": "중계 서비스",
     "currentLabel": "중계 서비스",
     "official": "{{appName}} 공식 중계",

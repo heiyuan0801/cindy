@@ -3,11 +3,12 @@ import { setMobileAuthOwner } from '@/auth/authOwnerGeneration';
 import { setActiveSelfHostedRelay, type SelfHostedRelayRoute } from '@/device-link/selfHostedRelayRouting';
 import { notificationScope, openMoPushAvailable, openMoPushScope, openMoPushTargets } from '@/notifications/openmoPush';
 import {
-  hasConfirmedPushRegistration, syncPushRegistration, unregisterPushTokenBestEffort, type AuthedApiFetch,
+  enablePushNotifications, hasConfirmedPushRegistration, isPushSupported, syncPushRegistration, unregisterPushTokenBestEffort, type AuthedApiFetch,
 } from '@/notifications/pushNotifications';
 
 const fixture = vi.hoisted(() => ({
-  config: { origin: 'https://openmo.dev', relay: 'https://relay.openmo.dev', push: true },
+  platform: { OS: 'ios' }, nativeToken: vi.fn(),
+  config: { origin: 'https://openmo.dev', relay: 'https://relay.openmo.dev', push: true, androidPushStream: false },
   token: 'a'.repeat(64), permission: 'granted', storage: new Map<string, string>(),
 }));
 vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: { openmo: fixture.config } } } }));
@@ -15,7 +16,7 @@ vi.mock('@/config/openmo', () => ({
   openMo: fixture.config,
   allowedRelay: (base: string) => [fixture.config.relay, 'https://private.example'].includes(base),
 }));
-vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
+vi.mock('react-native', () => ({ Platform: fixture.platform }));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: {
   getItem: async (key: string) => fixture.storage.get(key) ?? null,
   setItem: async (key: string, val: string) => { fixture.storage.set(key, val); },
@@ -23,7 +24,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({ default: {
 } }));
 vi.mock('@/notifications/nativeNotifications', () => ({ default: {
   getPermissionsAsync: async () => ({ status: fixture.permission, canAskAgain: false }),
-  getDevicePushTokenAsync: async () => ({ data: fixture.token }),
+  getDevicePushTokenAsync: async () => { fixture.nativeToken(); return { data: fixture.token }; },
 } }));
 vi.mock('@/notifications/nativePushEnvironment', () => ({ readIosPushEnvironment: async () => 'production' }));
 vi.mock('@/notifications/notificationBadge', () => ({ clearNotificationBadge: async () => {} }));
@@ -48,7 +49,10 @@ function route(official: boolean): SelfHostedRelayRoute {
 }
 
 beforeEach(() => {
+  fixture.platform.OS = 'ios';
   fixture.config.push = true;
+  fixture.config.androidPushStream = false;
+  fixture.nativeToken.mockClear();
   fixture.permission = 'granted';
   fixture.storage.clear();
   setMobileAuthOwner('42');
@@ -57,6 +61,35 @@ afterEach(() => {
   setMobileAuthOwner(null);
   setActiveSelfHostedRelay(null);
   vi.unstubAllGlobals();
+});
+
+it.each(['logout', 'disable'])('supports a stream-only Android build and removes both registrations on %s after restarting', async (action) => {
+  fixture.platform.OS = 'android';
+  fixture.config.push = false;
+  fixture.config.androidPushStream = true;
+  const selected = route(true);
+  setActiveSelfHostedRelay(selected);
+  const apiFetch = vi.fn();
+  const network = vi.fn(async () => new Response(null, { status: 204 }));
+  vi.stubGlobal('fetch', network);
+  expect(isPushSupported()).toBe(true);
+  const onEnabled = vi.fn();
+  await expect(enablePushNotifications({ apiFetch, onEnabled })).resolves.toBe('local-only');
+  expect(onEnabled).toHaveBeenCalledOnce();
+  expect(fixture.nativeToken).not.toHaveBeenCalled();
+  expect(network).not.toHaveBeenCalled();
+  expect(openMoPushTargets()).toEqual([]);
+  expect(openMoPushScope()).toMatch(/^[a-f0-9]{64}$/);
+  if (action === 'logout') await unregisterPushTokenBestEffort('oma_fixture');
+  else await syncPushRegistration({ enabled: false, apiFetch });
+  expect(network).toHaveBeenCalledTimes(2);
+  for (const endpoint of ['push-token', 'push-stream/token']) {
+    expect(network).toHaveBeenCalledWith(selected.baseUrl + '/api/device-link/' + endpoint, expect.objectContaining({
+      method: 'DELETE', headers: { Authorization: 'CindyRelay ' + selected.credential }, redirect: 'error',
+    }));
+  }
+  expect(apiFetch).not.toHaveBeenCalled();
+  expect(JSON.stringify(network.mock.calls)).not.toContain('oma_fixture');
 });
 
 it('disables both transports unless the app and an active route are ready', async () => {

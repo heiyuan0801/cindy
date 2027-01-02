@@ -12,6 +12,12 @@ import type { InstalledGhost } from '../../../../shared/ghost';
 import type { PreparedPluginContribution } from '../../../../shared/pluginContributions';
 import type { PluginMarketItem } from '../../../../shared/pluginMarket';
 
+const clientBrand = vi.hoisted(() => ({ openMo: false }));
+vi.mock('@cindy/maker-shared/brand-identity', async original => ({
+  ...await original<typeof import('@cindy/maker-shared/brand-identity')>(),
+  get IS_OPENMO_DESKTOP() { return clientBrand.openMo; },
+}));
+
 const toastMocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
 vi.mock('@/hooks/useModelRouteDevices', () => ({
@@ -216,7 +222,7 @@ it('keeps the enabled switch checked and explains when the plugin needs a restar
   render(<GhostPluginDetailView ghost={ghost} detail={{ ...detail, restartRequired: true }} panelStatus={null}
     onBack={vi.fn()} onToggle={vi.fn()} onUse={vi.fn()} onUpdate={vi.fn()}
     onUpdateFromFile={vi.fn()} onUninstall={vi.fn()} toggleDisabled={false} updateVersion="2.0.0" />);
-  expect(screen.getByText('Enabled but currently unavailable. Restart Cindy to use this plugin again.')).toBeTruthy();
+  expect(screen.getByText('Enabled but currently unavailable. Restart OpenMo to use this plugin again.')).toBeTruthy();
   const toggle = screen.getByRole('switch');
   expect(toggle.getAttribute('aria-checked')).toBe('true');
   expect((toggle as HTMLButtonElement).disabled).toBe(true);
@@ -672,6 +678,28 @@ describe('Ghost plugin detail sections', () => {
       authUser.value = null;
     }
   });
+
+  it.each([['cindy-web-search', 'openMoSearchHint'], ['cindy-art', 'openMoArtHint']])(
+    'describes available providers for installed OpenMo %s', (id, hint) => {
+      vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+      const ghost: InstalledGhost = {
+        enabled: true, dir: '/fixture', approval: { state: 'approved', revision: 'one' },
+        builtin: true, namespace: null, namespaceState: 'confirmed',
+        manifest: { schemaVersion: 3, id, name: 'Demo', version: '1', kind: 'chip', entry: 'main.js',
+          tools: [], description: 'Default: Cindy AI' },
+      };
+      clientBrand.openMo = true;
+      try {
+        render(<GhostPluginDetailView ghost={ghost} detail={toGhostPluginDetail(ghost)} panelStatus={null}
+          onBack={vi.fn()} onToggle={vi.fn()} onUse={vi.fn()} onUpdate={vi.fn()}
+          onUpdateFromFile={vi.fn()} onUninstall={vi.fn()} toggleDisabled={false} />);
+        expect(screen.getAllByText('settings.ghosts.detail.' + hint).length).toBeGreaterThan(0);
+        expect(screen.queryByText('Default: Cindy AI')).toBeNull();
+      } finally {
+        clientBrand.openMo = false;
+      }
+    },
+  );
 
   it('does not show the Cindy identity block for a locally installed plugin', () => {
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });

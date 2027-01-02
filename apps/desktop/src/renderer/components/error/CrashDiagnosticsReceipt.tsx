@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { Button } from '@/components/ui/button';
 import { crashDiagnosticInput } from '@/lib/structuredDiagnostics';
 import { extractIpcError } from '@/utils/ipcError';
@@ -23,6 +24,17 @@ export function manualFailureReason(error: unknown): 'consent' | 'unavailable' |
   return 'failed';
 }
 
+function openMoRenderMeta(message: string, stack?: string) {
+  const header = stack?.slice(0, 120).split('\n', 1)[0] || message.slice(0, 120);
+  const errorName = /^(Error|TypeError|ReferenceError|SyntaxError|RangeError|URIError)(?=:|$)/.exec(header)?.[1];
+  const frame = stack?.slice(0, 4096).split('\n', 12).find(line => /^\s+at /.test(line));
+  const position = frame && /:(\d{1,8}):(\d{1,8})\)?\s*$/.exec(frame);
+  return {
+    ...(errorName ? { errorName } : {}),
+    ...(position ? { line: Number(position[1]), column: Number(position[2]) } : {}),
+  };
+}
+
 export function CrashDiagnosticsReceipt({
   code,
   message,
@@ -39,7 +51,9 @@ export function CrashDiagnosticsReceipt({
   const startedRef = useRef(false);
   const mountedRef = useRef(false);
   const sendingRef = useRef(false);
-  const inputRef = useRef(crashDiagnosticInput(code, { message, stack }, meta));
+  const inputRef = useRef(IS_OPENMO_DESKTOP
+    ? { category: 'react-error', level: 'error', code: 'JS_RENDER_ERROR', message: 'render', meta: openMoRenderMeta(message, stack) } as const
+    : crashDiagnosticInput(code, { message, stack }, meta));
 
   useEffect(() => {
     mountedRef.current = true;
@@ -57,6 +71,10 @@ export function CrashDiagnosticsReceipt({
     };
     void (async () => {
       try {
+        if (IS_OPENMO_DESKTOP) {
+          await api.recordStructuredDiagnostic(inputRef.current);
+          return;
+        }
         const status = await api.getStructuredDiagnosticsStatus();
         if (!status || !status.targetConfigured) return;
         if (!status.enabled) {

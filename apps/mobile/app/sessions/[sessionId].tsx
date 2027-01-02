@@ -1,3 +1,7 @@
+import { canStartMobileDictation } from '@/session/openMoDictationPrompt';
+import { mobileBrand } from '@/config/openmo';
+import { remoteDesktopEnabled, voiceCallsEnabled } from '@/config/serviceAvailability';
+import { openMoDesktopAllowed } from '@/remote-desktop/openMoDesktop';
 import { useComposerKeyboardVoice } from '@/session/useComposerKeyboardVoice';
 import { RenderDiagnosticBoundary } from '@/debug/renderErrorBoundary';
 import { ComposerPalettePanel } from '@/session/ComposerPalettePanel';
@@ -245,6 +249,7 @@ import { useLocalNetworkStatus } from '@/device-link/localNetworkStatus';
 import { subscribeSessionCredentialSwitchNotices } from '@/session/credentialSwitchOutcome';
 import { useRevokedDevices } from '@/device-link/revokedDevicesStore';
 import { useSharedTaskAccess } from '@/device-link/useSharedTaskAccess';
+import { showSharedTaskEntry } from '@/device-link/mobileSharingAvailability';
 import { useLeaveSharedTask } from '@/device-link/useLeaveSharedTask';
 import { useUnresponsiveDevices } from '@/device-link/unresponsiveDevicesStore';
 import {
@@ -2820,7 +2825,7 @@ function SessionScreenContent({ beforeSessionSwitchRef, deferSendNavigationRef, 
     deviceId, deviceName, sessionId, currentSession?.source, remoteSessionRunning,
   );
   const composerBackdropTop = sessionResourceCards.blocked ? 0 : composerInputTop;
-  useSharedTaskAccess(deviceId, sessionId, appStateActive);
+  const sharedTaskAvailable = useSharedTaskAccess(deviceId, sessionId, appStateActive);
   const sharedTaskExit = useLeaveSharedTask({
     deviceId, enabled: settingsOpen && !isSharedTaskAccessRevoked,
     onLeft: () => { setSettingsOpen(false); router.replace('/devices'); },
@@ -3798,18 +3803,19 @@ function SessionScreenContent({ beforeSessionSwitchRef, deferSendNavigationRef, 
     && currentSession.source !== 'side-chat';
   const canUsePluginShortcuts = canUseLiveScreens && !isDeviceAccessRevoked
     && !isScopedPeer(deviceId) && !sessionManagedByHost;
-  const taskLiveScreens = useTaskLiveScreens(deviceId, sessionId, liveScreensFocused && canUseLiveScreens);
+  const canOpenTaskDesktop = remoteDesktopEnabled && !!deviceId && openMoDesktopAllowed(deviceId);
+  const taskLiveScreens = useTaskLiveScreens(deviceId, sessionId, canOpenTaskDesktop && liveScreensFocused && canUseLiveScreens);
   const taskPlugins = useTaskPluginShortcuts({ deviceId, sessionId, enabled: canUsePluginShortcuts,
     keepMinimized: messageHistoryOverlayStaysMounted });
   const taskTools = useTaskShortcuts(shortcutScope, !canOpenTaskTools ? [] : [
-    {
-      id: 'remoteDesktop', label: t('remoteDesktop.title'), icon: 'desktop',
+    ...(canOpenTaskDesktop ? [{
+      id: 'remoteDesktop', label: t('remoteDesktop.title'), icon: 'desktop' as const,
       onPress: () => {
         if (deviceId) guardedPush({ pathname: '/devices/desktop/[deviceId]', params: { deviceId, deviceName } });
       },
-    },
+    }] : []),
     ...taskPlugins.shortcuts.map(entry => ({ ...entry, id: 'plugin-' + entry.id })),
-    ...taskLiveScreens.map(screen => ({
+    ...(canOpenTaskDesktop ? taskLiveScreens : []).map(screen => ({
       id: 'screen-' + liveScreenParam(screen), label: screen.name, icon: 'screen' as const,
       onPress: () => {
         if (deviceId) guardedPush({
@@ -6871,6 +6877,7 @@ function SessionScreenContent({ beforeSessionSwitchRef, deferSendNavigationRef, 
       || voiceIsProcessing
       || mobileVoiceCallStore.isActiveOrVisible(mobileVoiceCallStore.getState())
     ) return;
+    if (!canStartMobileDictation()) return;
     dismissComposerKeyboard();
     prewarmAgentOnTyping();
     const retryRunSeq = ++voiceRetryRunSeqRef.current;
@@ -7252,7 +7259,7 @@ function SessionScreenContent({ beforeSessionSwitchRef, deferSendNavigationRef, 
     ) return;
     if (!deviceId) return;
     const retained = failedVoiceRetry.peek();
-    if (!retained) return;
+    if (!retained || !canStartMobileDictation()) return;
     dismissComposerKeyboard();
     const retryRunSeq = ++voiceRetryRunSeqRef.current;
     const retryAbort = new AbortController();
@@ -7914,7 +7921,7 @@ function SessionScreenContent({ beforeSessionSwitchRef, deferSendNavigationRef, 
     && !currentSession?.remoteHostId,
   );
   const canShowVoiceCallButton = Boolean(
-    (isCompanionVoiceTarget || isOrdinarySessionVoiceTarget)
+    voiceCallsEnabled && (isCompanionVoiceTarget || isOrdinarySessionVoiceTarget)
     && !isScopedPeer(deviceId)
     && canUseComposer
     && !shareSelectionActive
@@ -7925,7 +7932,7 @@ function SessionScreenContent({ beforeSessionSwitchRef, deferSendNavigationRef, 
     && !isVoiceCallForThisSession,
   );
   const handleStartCompanionVoiceCall = () => {
-    if (!sessionId || isVoiceCallActiveElsewhere) return;
+    if (!voiceCallsEnabled || !sessionId || isVoiceCallActiveElsewhere) return;
     if (companionChat) {
       const botId = companionDisplay?.ref.id;
       if (!botId) return;
@@ -7942,7 +7949,7 @@ function SessionScreenContent({ beforeSessionSwitchRef, deferSendNavigationRef, 
     }
     const taskTitle =
       projectDraftSessionTitle(currentSession?.title, '')
-      || 'Cindy';
+      || mobileBrand;
     playHaptic('commit');
     mobileVoiceCallStore.startCall({
       deviceId,
@@ -9928,7 +9935,7 @@ function SessionScreenContent({ beforeSessionSwitchRef, deferSendNavigationRef, 
   }, []);
   const replyReadAloud = useMobileReplyReadAloud({
     deviceId, sessionId, botId: companionChat ? companionDisplay?.ref.id : undefined,
-    enabled: (isCompanionVoiceTarget || isOrdinarySessionVoiceTarget) && !!deviceId && !!sessionId
+    enabled: voiceCallsEnabled && (isCompanionVoiceTarget || isOrdinarySessionVoiceTarget) && !!deviceId && !!sessionId
       && !isScopedPeer(deviceId) && canUseComposer && appStateActive && liveScreensFocused
       && !remoteUnavailableReason && !voiceCallState.target && voiceState !== 'listening' && !voiceIsProcessing,
     stopForRecording: stopReplyForRecording,
@@ -14836,10 +14843,10 @@ function SessionScreenContent({ beforeSessionSwitchRef, deferSendNavigationRef, 
             tagDeviceId={deviceId}
             onLeaveSharing={() => void sharedTaskExit.leave()}
             leavingSharing={sharedTaskExit.busy}
-            onOpenSharing={() => {
+            onOpenSharing={showSharedTaskEntry(sharedTaskAvailable) ? () => {
               setSettingsOpen(false);
               guardedPush({ pathname: '/shared-session', params: { sessionId, deviceId } });
-            }}
+            } : undefined}
             providerName={formatProviderAccountLabel(menuAccountProvider)}
             modelLabel={sessionModelDisplayName}
             messageOnly={sessionManagedByHost}

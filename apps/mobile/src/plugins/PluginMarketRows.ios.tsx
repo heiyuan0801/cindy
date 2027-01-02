@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { iconSize, spacing, useTheme } from "@/theme";
 import { PluginMarketCategoryTags } from "./PluginMarketCategoryTags";
 import { PluginMarketIcon } from "./PluginMarketIcon";
-import { pluginMarketOrigin } from "./pluginMarketCatalog";
+import { pluginMarketPresentation } from "./pluginMarketCatalog";
 import type { ManagedMarketItem } from "./pluginManagementTypes";
 import type { PluginMarketRowsProps } from "./PluginMarketRows";
 
@@ -124,14 +124,14 @@ export function PluginMarketRows({ market, onConnectComputer }: PluginMarketRows
   };
   const row = (item: ManagedMarketItem, first: boolean) => {
     const state = market.rowState(item);
-    const origin = pluginMarketOrigin(item);
+    const { origin, line: summary } = pluginMarketPresentation(item, t);
     const line = state.kind === "waiting" ? t("plugins.market.waiting")
       : state.kind === "installing" ? t("plugins.market.installing")
       : state.kind === "failed" ? t(state.messageKey)
       : state.kind === "conflict" ? t("plugins.market.conflict")
         : state.kind === "sourceUnverified" ? t("plugins.market.sourceUnverifiedShort")
         : state.kind === "installed" ? t("plugins.market.alreadyInstalled")
-        : state.kind === "unknown" ? t("plugins.market.resultUnknownDetail") : item.description ?? "";
+        : state.kind === "unknown" ? t("plugins.market.resultUnknownDetail") : summary;
     return (
       <HStack key={item.pluginId} spacing={spacing.md}
         modifiers={[...rowModifiers, ...(first ? [listRowSeparator("hidden", "top")] : [])]}>

@@ -24,6 +24,7 @@ import { plainTextToTiptapDoc, saveDraft as saveComposerDraft } from '@/lib/comp
 import { createLogger } from '@/lib/logger';
 import { buildFence, detectRenderable } from '@/lib/textPreview';
 import { toast } from '@/lib/toast';
+import { canLookupMarketSkill } from './lib/marketLookup';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   getDataOwnerGeneration,
@@ -1118,7 +1119,7 @@ export function SkillhubDetailView({ entryOverride, renderNavigation, onUninstal
     return { info, liveScanStatus: null };
   }, [target === null, api]);
 
-  const remoteInfoName = isSkill ? (entryMarketName ?? null) : null;
+  const remoteInfoName = isSkill && entry && canLookupMarketSkill(entry) ? (entryMarketName ?? null) : null;
   const remoteInfoRequest = useMemo(() => {
     if (!remoteInfoName) return null;
     return { name: remoteInfoName, catalogScope: entryCatalogScope, refreshKey: infoFetchTrigger, comparisonRefresh };

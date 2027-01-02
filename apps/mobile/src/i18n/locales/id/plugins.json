@@ -1,4 +1,6 @@
 {
+  "openMoSearchHint": "Pilih Brave, Tavily, atau DeepSeek dan masukkan kunci API Anda. Sebelum membaca halaman, pastikan Anda setuju mengirim URL lengkap ke layanan yang dipilih.",
+  "openMoArtHint": "Pilih model yang dapat membuat gambar atau video. Jika daftar kosong, tambahkan penyedia yang mendukung fitur ini beserta kunci API di pengaturan model.",
   "settingsHostUpdateRequired": "Perbarui Cindy di komputer yang dipilih supaya otorisasi bisa diselesaikan di ponsel.",
   "settingsComputerLink": "Tautan ini mengarah ke layanan lokal di komputer. Buka di komputer itu.",
   "settingsLinkUnavailable": "Tidak bisa membuka tautan ini.",
@@ -446,6 +448,8 @@
     "undo": "Batalkan"
   },
   "market": {
+    "openMoSearchSummary": "Perlu kunci API Brave, Tavily, atau DeepSeek Anda sendiri",
+    "openMoArtSummary": "Buat gambar atau video dengan model yang Anda siapkan",
     "title": "Pasar Plugin",
     "installDestination": "Pasang di: {{device}}",
     "categories": {
@@ -486,6 +490,7 @@
       "local": "Lokal"
     },
     "publisherDescription": {
+      "openMoOfficial": "Marketplace publik mencantumkan plugin ini sebagai plugin resmi.",
       "official": "Diterbitkan dan dikelola oleh Cindy",
       "community": "Diterbitkan dan dikelola oleh pengembang komunitas",
       "organization": "Dibagikan oleh organisasi kamu kepada anggota yang berwenang",
@@ -505,12 +510,12 @@
       "downloadTimeout": "Waktu unduhan Plugin habis. Coba lagi nanti.",
       "downloadFailed": "Unduhan Plugin gagal. Periksa koneksi kamu dan coba lagi.",
       "brokerRedirectPortRequired": "Plugin ini mendeklarasikan broker otorisasi, tetapi tidak menyertakan redirectPort dalam konfigurasi OAuth yang sama, sehingga tidak dapat diinstal dari marketplace Plugin. Hubungi penerbit untuk menambahkan kolom tersebut dan menerbitkan rilis baru.",
-      "hostUnsupported": "Versi Cindy ini tidak dapat membaca format manifes Plugin ini.",
-      "namespaceClientRequired": "Versi ini tidak dapat menampilkan Plugin organisasi. Perbarui Cindy untuk melanjutkan. Plugin organisasi yang sudah terinstal tetap tersedia.",
+      "hostUnsupported": "Versi {{appName}} ini tidak dapat membaca format manifes Plugin ini.",
+      "namespaceClientRequired": "Versi ini tidak dapat menampilkan Plugin organisasi. Perbarui {{appName}} untuk melanjutkan. Plugin organisasi yang sudah terinstal tetap tersedia.",
       "organizationContextUnavailable": "Identitas organisasi untuk sementara tidak tersedia. Coba lagi nanti. Plugin organisasi yang sudah terinstal tetap tersedia.",
       "namespaceConfigRequired": "Plugin organisasi untuk sementara tidak tersedia. Plugin organisasi yang sudah terinstal tetap tersedia.",
       "organizationUnavailable": "Plugin organisasi untuk sementara tidak tersedia. Plugin organisasi yang sudah terinstal tetap tersedia.",
-      "idReserved": "ID Plugin ini menggunakan awalan yang dikhususkan untuk Plugin resmi, sehingga tidak dapat diinstal dari marketplace Plugin kustom. Instal Plugin resmi yang sesuai dari marketplace Plugin Cindy."
+      "idReserved": "ID Plugin ini menggunakan awalan yang dikhususkan untuk Plugin resmi, sehingga tidak dapat diinstal dari marketplace Plugin kustom. Instal Plugin resmi yang sesuai dari marketplace Plugin {{appName}}."
     },
     "segmentsLabel": "Tampilkan Plugin",
     "installTo": "Instal ke {{device}}",

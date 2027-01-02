@@ -10,6 +10,7 @@ import { isDeviceUnresponsiveRemoteError } from '@cindy/maker-shared/device-link
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent } from '@/auth/authOwnerGeneration';
 import { useDeviceLink } from '@/device-link/DeviceLinkContext';
 import { useSharedTaskAccess } from '@/device-link/useSharedTaskAccess';
+import { showSharedTaskEntry } from '@/device-link/mobileSharingAvailability';
 import { useMobileMakerTransport } from '@/device-link/useMobileMakerTransport';
 import { isTransientRemoteError, withTransientRemoteRetry } from '@/device-link/remoteRetry';
 import { isWorktreeChannelNotAllowedError } from '@/session/newSessionWorktree';
@@ -90,7 +91,7 @@ export function PluginSessionPage({ session, deviceId, prepareSessionRemovalAdva
   const online = status === 'online' && (shared || getPresenceAvailability(deviceId) !== false);
   const attention = useSyncExternalStore(remoteSessionStore.subscribe,
     () => remoteSessionStore.getSessionLiveActivity(session.id, deviceId));
-  useSharedTaskAccess(deviceId, session.id, foreground);
+  const sharedTaskAvailable = useSharedTaskAccess(deviceId, session.id, foreground);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => setForeground(state === 'active'));
     return () => subscription.remove();
@@ -190,7 +191,7 @@ export function PluginSessionPage({ session, deviceId, prepareSessionRemovalAdva
       : <SessionEntryStatus title={session.title} copy={t('mcpApps.sessionOffline')} onBack={back} />}
     <MountOnFirstOpen open={optionsVisible}>{() => <SessionOptionsPresenter
       session={taskActions.actionSheetSession}
-      sharingOnly={shared} onOpenSharing={openSharing}
+      sharingOnly={shared} onOpenSharing={shared || showSharedTaskEntry(sharedTaskAvailable) ? openSharing : undefined}
       onAction={taskActions.handleSessionSheetAction} onClose={closeOptions} onClosed={afterOptionsClose}
       pinnedAt={session.pinnedAt} status={session.status} visible={optionsVisible}
     />}</MountOnFirstOpen>

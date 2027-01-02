@@ -12,8 +12,8 @@ iPhone 和 Android 共用 Expo 工程。手机通过 Device Link 连接在线电
 | iOS | 独立标识、浏览器登录、回调、设备接入、原生打包和 TestFlight 工作流 | 工作流尚未实跑。核对开发团队、能力与签名，完成原生归档、真机授权回跳和前后台恢复。JS 导出不能代替 IPA。 |
 | Android | 独立 APK 工作流 | 生成新版 APK，核对签名、覆盖安装及数据保留。与 iOS 一起验证扫码、附件、网络切换。 |
 | 账号和账单 | 移动端余额与账单页、官网明细接口 | 更新官网后对照实际扣款，检查切换账号、订阅标识和分页。Apple 绑定和注销流程已编写，仍需服务配置和隔离账号验收。 |
-| 后台通知 | 已编写任务状态推送、点击恢复和注销清理，默认关闭 | 客户端和中转分别配置并升级后，在 iPhone 和有 Google 服务的 Android 手机上验证。 |
-| 后续能力 | 保留相关原生模块和开关 | 语音、远程画面、云聊天和 Agent-Net 默认关闭，需分别接入服务和授权。前台远程任务不依赖独立云聊天。 |
+| 后台通知 | Android 可在无 Google 服务时直连。iOS 和 Android 的系统推送需单独配置。 | 先升级中转，再在无 Google 服务的 Android、启用 FCM 的 Android 和 iPhone 真机上分开验收。 |
+| 通话和远程画面 | 本机听写、通过电脑的语音通话和手机远程桌面入口已接入 | 视频优先尝试直连。电脑默认不接受远程桌面。跨网视频转发需要单独部署和真机验收。 |
 
 ## 1. 端到端路径
 
@@ -50,7 +50,7 @@ iPhone 和 Android 共用 Expo 工程。手机通过 Device Link 连接在线电
 | 身份与设备目录 | 桌面 openmoSession.desktop.ts 的加密授权文件仅用于网站和模型。桌面主进程从官网验证结果单独提取 profile.id，用于自建中继的 ownerUserId、accountUserId 和分账号配置目录。手机从 useAuth 读取相同 ID。自定义中转的云推荐依赖 chat.request，默认关闭，仍可通过邀请加入。 |
 | 云功能与模型 | provider-shares 只返回空列表。共享任务媒体还会选择官方地址。首版不接云电脑、云聊天、共享任务与模型共享后端，保留桌面本地会话和 openmo.dev 模型服务。任何未适配服务显式不可用。 |
 | APNs / FCM | 新版 v1 中转按平台开放任务推送。手机只向当前选中的中转注册。通知只显示通用状态，点击后校验账号、线路和本机身份，再向在线电脑读取任务。无凭据、权限不足或旧中转返回空响应时保留前台同步。 |
-| 语音与桌面画面 | MobileVoiceCallController 经设备调用控制桌面语音，mobileCindyVoiceSession.ts 另需语音服务。自建中继不提供 ASR、TTS 或实时模型。首期文字和附件，后续接 OpenMo 兼容语音服务。远程画面另需 WebRTC，未配套 TURN 时鉴权访问 ice-servers 返回 404；若启用需 coturn、短期凭证、就绪检查、独立入口及跨 NAT 实测。agentNetWebRtc.ts 在自建路由直接停用，不能假定部署 TURN 后所有路径自动可用。 |
+| 语音与桌面画面 | 手机听写选用本机 TinyASR。通话由同账号电脑使用实时语音模型，或使用语音识别、会话模型和语音合成。用户自行选择服务和承担相关费用。中转不提供语音模型。远程画面需 WebRTC、电脑授权、对应平台支持和跨网验证。 |
 | 更新与统计 | expo-updates、EAS、原生 OTA、自建更新清单和 TapDB 均独立于 relay。首发嵌入 JS，关闭更新检查、下载、安装权限及远端配置回退。保留原生模块，阻断 xdt-tapdb 初始化和上游埋点出口，只保留本地脱敏诊断。后续若自建 OTA 需单独评审签名、runtimeVersion、灰度与回退。 |
 
 ## 2. 共用工程与身份改造
@@ -74,8 +74,9 @@ iPhone 和 Android 共用 Expo 工程。手机通过 Device Link 连接在线电
 | OPENMO_IOS_APS_ENV | 开启推送时可用 development 或 production。分发工作流固定 production。 |
 | OPENMO_IOS_NOTIFICATION_EXTENSIONS | 默认 0。仅当 OPENMO_PUSH=1 时可额外打包通信通知和内容扩展。普通任务通知不需要这两项扩展。 |
 | OPENMO_AGENT_NET | 默认 0。设 1 允许原生引擎；还需自建 v2 成员证书、用户偏好与双栈邀请，不对接上游公共 v2。 |
-| OPENMO_PUSH、OPENMO_GOOGLE_SERVICES_FILE | 推送默认关闭。设 OPENMO_PUSH=1 时，Android 需指定 Firebase 客户端配置文件，iOS 需匹配推送权限及描述文件。中转另配发送凭据。 |
-| OPENMO_VOICE、OPENMO_REMOTE_DESKTOP | 分别控制语音与远程画面调用，默认 0。语音 API 指向官网同源网关，远程画面需主机授权和配套 ICE。 |
+| OPENMO_IOS_PUSH、OPENMO_ANDROID_PUSH | GitHub 构建分别控制 APNs、FCM。只启用苹果推送时，设 OPENMO_IOS_PUSH=1、OPENMO_ANDROID_PUSH=0。安卓仍可独立使用直连通知。 |
+| OPENMO_PUSH、OPENMO_GOOGLE_SERVICES_FILE | 各平台工作流未设置专用变量时沿用 OPENMO_PUSH，默认 0。工作流将最终值传给该平台的 OPENMO_PUSH。本地单平台构建也用 OPENMO_PUSH。Android 启用 FCM 需 Firebase 客户端配置，iOS 启用 APNs 需匹配推送权限及描述文件。中转另配发送凭据。 |
+| OPENMO_VOICE、OPENMO_REMOTE_DESKTOP | 语音通话默认 1，仅控制通过电脑通话的通道。手机听写不调用官网托管语音。手机远程桌面入口默认 1。可用仓库变量 OPENMO_REMOTE_DESKTOP=0 关闭，iOS 和 Android 工作流均验证并传入设置。电脑的远程控制、远程桌面开关与系统授权仍由用户决定。 |
 | 群聊 | OpenMo 客户端已停用建群、入群和群消息，旧版电脑提供的群聊也不会显示。保留个人伙伴会话。 |
 
 布尔开关使用 0 或 1。iOS 工作流允许从 GitHub Variables 读取 Apple 登录、扩展和推送开关。配置中的 origin、版本和能力均可从客户端读取，不得包含秘密。iOS 沿用 ONNX 原生依赖但不注入上游私有 Pod 镜像。首包使用桌面现有 OpenMo 标记，后续需校验商店高清图标和各尺寸截图。未经适配的原生配置、旧协议和法律文本须在上架前逐项验收。
@@ -95,7 +96,7 @@ iPhone 和 Android 共用 Expo 工程。手机通过 Device Link 连接在线电
 1. [独立工作流](../.github/workflows/openmo-mobile-android.yml) 仅接受 openmo-mobile-vX.Y.Z 标签或手动版本 X.Y.Z，不响应 PR 和桌面标签。仓库管理员应保护标签及签名环境。Linux runner 固定 Node、pnpm、JDK、Android SDK/NDK 和 Rust 工具链，安装 cargo-ndk 与所选 ABI 的 Rust targets。核对 packages/agent-net-native/build-android.mjs，首包建议包含 arm64-v8a 和模拟器测试 ABI。
 2. 锁文件安装，执行 mobile typecheck、test、test:smoke 和中继 interop。干净工作区按专用配置执行 Expo prebuild Android，显式递增 versionCode，保持 versionName 与标签一致。通过 Gradle release signingConfig 引用临时 keystore，运行 `./gradlew :app:assembleRelease`。密钥、别名与密码只由受保护环境注入，长期备份同一签名密钥，构建后清理临时文件。
 3. 用 apksigner 验签并匹配生产指纹，用 aapt 检查包名和版本。真机验证新装、覆盖升级、拒绝通知、无 Google 服务、附件和网络切换。工作流只给发布作业 contents:write，上传版本化 APK 与 SHA256SUMS。标签触发及手动默认均为 Draft Release，仅手动显式 draft=false 且正式签名时可公开。不要在完成真机验收前公开。失败时停止分发，以更高 versionCode 同签名发布修复。
-4. 启用 FCM 时，设置仓库变量 OPENMO_PUSH=1，使用 OPENMO_GOOGLE_SERVICES_JSON_BASE64 提供对应 dev.openmo.mobile 的 google-services.json。工作流临时写入 OPENMO_GOOGLE_SERVICES_FILE。仅使用 Firebase 客户端配置，服务账号私钥留在中转。验证 Android 通知权限、频道、令牌更新和无 GMS 时的前台同步。
+4. 启用 FCM 时，设置仓库变量 OPENMO_ANDROID_PUSH=1，使用 OPENMO_GOOGLE_SERVICES_JSON_BASE64 提供对应 dev.openmo.mobile 的 google-services.json。工作流临时写入 OPENMO_GOOGLE_SERVICES_FILE。仅使用 Firebase 客户端配置，服务账号私钥留在中转。验证 Android 通知权限、频道、令牌更新和无 GMS 时的前台同步。
 
 签名 Secrets 为 `OPENMO_ANDROID_KEYSTORE_BASE64`、`OPENMO_ANDROID_KEYSTORE_PASSWORD`、`OPENMO_ANDROID_KEY_ALIAS`、`OPENMO_ANDROID_KEY_PASSWORD`。全部为空时用 Expo 模板测试签名构建 release 变体，文件名含 test 且强制草稿，不用于生产或覆盖正式版。缺少部分字段直接失败。正式签名在打包后比对证书 SHA-256。新旧签名类型不可混用同一版本。
 
@@ -111,7 +112,7 @@ iPhone 和 Android 共用 Expo 工程。手机通过 Device Link 连接在线电
 | --- | --- | --- |
 | OPENMO_IOS_WIDGETS | dev.openmo.mobile.OpenMoHomeWidgets | 与主应用共用 group.dev.openmo.mobile |
 | OPENMO_IOS_SHARE_EXTENSION | dev.openmo.mobile.expo-sharing-extension | 与主应用共用 group.dev.openmo.mobile |
-| OPENMO_PUSH | 无 | 主应用开通推送，使用包含相应权限的主应用描述文件即可 |
+| OPENMO_IOS_PUSH | 无 | 主应用开通推送，使用包含相应权限的主应用描述文件。APNs 私钥仅配置在中转，不用于签名或上传 TestFlight。 |
 | OPENMO_IOS_NOTIFICATION_EXTENSIONS | dev.openmo.mobile.OpenMoNotificationService 和 dev.openmo.mobile.OpenMoNotificationContent | 需同时开启 OPENMO_PUSH，主应用另需通信通知授权。通知服务和主应用使用相同的通知钥匙串访问组。首版保留关闭。 |
 
 ### 上架前另行完成
@@ -147,11 +148,19 @@ iPhone 和 Android 共用 Expo 工程。手机通过 Device Link 连接在线电
 - 管理员和仍拥有多人团队的用户不可自行注销。注销事务清理身份、禁用密钥和账号，记录回执。账单、防滥用等记录可能保留。自行维护的中转成员和本机备份需单独清理。若 [Apple 授权撤销](https://developer.apple.com/documentation/signinwithapplerestapi/revoke-tokens) 未完成，回执提示手动操作。
 - 手机在设备安全存储中保留回执，重新登录时清除。24 小时内可用回执专用的 Bearer 凭证查询 `GET /api/v1/mobile/account/deletion/{request_id}`，原登录凭证不能查询。验证注销流程须使用隔离的测试账号。
 
+### 手机查看和控制电脑画面
+
+1. 在手机和电脑上登录同一个 OpenMo 账号并选择同一中转。电脑保持在线。共享任务、模型邀请、访客连接和共享的中转线路均不提供桌面控制权。
+2. 在电脑的「设置 → 远程连接」开启同账号远程控制和「允许远程桌面」。只看任务和发消息无需开启桌面画面。macOS 还需要屏幕录制权限，控制键鼠需要辅助功能权限。Windows 锁屏控制需单独安装和授权服务。Linux 可能需要在电脑上确认桌面门户请求并保持会话解锁。
+3. 在手机的设备列表选择这台电脑，打开「远程桌面」。初次测试建议两端连同一 Wi-Fi。连接后在显示设置选择线路。当前中转无法提供视频转发时，手机会提示改用能直连的网络。视频失败时可视电脑能力回退到截图模式，截图经受信任的中转传输。仅使用自己信任的服务器。
+4. 结束时点「断开连接」。在电脑关闭任一开关或撤销手机授权后，核对旧会话不能继续看画面或发送键鼠操作。切换账号或中转后重新选择设备。当前 OpenMo 暂不开放手机保存电脑密码自动解锁，也不通过普通中转同步剪贴板。
+5. 跨网受限时由管理员按[配对视频转发说明](../deploy/openmo-relay/README.md#可选的远程桌面视频转发)配置 TURN。启用前后分别在同一 Wi-Fi、不同网络及蜂窝数据下验证。检查后台切换、设备离线、收回系统权限、结束控制和切换账号。测试证据不含用户画面、凭证、剪贴板或 ICE 地址。
+
 ### 后台任务通知与验收
 
 客户端、中转和官网分别配置。官网 PR #22 提供入网票据。账单、账号管理和注销清理还需单独合入官网改动并应用数据库迁移。中转按[推送配置](../deploy/openmo-relay/README.md#可选的后台任务通知)启用所需平台。手机用户需要在设置中开启通知并授予系统权限。
 
-1. 先用未启用推送的安装包、未配发送凭据的中转、拒绝通知权限的设备和不支持 FCM 的设备分别验证。设置页不应显示推送已就绪，前台仍能同步任务。
+1. 分开验证系统推送和 [Android 直连](../deploy/openmo-relay/README.md#android-直连通知)。未配 Firebase 或没有 Google 服务的安卓设备上，应先打开通知。自动模式应显示常驻通知，收到中转连接确认后才显示已连接。拒绝通知权限、手动关闭直连或连接旧中转时，前台任务仍应正常。恢复系统推送时，确认自动模式停止直连。
 2. 使用已启用远控并保持在线的桌面端。让同一账号的手机锁屏超过五分钟，分别触发任务完成、失败和需要回复。确认通知无对话正文、文件名和命令，点击后能在恢复连接时定位对应任务。再核对前台在线时不重复投递。
 3. 使用两个账号及官方、自定义两条线路验证通知隔离。切换后点击旧通知不能跳转到新账号的任务。覆盖推送令牌轮换、撤销设备、退出、清除权限和中转重启。
 4. 最后用隔离账号验证注销。检查官网能清理该账号在官方中转的全部注册，其他账号不受影响。模拟清理失败时核对官网注销仍生效，另行核对自定义中转。系统已接收的通知可能延迟出现。
@@ -164,4 +173,4 @@ iPhone 和 Android 共用 Expo 工程。手机通过 Device Link 连接在线电
 | --- | --- |
 | Phase 1 独立构建和 v1 | 部署[单机包](../deploy/openmo-relay/README.md)，按上文网站契约完成两端身份接入和移动独立签名。验证 HTTPS、WSS 101、未授权 401、过期邀请、错账号、撤销、重启。Android APK 和 iOS 开发包分别与真实桌面完成 Wi-Fi 直连、蜂窝中转、前台恢复、任务、指令、审批及大于 1 MiB 的附件往返。自动化 interop 仅代表传输层。 |
 | Phase 2 加密、多租户与分发 | 在独立数据目录启动 agent-net-relay，初始化私网和共享授权，v1 与 v2 邀请并行验证。测试旧设备兼容、强制加密、防跨租户访问、证书撤销。v1 任务通知可提前独立验收，v2 推送另行接入。进入 Android 正式签名内测及 iOS TestFlight。 |
-| Phase 3 语音、远程桌面与正式分发 | 启用语音网关及 TURN，验证对称 NAT、移动网络切换、音频权限、弱网恢复、远程输入授权与停止。按审核地区核对镜像和计费规则，完成 iOS 上架及 Android 稳定版本分发。与 Cindy 的云目录、聊天、共享和更新能力逐项做接口与体验验收，未通过时独立关闭对应入口，不回退上游。 |
+| Phase 3 语音、远程桌面与正式分发 | 配置个人语音模型及 TURN，验证对称 NAT、移动网络切换、音频权限、弱网恢复、远程输入授权与停止。按审核地区核对镜像和计费规则，完成 iOS 上架及 Android 稳定版本分发。与 Cindy 的云目录、聊天、共享和更新能力逐项做接口与体验验收，未通过时独立关闭对应入口，不回退上游。 |

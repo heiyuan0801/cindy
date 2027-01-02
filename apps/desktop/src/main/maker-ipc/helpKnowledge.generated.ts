@@ -272,10 +272,10 @@ const openMoTopics: HelpKnowledgeDoc[] = [
   },
   {
     id: "mobile-app",
-    title: "Mobile availability",
-    summary: "Scope of the desktop build and mobile sign-in.",
+    title: "Connect a phone and check for mobile updates",
+    summary: "Use a paired computer from Android or iOS, choose a cloud project and find the right mobile release.",
     tab: "remote-control",
-    content: "This build is for desktop. The OpenMo website and desktop authorization link do not pair a phone, install a mobile app or enable remote access. An upstream mobile client uses a different account service. Check https://openmo.dev/support for supported clients.",
+    content: "Sign in to the same OpenMo account on both devices. On the computer, enable remote control and complete pairing. Keep the computer awake, online and running OpenMo. Select it on your phone to view tasks, send instructions and handle approval requests. For a remote project, choose the computer, then the cloud environment, host and project directory. The computer must already have access to that host. Check the working directory before making changes.\n\nLive screen control and voice calls appear only when supported by the mobile build. Local dictation has separate settings. To check for a new version, open Settings > About on the phone and choose Check for updates. OpenMo reads public release metadata from GitHub when you ask. Android installation requires opening the new APK and following the system prompts. On iOS, an App Store distribution IPA on GitHub cannot be installed directly. Use the distribution channel that supplied your installed app. Builds under review can hide download controls.",
   },
   {
     id: "models-and-compat",
@@ -289,7 +289,7 @@ const openMoTopics: HelpKnowledgeDoc[] = [
     title: "Plugins and accounts",
     summary: "Install a plugin from a marketplace or .cindy file, enable it and connect its own account.",
     tab: "ghosts",
-    content: "Open Plugins in the sidebar. Use the available marketplace or install a trusted .cindy file. Review the requested permissions. Open the plugin detail page to enable, disable, configure or update it. A plugin can require its own authorization. The OpenMo model key does not grant a plugin access to an upstream cloud service.\n\nType $ in the composer to find enabled plugins. Existing identifiers such as $cindy-github stay unchanged. Check the plugin and the selected computer if a tool is missing. Marketplace access, publishing, sharing and account sync depend on the service hosting each plugin.",
+    content: "Open Plugins in the sidebar. Use the available marketplace or install a trusted .cindy file. Review the requested permissions. Open the plugin detail page to enable, disable, configure or update it. A plugin can require its own authorization. The OpenMo model key does not grant a plugin access to an upstream cloud service.\n\nFor Web Search, choose Brave, Tavily or DeepSeek in the plugin settings and enter your own API key there. Before reading page text, confirm that the complete URL may be sent to the selected page reader. For Art, first configure a provider with an image or video generation model under Settings > Providers. Refresh the plugin settings and select a model. Provider charges may apply.\n\nType $ in the composer to find enabled plugins. Existing identifiers such as $cindy-github stay unchanged. Check the plugin and the selected computer if a tool is missing. Marketplace access, publishing, sharing and account sync depend on the service hosting each plugin.",
   },
   {
     id: "providers",
@@ -300,16 +300,16 @@ const openMoTopics: HelpKnowledgeDoc[] = [
   },
   {
     id: "remote",
-    title: "Remote connections",
-    summary: "Which connections an OpenMo website login enables and how to identify where a task runs.",
+    title: "Remote connections and cloud projects",
+    summary: "Connect your devices through the OpenMo relay and choose a remote project on a server you control.",
     tab: "remote-control",
-    content: "An OpenMo account grants website profile and optional model access. It does not enroll other computers or enable a cross-device relay. Check the selected workspace and execution target in the session. An independently configured remote workspace can use its own credentials and files. Do not share your website sign-in link or API key to connect a device.",
+    content: "OpenMo uses relay.openmo.dev for devices signed in to the same OpenMo account. Enable remote control on the computer you want to use and confirm the pairing. Signing in alone leaves remote control off. A custom relay has its own setup and pairing requirements. Never send sign-in links, passwords or private keys to another person.\n\nTo work on a server, open the tutorial next to Add cloud server. Use your server's address, SSH username and port. Keep the private key on your computer and verify the host fingerprint with your administrator or cloud console. After connecting, check the agent settings, add a remote project and select the host and directory. A repository URL alone provides no running environment. For GitHub Codespaces, choose an existing running environment that you control. Check the working directory in the session before making edits.",
   },
   {
     id: "shared-tasks",
     title: "Task sharing",
-    summary: "Local sessions and the limits of cloud sharing.",
-    content: "Signing in to OpenMo does not synchronize local sessions or grant access to a cloud sharing service. Use the copy or export actions available for the message you want to share. Review exported content for private information before sending it to someone.",
+    summary: "Distinguish task access on a paired device from sharing with another account.",
+    content: "You can operate a task from a paired phone while its computer is online and remote control is enabled. Inviting another OpenMo account into a task is currently unavailable. Sharing a model provider grants no access to task history. To share particular messages, use the available copy or export actions and check the content for private information first.",
   },
   {
     id: "sidebar",
@@ -318,11 +318,17 @@ const openMoTopics: HelpKnowledgeDoc[] = [
     content: "Use New to start a session. Select a project in the sidebar to see its sessions. Use the row menu to pin, rename or archive an item. Search or filter by session status to find archived tasks. Restore an archived task to continue it. Archiving retains the history.\n\nSidebar preferences and tasks belong to this local installation. Switching the OpenMo website account does not isolate local task histories or manually configured provider keys. On a shared computer, use separate operating system accounts.",
   },
   {
+    id: "skills",
+    title: "Find and manage skills",
+    summary: "Browse the OpenMo catalog, preview and install skills, or manage a local or project skill.",
+    content: "Open Plugins in the sidebar, then choose Skills. If Plugins is hidden, look under More. Select the computer you intend to manage.\n\n**Install from the OpenMo catalog**\n\nSearch the public market, open a skill and review its instructions and files before installing. Choose a global location for all projects or select a specific project or directory. If a local skill has the same name, check its location and save any edits before replacing it. You can check for updates and uninstall your copy from the detail page. Public browsing and downloads require no website sign-in. Personal publishing and organization catalogs are unavailable in this build.\n\n**Use a local skill**\n\nImport a folder with a SKILL.md file at its root, or use the built-in /cindy-skill-creator to create a new skill. Your local imports and private project skills stay off the public catalog. A public search sends your search terms to the OpenMo service. Avoid including confidential information in them.\n\nType / in the composer to find enabled skills. Claude Code, Codex and Pi can use shared local skills. A project skill appears only in sessions with the matching working directory. If a skill is missing, check the target computer, installation location and enabled state. Reopen the session after editing the files. Disabling a skill keeps your copy. Uninstalling removes it from the selected location.",
+  },
+  {
     id: "updates-and-about",
     title: "OpenMo updates, support and local logs",
     summary: "Check for stable desktop releases, understand automatic installation, find logs and contact support.",
     tab: "about",
-    content: "OpenMo checks stable releases at https://github.com/heiyuan0801/cindy/releases. A versioned local test build can notify you and open the download page. It cannot install an update in place. An unversioned development build does not check. Supported signed macOS builds verify the matching release before offering an install and restart. Save work before restarting.\n\nEngine binaries, plugins and offline voice models have separate downloads. In Settings > About you can open local logs. Automatic diagnostics and log uploads are disabled in OpenMo. A support ticket does not include logs or chats automatically.\n\nUse https://openmo.dev/docs for guides, https://openmo.dev/support for support, and https://openmo.dev/tickets for your tickets. Review and redact any information you choose to share.",
+    content: "OpenMo checks stable releases at https://github.com/heiyuan0801/cindy/releases. On Windows, Linux and Mac installations that cannot update in place, check for updates and open GitHub Releases to download the matching installer. An unversioned development build does not check. Supported signed macOS builds verify the matching release before offering an install and restart. Save work before restarting.\n\nEngine binaries, plugins and offline voice models have separate downloads. In Settings > About you can open local logs. Automatic crash reports are off by default. In Settings > About you can opt in to sending crash types, numeric line and column locations, the approximate hour, system, architecture and app version to OpenMo. Reports are retained for 30 days. Turning this off, signing out or switching accounts clears pending reports. Check the setting separately for each account and device. OpenMo does not upload raw logs, crash dumps, chats, files or credentials. A support ticket does not include logs or chats automatically.\n\nUse https://openmo.dev/docs for guides, https://openmo.dev/support for support, and https://openmo.dev/tickets for your tickets. Review and redact any information you choose to share.",
   },
   {
     id: "usage",
@@ -335,7 +341,7 @@ const openMoTopics: HelpKnowledgeDoc[] = [
     title: "Voice input",
     summary: "Dictate with a configured voice service or local recognition.",
     tab: "voice-input",
-    content: "Open Settings > Voice input to check the selected service and shortcut. Allow microphone access for OpenMo on your computer. If available, enable offline recognition and wait for the model download before using it. A custom service needs its own configuration. OpenMo website sign-in does not activate the upstream voice service.",
+    content: "Open Settings > Voice input and allow microphone access for OpenMo. To dictate locally, turn on offline recognition, select a language under TinyASR, download the pack and choose the action to use it on this device. The first download includes a shared speech detector. Languages listed in one pack share the same files.\n\nTinyASR processes audio on this computer. If a file is missing, download it again or switch back to your previous service. Switch away from a pack before removing it. SenseVoice and custom voice services remain available. OpenMo website sign-in does not activate the upstream voice service.",
   },
 ];
 

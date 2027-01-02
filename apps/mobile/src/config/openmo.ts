@@ -5,6 +5,7 @@ export interface OpenMoMobileConfig {
   relay: string;
   agentNet: boolean;
   push: boolean;
+  androidPushStream?: boolean;
   voice: boolean;
   remoteDesktop: boolean;
   chat: boolean;

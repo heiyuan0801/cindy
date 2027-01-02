@@ -3,6 +3,12 @@ import { StrictMode } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+const brand = vi.hoisted(() => ({ openMo: false }));
+vi.mock('@cindy/maker-shared/brand-identity', async original => ({
+  ...await original<typeof import('@cindy/maker-shared/brand-identity')>(),
+  get IS_OPENMO_DESKTOP() { return brand.openMo; },
+}));
+
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, values?: Record<string, unknown>) =>
@@ -32,12 +38,38 @@ function installApi(api: Record<string, unknown>) {
 }
 
 afterEach(() => {
+  brand.openMo = false;
   cleanup();
   vi.unstubAllGlobals();
   Reflect.deleteProperty(window, 'electronAPI');
 });
 
 describe('CrashDiagnosticsReceipt', () => {
+  it('projects OpenMo exceptions to a known class and coordinates before IPC', async () => {
+    brand.openMo = true;
+    const recordStructuredDiagnostic = vi.fn(async () => undefined);
+    const getStructuredDiagnosticsStatus = vi.fn();
+    installApi({ getStructuredDiagnosticsStatus, recordStructuredDiagnostic });
+    render(<StrictMode><CrashDiagnosticsReceipt code="PRIVATE" message="private"
+      stack={'TypeError: secret\n    at callback (file:///private/bundle.js:104:29)\n    at main (file:///secret:19:2)'}
+      meta={{ component: 'private' }} /></StrictMode>);
+    await waitFor(() => expect(recordStructuredDiagnostic).toHaveBeenCalledExactlyOnceWith({
+      category: 'react-error', level: 'error', code: 'JS_RENDER_ERROR', message: 'render',
+      meta: { errorName: 'TypeError', line: 104, column: 29 },
+    }));
+    expect(getStructuredDiagnosticsStatus).not.toHaveBeenCalled();
+  });
+
+  it('drops unrecognized exception labels and numbers embedded in text on OpenMo', async () => {
+    brand.openMo = true;
+    const recordStructuredDiagnostic = vi.fn(async () => undefined);
+    installApi({ getStructuredDiagnosticsStatus: vi.fn(), recordStructuredDiagnostic });
+    render(<CrashDiagnosticsReceipt code="PRIVATE" message="private:123:456" stack="CustomError: private:123:456" />);
+    await waitFor(() => expect(recordStructuredDiagnostic).toHaveBeenCalledExactlyOnceWith({
+      category: 'react-error', level: 'error', code: 'JS_RENDER_ERROR', message: 'render', meta: {},
+    }));
+  });
+
   it('stays hidden without the diagnostics bridge or a configured target', async () => {
     const { container, unmount } = render(<CrashDiagnosticsReceipt code="REACT_ROUTE_CRASH" message="boom" />);
     expect(container.innerHTML).toBe('');

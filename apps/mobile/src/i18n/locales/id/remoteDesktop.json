@@ -196,6 +196,7 @@
   "switchToAuto": "Beralih ke Otomatis",
   "routeRelay": "Relay",
   "connectionRouteHint": "Otomatis menyesuaikan kondisi jaringan. Beralih ke Relay saat koneksi langsung lintas wilayah tersendat.",
+  "openMoDirectOnly": "Relai video tidak tersedia. Hubungkan kedua perangkat ke Wi-Fi yang sama atau jaringan yang mengizinkan koneksi langsung. Beberapa jaringan seluler memerlukan TURN.",
   "connectionRouteRelayUnavailable": "Tidak ada relay yang dikonfigurasi di jaringan ini. Beralih kembali ke koneksi langsung.",
   "resolution": "Resolusi komputer",
   "settingUnsupported": "Komputer ini belum mendukung pengaturan ini",

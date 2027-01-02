@@ -1,0 +1,3 @@
+[Service]
+Environment="OPENMO_RELAY_TURN_URL=turns:turn.openmo.dev:5349?transport=tcp"
+Environment="OPENMO_RELAY_TURN_SOCKET=/run/openmo-relay-turn.sock"

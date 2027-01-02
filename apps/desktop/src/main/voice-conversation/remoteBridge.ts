@@ -129,6 +129,7 @@ export type RemoteVoiceCallBridgeDeps = {
   assertSession?(sessionId: string, allowProviderShare?: boolean): Promise<void>;
   assertCompanionBot?(botId: string): Promise<void>;
   isChangingAccount(): boolean;
+  canStartSpeechInput?(): Promise<boolean>;
   readPreference(botId: string): VoiceConversationPreference;
   readSettings?(): VoiceInputSettings;
   writeRealtimePreference?(
@@ -1077,9 +1078,11 @@ export class RemoteVoiceCallBridge {
         if (this.deps.service.isBusy()) {
           return { available: false, reason: 'busy', ...playback } satisfies RemoteVoiceCallProbeResult;
         }
-        if (!resolved.selection) {
+        if (!resolved.selection || (resolved.mode === 'speech' && this.deps.canStartSpeechInput &&
+          !await this.deps.canStartSpeechInput())) {
           return { available: false, reason: 'model_unavailable', ...playback } satisfies RemoteVoiceCallProbeResult;
         }
+        if (this.deps.isChangingAccount()) return { available: false, reason: 'changing_account' } satisfies RemoteVoiceCallProbeResult;
         const protocol =
           resolved.selection.mode === 'realtime'
             ? resolved.selection.protocol
@@ -1136,6 +1139,14 @@ export class RemoteVoiceCallBridge {
         this.active = call;
         this.armWatchdog(call);
         try {
+          if (mode === 'speech' && this.deps.canStartSpeechInput) {
+            if (!await this.deps.canStartSpeechInput()) throw new Error('model_unavailable');
+            if (this.deps.isChangingAccount()) throw new Error('changing_account');
+            if (this.active !== call) throw new Error('call_ended');
+            resolved = this.resolveCallConfig(req.botId);
+            if (!resolved.selection || resolved.mode !== 'speech' ||
+              voiceModelKey(resolved.selection) !== voiceModelKey(target)) throw new Error('model_unavailable');
+          }
           if (target.mode === 'realtime' && target.providerId === 'xd' && this.deps.prepareRealtimeGuide) {
             await this.deps.prepareRealtimeGuide(target.modelId);
             if (this.deps.isChangingAccount()) throw new Error('changing_account');

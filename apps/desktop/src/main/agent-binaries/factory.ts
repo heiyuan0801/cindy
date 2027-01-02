@@ -11,7 +11,7 @@ import {
   type VendorRuntimeState,
 } from './types.js';
 import { findPreferredLocalBinary as findPreferredLocalBinaryIn } from './local-version-selection.js';
-import { getVendorAsset, resolveVendorAssetUrl, type VendorAsset } from './manifest.js';
+import { getVendorAsset, pinnedClaudeDownload, resolveVendorAssetUrl, type VendorAsset } from './manifest.js';
 import {
   clearPreparedBinaryDownloads,
   copyPreparedBinaryDownload,
@@ -364,8 +364,10 @@ export function createBinaryProvisioner(config: BinaryProvisionerConfig): Binary
         if (!alreadyVerified) failedInstallDirectory = versionDir;
         fs.mkdirSync(versionDir, { recursive: true });
 
-        const url = resolveVendorAssetUrl(getBaseUrl(), asset);
-        const useGzMid = config.artifact.kind === 'gz' && asset.file.endsWith('.gz');
+        const directClaude = config.vendorKey === 'claude' && config.artifact.kind === 'gz' && !asset.file.endsWith('.gz')
+          ? pinnedClaudeDownload(asset) : null;
+        const url = directClaude ?? resolveVendorAssetUrl(getBaseUrl(), asset);
+        const useGzMid = config.artifact.kind === 'gz' && !directClaude;
         const downloadDest = config.artifact.kind === 'tar-gz-dir'
           ? path.join(versionDir, `${binaryName}.dist.tar.gz`)
           : path.join(versionDir, useGzMid ? `${binaryName}.gz` : binaryName);
@@ -412,6 +414,7 @@ export function createBinaryProvisioner(config: BinaryProvisionerConfig): Binary
         emit({ status: 'extracting' }, onProgress);
         switch (config.artifact.kind) {
           case 'gz': {
+            if (directClaude) break;
             await decompressGz(downloadDest, finalBinPath);
             try { fs.unlinkSync(downloadDest); } catch { }
             break;

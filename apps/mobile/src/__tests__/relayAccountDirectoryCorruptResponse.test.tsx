@@ -9,6 +9,8 @@ import { requestRelayAccountInvite } from '@/device-link/relayAccountDirectory';
 import ConnectionSettingsScreen from '../../app/settings/connection';
 
 const h = vi.hoisted(() => ({
+  openMo: undefined as undefined | { agentNet: boolean; relay: string },
+  relay: null as null | { baseUrl: string; name: string },
   fetch: vi.fn<(url: string, init: RequestInit) => Promise<Response>>(),
   chat: { owner: 'alice', enabled: true, current: () => true, request: undefined as unknown },
   focus: undefined as (() => void) | undefined,
@@ -27,17 +29,21 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => k
 vi.mock('@/i18n', () => ({ i18n: { t: (key: string) => key } }));
 vi.mock('@/debug/mobileDebugLog', () => ({ mobileDebugLog: vi.fn() }));
 vi.mock('@/config/env', () => ({ AUTH_API_BASE_URL: 'https://auth.example.invalid', AUTH_REGION: 'global' }));
+vi.mock('@/config/openmo', async original => ({
+  ...await original<typeof import('@/config/openmo')>(),
+  get openMo() { return h.openMo; },
+}));
 vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ deviceId: 'phone-1', user: { id: 'alice' } }) }));
 vi.mock('@/chat/useChatServer', () => ({ useChatClient: () => h.chat }));
 vi.mock('@/device-link/selfHostedRelayRouting', () => ({ selfHostedRelayAuthorizationFor: () => null }));
-vi.mock('@/device-link/AgentNetSettingsGroup', () => ({ AgentNetSettingsGroup: () => null }));
+vi.mock('@/device-link/AgentNetSettingsGroup', () => ({ AgentNetSettingsGroup: () => <section data-testid="agent-net" /> }));
 vi.mock('@/device-link/DeviceLinkContext', () => ({ useDeviceLink: () => ({ status: 'online', connectionIssue: null }) }));
 vi.mock('@/device-link/mobileDeviceIdentity', () => ({ buildMobileDeviceName: () => 'Phone' }));
-vi.mock('@/device-link/selfHostedRelay', () => ({ clearSelfHostedRelay: vi.fn(), useSelfHostedRelay: () => null }));
+vi.mock('@/device-link/selfHostedRelay', () => ({ clearSelfHostedRelay: vi.fn(), useSelfHostedRelay: () => h.relay }));
 vi.mock('@/settings/mobileSettings', () => ({ buildMobileSettingsOverview: () => ({ sections: [] }) }));
 vi.mock('@/settings/SettingsSubpage', () => ({ SettingsSubpage: ({ children }: { children: ReactNode }) => <main>{children}</main> }));
 vi.mock('@/session/SettingsGroupRows', () => ({
-  SettingsGroup: ({ children }: { children: ReactNode }) => <section>{children}</section>,
+  SettingsGroup: ({ children, footer }: { children: ReactNode; footer?: string }) => <section>{children}<p>{footer}</p></section>,
   InfoRow: ({ label }: { label: string }) => <p>{label}</p>,
   ActionInfoRow: ({ label }: { label: string }) => <button>{label}</button>,
 }));
@@ -67,6 +73,8 @@ beforeEach(() => {
   h.fetch.mockReset();
   h.chat.request = request;
   h.focus = undefined;
+  h.openMo = undefined;
+  h.relay = null;
   vi.stubGlobal('fetch', h.fetch);
 });
 
@@ -78,6 +86,26 @@ afterEach(() => {
 
 describe('account relays in connection settings', () => {
   const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(0); });
+
+  it('shows Agent-Net settings only in builds that enable it and avoids promising task sharing on OpenMo relays', async () => {
+    h.fetch.mockResolvedValueOnce(json([]));
+    h.openMo = { agentNet: false, relay: 'https://relay.example.test' };
+    const page = render(<ConnectionSettingsScreen />);
+    await settle();
+    expect(screen.queryByTestId('agent-net')).toBeNull();
+    expect(screen.queryByText('relay.settings.openmoOfficialHint')).not.toBeNull();
+    h.relay = { baseUrl: 'https://custom.example.test', name: 'Home' };
+    page.rerender(<ConnectionSettingsScreen />);
+    expect(screen.queryByTestId('agent-net')).toBeNull();
+    expect(screen.queryByText('relay.settings.openmoCustomHint')).not.toBeNull();
+    h.openMo.agentNet = true;
+    page.rerender(<ConnectionSettingsScreen />);
+    expect(screen.queryByTestId('agent-net')).not.toBeNull();
+    h.openMo = undefined;
+    page.rerender(<ConnectionSettingsScreen />);
+    expect(screen.queryByTestId('agent-net')).not.toBeNull();
+    expect(screen.queryByText('relay.settings.selfHostedHint')).not.toBeNull();
+  });
 
   async function reopenWith(answer: () => Promise<Response>): Promise<void> {
     h.fetch.mockResolvedValueOnce(json([{ key: RELAY_OFFERS_PREFERENCE, revision: 5, value: { v: 1, offers: { 'studio-1': OFFER } } }]));

@@ -16,6 +16,8 @@ internal data class ChatConnection(
   val taskBase: String = "",
   val taskUser: String = "",
 ) {
+  override fun toString() = "ChatConnection(redacted)"
+
   fun sameTransport(other: ChatConnection) =
     owner == other.owner && base == other.base && actor == other.actor && token == other.token
 }
@@ -155,6 +157,13 @@ internal class ChatConnectionServiceState {
     if (configuration?.token != value.token) authParked = false
     configuration = value
     onConfigurationChanged?.invoke()
+  }
+
+  fun parkStream(value: ChatConnection): Boolean {
+    if (configuration != value || !OpenMoTaskStream.enabled(value)) return false
+    stop()
+    markAuthParked()
+    return true
   }
 
   fun markAuthParked() {

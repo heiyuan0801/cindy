@@ -1,5 +1,9 @@
 {
   "tinyAsr": {
+    "setupHint": "先下載 TinyASR 語言包，再點「在本機使用」。錄音會在這支手機上轉寫。",
+    "openSettings": "前往語音設定",
+    "nativeMissing": "目前版本不支援本機聽寫，請更新 OpenMo。",
+    "disable": "關閉本機聽寫",
     "title": "本機聽寫",
     "language": "語言包",
     "hint": "在本機將語音轉成文字，只下載需要的語言包。",
@@ -17,6 +21,8 @@
     "missing": "未安裝"
   },
   "openmoPush": {
+    "background": "自動模式會優先使用系統推播。無法使用時，OpenMo 會連線至中繼服務並顯示常駐通知，可能增加耗電量。若收不到提醒，請允許在背景執行。",
+    "online": "已連線至中繼服務，正在接收背景通知。",
     "privacy": "任務完成、發生錯誤或需要你確認時發送通知。通知不含對話內容。",
     "pending": "目前的中繼尚未確認可傳送，背景通知可能無法送達。"
   },
@@ -269,6 +275,10 @@
     "updateMethodInApp": "可在 App 內更新，重新啟動後生效。",
     "updateMethodPackage": "需要下載並安裝新版本。",
     "updateMethodUnavailable": "開發版不支援 App 內更新。",
+    "openMoAndroid": "請從官網下載新版 APK，依系統提示安裝。",
+    "openMoIos": "請透過 TestFlight 或 App Store 更新。發佈頁的 IPA 無法直接安裝。",
+    "openMoDownload": "前往官網下載",
+    "openMoRelease": "查看 GitHub 發佈頁",
     "checkAction": "檢查更新",
     "testFlightCheckAction": "檢查內容更新",
     "checking": "檢查中",
@@ -807,6 +817,10 @@
     "recommendedModels": "推薦",
     "otherModels": "其他模型",
     "moreModelsHint": "想用別的模型，先在「{{device}}」的模型供應商設定裡新增。",
+    "openMoSetupTitle": "語音通話尚無可用模型",
+    "openMoSetupHint": "在「{{device}}」的 OpenMo 開啟「設定 → 模型供應商」，用自己的 API 金鑰連接語音服務。點選「管理」，選擇「新增即時語音模型」（如 OpenAI Realtime）或「新增語音模型」（如 ElevenLabs TTS）。使用 TTS 通話還需在電腦上設定語音辨識和對話模型。",
+    "recheckModels": "重新檢查",
+    "checkingModels": "檢查中…",
     "searchVoice": "搜尋音色",
     "searchVoiceOrId": "搜尋，或輸入音色 ID",
     "enterVoiceId": "輸入音色 ID",
@@ -833,6 +847,7 @@
     "title": "關於 {{appName}}"
   },
   "sharing": {
+    "sharingOnly": "分享",
     "title": "分享與禮品卡"
   },
   "community": {
@@ -841,6 +856,9 @@
     "officialGroupHint": "在 Cindy 內加入官方群聊，與團隊及其他使用者交流體驗、回饋問題。"
   },
   "autoDiagnostics": {
+    "openMoCrashLabel": "自動傳送當機摘要",
+    "openMoCrashConsent": "自動向 OpenMo 傳送錯誤類型、程式碼行列號、發生時段、系統、架構和應用程式版本，保留 30 天。不含對話、檔案、金鑰或原始記錄。關閉或登出會清空待傳送記錄。",
+    "openMoAllow": "允許傳送",
     "sectionTitle": "診斷與問題回報",
     "toggle": "自動傳送當機與異常診斷",
     "footer": "正式版預設關閉，TestFlight、Beta、Canary 等測試版本預設開啟，可隨時關閉。只傳送去識別化後的錯誤類型、錯誤碼和計數，不會上傳對話內容、附件或手機上的詳細除錯日誌。",

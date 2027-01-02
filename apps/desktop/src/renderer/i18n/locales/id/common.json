@@ -3662,6 +3662,9 @@
       "openLogsDir": "Buka",
       "openLogsDirTooltip": "Buka direktori log di pengelola berkas sistem",
       "logUpload": {
+        "openMoCrashLabel": "Kirim ringkasan kerusakan secara otomatis",
+        "openMoCrashConsent": "Kirim otomatis jenis kesalahan, baris dan kolom, perkiraan jam, sistem, arsitektur dan versi aplikasi ke OpenMo. Disimpan 30 hari tanpa obrolan, berkas, kunci atau log mentah. Menonaktifkan atau keluar akan menghapus antrean.",
+        "openMoAllow": "Izinkan pengiriman",
         "crashAutoLabel": "Kirim diagnostik crash dan error otomatis",
         "crashAutoDescription": "Jika diaktifkan, OpenMo otomatis mengirim catatan operasi sebelum dan sesudah crash serta ringkasan error yang disamarkan (kode error, jenis error, dan bagian aplikasi tempat terjadinya) ke backend kami, jadi kamu tidak perlu mengunggah apa pun secara manual. Percakapan, isi file, prompt, dan path tidak pernah disertakan. Nonaktif secara default di versi stabil dan bisa dimatikan kapan saja; diagnostik yang masih antre langsung dihapus saat dimatikan atau saat kamu keluar.",
         "crashAutoPrereleaseDefault": "Aktif secara default karena kamu memakai versi pra-rilis: saat OpenMo crash atau mengalami error, catatan operasi di sekitarnya dan ringkasan error yang disamarkan otomatis dikirim ke backend kami agar bisa diperbaiki lebih cepat. Percakapan, isi file, prompt, dan path tidak pernah disertakan. Bisa dimatikan kapan saja; diagnostik yang masih antre langsung dihapus saat dimatikan atau saat kamu keluar.",
@@ -11618,6 +11621,8 @@
           "forbidden": "Login GitHub saat ini tidak memiliki izin membaca repositori privat ini.",
           "unavailable": "Tidak dapat memeriksa atau memasang pembaruan; coba lagi."
         },
+        "openMoSearchHint": "Pilih Brave, Tavily, atau DeepSeek dan masukkan kunci API Anda. Sebelum membaca halaman, pastikan Anda setuju mengirim URL lengkap ke layanan yang dipilih.",
+        "openMoArtHint": "Pilih model yang dapat membuat gambar atau video. Jika daftar kosong, tambahkan penyedia yang mendukung fitur ini beserta kunci API di pengaturan model.",
         "customSlotTitle": "Area pengaturan kustom Plugin",
         "dangerTitle": "Copot Plugin",
         "infoContents": "Berisi",
@@ -25886,6 +25891,33 @@
     }
   },
   "skillhub": {
+    "community": {
+      "title": "Kiriman saya",
+      "notice": "Hanya teks di formulir ini yang dikirim dan akan diterbitkan setelah ditinjau manusia. Jangan masukkan data pribadi atau kunci.",
+      "create": "Kirim Skill",
+      "slug": "ID (huruf kecil, angka dan tanda hubung)",
+      "name": "Nama tampilan",
+      "category": "Kategori",
+      "office": "Kantor",
+      "development": "Pengembangan",
+      "data": "Data",
+      "instructions": "Petunjuk Skill",
+      "consent": "Saya berhak menerbitkan konten ini dengan lisensi Apache-2.0.",
+      "submit": "Kirim untuk ditinjau",
+      "refresh": "Muat ulang",
+      "empty": "Belum ada kiriman",
+      "approved": "Diterbitkan",
+      "withdrawn": "Ditarik",
+      "superseded": "Versi baru diterbitkan",
+      "withdraw": "Tarik",
+      "withdrawHint": "Peninjauan dihentikan atau semua versi yang diterbitkan ditarik. Salinan yang sudah diunduh tetap tersedia.",
+      "delete": "Hapus catatan",
+      "deleteHint": "Catatan dihapus dari daftar. ID tetap dicadangkan untuk akun ini.",
+      "invalid": "Periksa ID, versi, dan teks. Hapus data sensitif dan batasi petunjuk hingga 60.000 byte.",
+      "conflict": "ID telah digunakan, kiriman sedang ditinjau, atau diperlukan versi yang lebih tinggi.",
+      "limited": "Batas kiriman tercapai. Coba lagi nanti.",
+      "failed": "Permintaan gagal. Muat ulang daftar untuk memeriksa status."
+    },
     "remote": {
       "loading": "Memuat Skill…",
       "readFailed": "Tidak dapat memuat Skill. Coba lagi.",

@@ -71,6 +71,10 @@ export class OpenMoDirectory {
     this.timer.unref();
   }
 
+  isOnline(subject: string, deviceId: string) {
+    return this.accounts.get(subject)?.hub.isOnline(deviceId) === true;
+  }
+
   find(credential: string): Lease | undefined {
     const lease = this.leases.get(hashSecret(credential));
     if (lease && lease.deadline > this.now()) return lease;

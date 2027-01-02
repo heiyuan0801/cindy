@@ -216,6 +216,7 @@ export type VoiceConversationDictationCoordinator = {
 
 export function registerVoiceConversationIpc(deps: {
   createProvider(): Promise<AsrProvider>;
+  canStartSpeechInput?(): Promise<boolean>;
   createAudioGate(onFiltered: () => void): AudioGate | undefined;
   hasDictation(): boolean;
   getSettings(): VoiceInputSettings;
@@ -341,6 +342,7 @@ export function registerVoiceConversationIpc(deps: {
       if (bot.hiddenAt !== null) throw new Error('invalid_companion');
     },
     isChangingAccount: () => isAppSessionBoundaryPending(),
+    canStartSpeechInput: deps.canStartSpeechInput,
     readPreference: (botId) => companionVoicePreference(deps.getSettings(), botId),
     readSettings: () => deps.getSettings(),
     writeRealtimePreference: (botId, selection) =>

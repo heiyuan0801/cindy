@@ -1332,6 +1332,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   appVersion: ipcRenderer.sendSync('get-app-version') as string,
   openMoAuthorization: (action: import('../shared/openmoAccount').OpenMoBrowserAction):
     Promise<import('../shared/openmoAccount').OpenMoBrowserResult> => ipcRenderer.invoke('openmo-account:window', action),
+  openMoSkillSubmission: (request: import('../shared/openmoSubmissions').OpenMoSubmissionRequest):
+    Promise<import('../shared/openmoSubmissions').OpenMoSubmissionResult> =>
+      ipcRenderer.invoke('openmo-account:window', { kind: 'skillhub', request }),
   openMoAccount: (action: import('../shared/openmoAccount').OpenMoAccountAction):
     Promise<import('../shared/openmoAccount').OpenMoAccountResult> => ipcRenderer.invoke('openmo-account:window', action),
   getArm64Translation: (): Promise<boolean> => ipcRenderer.invoke('app:get-arm64-translation'),

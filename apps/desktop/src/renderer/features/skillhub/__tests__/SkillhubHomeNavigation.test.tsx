@@ -6,6 +6,7 @@ import { createHashRouter, MemoryRouter, Outlet, Route, RouterProvider, Routes, 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
+  openMo: false,
   router: null as ReturnType<typeof createHashRouter> | null,
   user: null as { membershipKind: 'org' } | null,
   dataOwnerId: 'owner-a',
@@ -31,6 +32,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/router', () => ({ get router() { return mocks.router; } }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: mocks.t }) }));
+vi.mock('@cindy/maker-shared/brand-identity', async original => ({
+  ...await original<typeof import('@cindy/maker-shared/brand-identity')>(),
+  get IS_OPENMO_DESKTOP() { return mocks.openMo; },
+}));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ user: mocks.user, dataOwnerId: mocks.dataOwnerId, mode: 'cloud' }),
 }));
@@ -141,6 +146,7 @@ function selectLocalAndSearch() {
 }
 
 beforeEach(() => {
+  mocks.openMo = false;
   mocks.user = null;
   mocks.dataOwnerId = 'owner-a';
   mocks.store.sources = [];
@@ -392,6 +398,15 @@ describe('Skill home navigation', () => {
     expect(screen.getByTestId('location').textContent?.split('?')[0]).toBe('/skillhub/local');
     expect((screen.getByRole('textbox', { name: 'skillhub.home.search' }) as HTMLInputElement).value)
       .toBe('calendar');
+  });
+
+  it('keeps the public and local tabs in OpenMo even if a regional identity is present', () => {
+    mocks.openMo = true;
+    mocks.user = { membershipKind: 'org' };
+    renderCatalog();
+    expect(screen.queryByRole('radio', { name: 'skillhub.home.catalogFilter.organization' })).toBeNull();
+    expect(screen.getByRole('radio', { name: 'skillhub.home.catalogFilter.public' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'skillhub.home.local' })).toBeTruthy();
   });
 
   it.each([true, false])('restores an organization tab only while it is available (%s)', async (stillMember) => {

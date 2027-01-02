@@ -1,4 +1,6 @@
 {
+  "connectionUnavailable": "目前的連線無法使用共享任務。你仍可用同一個帳號查看已連線電腦上的任務。",
+  "agentNetBuildDisabled": "這項共享任務需要 Agent-Net，目前版本未啟用這項功能。",
   "officialRelayNote": "Agent-Net 分享使用邀請指定的中繼；舊版分享仍經 {{appName}} 官方中繼。",
   "selfJoin": "這是你發起的共享任務，無需加入。請從「我發起的」開啟",
   "waitingHost": "等待房主處理，你可以繼續傳送訊息。",

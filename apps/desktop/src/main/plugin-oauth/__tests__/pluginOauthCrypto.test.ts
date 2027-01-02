@@ -13,6 +13,7 @@ import {
 import {
   INPUT_HANDOFF_PICTURE_MAX_BYTES,
   PLUGIN_OAUTH_SEALED_MAX_BYTES,
+  PLUGIN_SETTINGS_ACTION,
   type PluginOauthPeerIdentity,
 } from "@cindy/device-link";
 const crypto: PluginOauthCrypto = {
@@ -92,6 +93,39 @@ describe("mobile native plugin authorization cryptography", () => {
       desktop.open(mobile.publicKey, "transaction", "callback", offer),
     ).toThrow();
   });
+  it("delivers a phone search credential only to the authenticated settings handler and expires it on account change", async () => {
+    const key = new OauthHostIdentity();
+    let owner = "42";
+    const raw: unknown[] = [];
+    const received: unknown[] = [];
+    const now = Date.now();
+    const identity = { key, realm: "global" as const, membershipId: owner, deviceId: "computer" };
+    const host = new AuthenticatedOauthHost({
+      owner: () => owner, available: peer => peer === "phone", identity: () => identity,
+      bind: async () => ({ ghostId: "cindy-web-search", settingsPage: true, current: () => true }),
+      request: async (_peer, request) => { received.push(request); return { status: 204 }; },
+      now: () => now,
+    });
+    const client = await authenticateMobilePluginOauth({
+      crypto, peer: "phone", ghostId: "cindy-web-search",
+      target: { ...identity, ...key.descriptor, observedAtMs: now, expiresAtMs: now + 60000 },
+      action: { requestId: "page", actionId: PLUGIN_SETTINGS_ACTION, expectedRevision: 0 },
+      now: () => now, assertCurrent: () => {}, trustIdentity: async () => {},
+      invoke: async value => { raw.push(value); return host.request("phone", value); },
+    });
+    const command = { op: "settings", id: "page", command: {
+      kind: "fetch", path: "/secrets/tavily", method: "PUT", body: JSON.stringify({ value: "fixture-search-only" }),
+    } } as const;
+    expect(await client.request(command)).toEqual({ status: 204 });
+    expect(received).toEqual([command]);
+    expect(raw[1]).toMatchObject({ op: "exchange" });
+    expect(JSON.stringify(raw)).not.toMatch(/fixture-search-only|secrets|tavily/);
+    owner = "78";
+    await expect(client.request(command)).rejects.toThrow();
+    expect(received).toHaveLength(1);
+    client.dispose();
+  });
+
   it("verifies the actual signed Host handshake before transmitting authenticated requests", async () => {
     const identity = new OauthHostIdentity(),
       now = Date.now(),

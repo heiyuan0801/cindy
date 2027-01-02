@@ -37,6 +37,7 @@ import { createPluginManagementController } from '../plugins/pluginManagementCon
 import { setMobileAuthOwner } from '../auth/authOwnerGeneration';
 import { setMobileAgentNetPreferences, waitForMobileAgentNetPreferences } from '../device-link/agentNetPreferences';
 import * as relayRouting from '../device-link/selfHostedRelayRouting';
+import * as agentNetSharing from '../device-link/agentNetSharing';
 import type { MobileAgentNetDefaultJoinOptions } from '../device-link/agentNetDefaultJoin';
 const directTransport = vi.hoisted(() => ({ enabled: false, owner: '' }));
 vi.mock('../device-link/DirectLinkTransport', () => ({ DirectLinkTransport: (props: typeof directTransport) => {
@@ -46,6 +47,11 @@ const peerSession = vi.hoisted(() => ({ current: null as null | {
   closedReason: null; open: ReturnType<typeof vi.fn>; request: ReturnType<typeof vi.fn>;
 } }));
 const agentNetPrimary = vi.hoisted(() => ({ socket: null as null | object }));
+const sharingBuild = vi.hoisted(() => ({ openMo: false }));
+vi.mock('@/config/openmo', async original => ({
+  ...await original<typeof import('@/config/openmo')>(),
+  get openMo() { return sharingBuild.openMo ? { agentNet: true } : undefined; },
+}));
 const agentNetSessions = vi.hoisted(() => ({ config: null as null | {
   handlers(peer: string): { onClose?(reason: string): void | Promise<void> };
 } }));
@@ -3564,6 +3570,38 @@ describe('Provider shared-task relay compatibility', () => {
     expect(client.openLink).toHaveBeenCalledTimes(1);
     expect(client.stop).not.toHaveBeenCalled();
     expect(client.restartConnection).not.toHaveBeenCalled();
+  });
+
+  it('checks the OpenMo route before probing a stalled shared task even with a saved Agent-Net preference', async () => {
+    vi.useFakeTimers();
+    const sharing = vi.spyOn(agentNetSharing, 'mobileAgentNetSharingEnabled').mockReturnValue(true);
+    sharingBuild.openMo = true;
+    const client = transport.clients[0];
+    const peer = sharedTaskHostPeer('inactive-share', 'host');
+    try {
+      await act(async () => client.statusChanged('online'));
+      expect(context.sharedTaskAvailable).toBe(false);
+      await act(async () => {
+        for (let i = 0; i < 3; i++) settleDeviceSend(peer, acquireDeviceSendSlot(peer), 'timeout');
+        await vi.advanceTimersByTimeAsync(120_000);
+      });
+      expect(auth.apiFetch.mock.calls.some(([path]) => String(path).includes('/shared-tasks'))).toBe(false);
+      expect(client.openLink.mock.calls.some(([deviceId]) => deviceId === peer)).toBe(false);
+      agentNetPrimary.socket = {};
+      await act(async () => client.statusChanged('online'));
+      expect(context.sharedTaskAvailable).toBe(true);
+      agentNetPrimary.socket = null;
+      sharing.mockReturnValue(false);
+      client.serverCapabilities = [SHARED_TASK_CAPABILITY];
+      await act(async () => client.statusChanged('online'));
+      expect(context.sharedTaskAvailable).toBe(true);
+    } finally {
+      sharing.mockRestore();
+      sharingBuild.openMo = false;
+      agentNetPrimary.socket = null;
+      await act(async () => { resetDeviceResponsivenessTracking(); revokedDevicesStore.clearAll(); });
+      vi.useRealTimers();
+    }
   });
 
   it('distinguishes an old online relay from disconnection and re-negotiates after upgrade', async () => {

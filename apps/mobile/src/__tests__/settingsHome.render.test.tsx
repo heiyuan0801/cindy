@@ -15,6 +15,7 @@ const scrollEvents = vi.hoisted(() => new WeakMap<HTMLElement, {
   scroll?: ScrollHandler; endDrag?: ScrollHandler; momentumEnd?: ScrollHandler;
 }>());
 const navigation = vi.hoisted(() => ({ rawPush: vi.fn(), guardedPush: vi.fn() }));
+const sharing = vi.hoisted(() => ({ openMo: false, available: undefined as boolean | undefined }));
 const authState = vi.hoisted(() => ({
   current: { isAuthenticated: false } as {
     isAuthenticated: boolean;
@@ -82,7 +83,13 @@ vi.mock('@/theme/WallpaperBackdrop', () => ({ WallpaperBackdrop: () => null }));
 vi.mock('@/session/SessionHeaderNativeControls', () => ({ SessionHeaderNativeBlur: ({ height }: { height: number }) => <div data-testid="settings.headerBlur" data-height={height} /> }));
 vi.mock('@/session/useOptionalHeaderHeight', () => ({ useOptionalHeaderHeight: () => 88 }));
 vi.mock('@/auth/AuthContext', () => ({ useAuth: () => authState.current }));
-vi.mock('@/device-link/DeviceLinkContext', () => ({ useDeviceLink: () => ({ status: 'offline' }) }));
+vi.mock('@/config/openmo', async original => ({
+  ...await original<typeof import('@/config/openmo')>(),
+  get openMo() { return sharing.openMo ? { agentNet: false } : undefined; },
+}));
+vi.mock('@/device-link/DeviceLinkContext', () => ({
+  useDeviceLink: () => ({ status: 'offline', sharedTaskAvailable: sharing.available }),
+}));
 vi.mock('@/device-link/selfHostedRelay', () => ({ useSelfHostedRelay: () => null }));
 vi.mock('@/handheld/handheldMode', () => ({ isHandheldModeSupported: () => false, useHandheldSettings: () => ({}) }));
 vi.mock('@/i18n/useLocale', () => ({ useLocale: () => ({ locale: 'zh-CN', effectiveLocale: 'zh-CN' }) }));
@@ -127,6 +134,8 @@ afterEach(() => {
   wallpaperState.appearance = { visibility: null, blur: 0 };
   navigation.rawPush.mockClear();
   navigation.guardedPush.mockClear();
+  sharing.openMo = false;
+  sharing.available = undefined;
   authState.current = { isAuthenticated: false };
 });
 
@@ -165,6 +174,27 @@ it('keeps settings group titles and footers transparent over wallpaper while tin
 });
 
 describe('settings rows that navigate', () => {
+  it('keeps provider sharing and offers task sharing only on capable OpenMo connections', async () => {
+    sharing.openMo = true;
+    await i18n.changeLanguage('zh-CN');
+    const page = render(<SettingsScreen />);
+    const section = within(page.getByTestId('settings.sharing'));
+    expect(section.queryByText('分享')).not.toBeNull();
+    expect(section.queryByText(settings.sharing.title)).toBeNull();
+    expect(section.queryByText(giftCard.settingsFooter)).toBeNull();
+    expect(section.queryByTestId('settings.sharedTasks.row')).toBeNull();
+    fireEvent.click(section.getByTestId('settings.providerShares.row'));
+    expect(navigation.guardedPush).toHaveBeenCalledExactlyOnceWith('/provider-shares');
+    sharing.available = true;
+    page.rerender(<SettingsScreen />);
+    fireEvent.click(section.getByTestId('settings.sharedTasks.row'));
+    expect(navigation.guardedPush).toHaveBeenLastCalledWith({ pathname: '/shared-session', params: { mode: 'manage' } });
+    sharing.available = false;
+    page.rerender(<SettingsScreen />);
+    expect(section.queryByTestId('settings.sharedTasks.row')).toBeNull();
+    expect(section.queryByTestId('settings.providerShares.row')).not.toBeNull();
+  });
+
   it.each([
     ['settings.sharedTasks.row', { pathname: '/shared-session', params: { mode: 'manage' } }],
     ['settings.providerShares.row', '/provider-shares'],

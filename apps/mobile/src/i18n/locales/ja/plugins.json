@@ -1,4 +1,6 @@
 {
+  "openMoSearchHint": "Brave、Tavily、DeepSeek のいずれかを選び、ご自身の API キーを入力してください。ページの本文を読む前に、選択したサービスに URL 全体を送信してよいか確認してください。",
+  "openMoArtHint": "画像または動画を生成できるモデルを選択してください。一覧が空の場合は、モデル設定で対応するプロバイダーを追加し、API キーを設定してください。",
   "settingsHostUpdateRequired": "このスマートフォンで認証するには、選択したコンピュータの Cindy を更新してください。",
   "settingsComputerLink": "このリンクはコンピュータ上のローカルサービスを開きます。そのコンピュータで開いてください。",
   "settingsLinkUnavailable": "このリンクを開けませんでした。",
@@ -446,6 +448,8 @@
     "undo": "元に戻す"
   },
   "market": {
+    "openMoSearchSummary": "ご自身の Brave、Tavily、DeepSeek いずれかの API キーが必要です",
+    "openMoArtSummary": "設定済みのモデルで画像や動画を生成します",
     "title": "プラグインマーケット",
     "installDestination": "インストール先：{{device}}",
     "categories": {
@@ -486,6 +490,7 @@
       "local": "ローカル"
     },
     "publisherDescription": {
+      "openMoOfficial": "公開マーケットでは公式プラグインとして掲載されています。",
       "official": "Cindy が公式に公開・保守しています",
       "community": "コミュニティ開発者が公開・保守しています",
       "organization": "組織内の権限を持つメンバーに共有されています",
@@ -505,12 +510,12 @@
       "downloadTimeout": "プラグインのダウンロードがタイムアウトしました。しばらくしてからもう一度お試しください。",
       "downloadFailed": "プラグインのダウンロードに失敗しました。接続を確認して、もう一度お試しください。",
       "brokerRedirectPortRequired": "このプラグインは認可 broker を宣言していますが、同じ OAuth 設定に redirectPort がないため、プラグインマーケットからインストールできません。発行元にこのフィールドを追加して新しいバージョンを公開するよう連絡してください。",
-      "hostUnsupported": "この Cindy バージョンでは、プラグインのマニフェスト形式を読み取れません。",
-      "namespaceClientRequired": "このバージョンでは組織プラグインを表示できません。Cindy を更新してください。インストール済みの組織プラグインは引き続き使えます。",
+      "hostUnsupported": "この {{appName}} バージョンでは、プラグインのマニフェスト形式を読み取れません。",
+      "namespaceClientRequired": "このバージョンでは組織プラグインを表示できません。{{appName}} を更新してください。インストール済みの組織プラグインは引き続き使えます。",
       "organizationContextUnavailable": "組織の識別を一時的に確認できません。しばらくしてからもう一度お試しください。インストール済みの組織プラグインは引き続き使えます。",
       "namespaceConfigRequired": "組織プラグインは一時的に利用できません。インストール済みの組織プラグインは引き続き使えます。",
       "organizationUnavailable": "組織プラグインは一時的に利用できません。インストール済みの組織プラグインは引き続き使えます。",
-      "idReserved": "このプラグインの識別子は公式プラグイン用の予約済みプレフィックスを使っているため、カスタムプラグインマーケットからはインストールできません。対応する公式プラグインは Cindy プラグインマーケットからインストールしてください。"
+      "idReserved": "このプラグインの識別子は公式プラグイン用の予約済みプレフィックスを使っているため、カスタムプラグインマーケットからはインストールできません。対応する公式プラグインは {{appName}} プラグインマーケットからインストールしてください。"
     },
     "segmentsLabel": "プラグインの表示",
     "installTo": "{{device}} にインストール",

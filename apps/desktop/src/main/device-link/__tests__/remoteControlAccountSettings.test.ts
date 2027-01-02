@@ -21,6 +21,14 @@ function setup(legacy: boolean) {
   return { file, store: createStore(), other: createStore(), switchTo: (next: string) => { account = next; } };
 }
 
+it('starts with both remote control and screen access off on a fresh profile', () => {
+  const { file, store } = setup(false);
+  fs.unlinkSync(file);
+  expect(store.readDeviceLinkSettings()).toMatchObject({
+    remoteControlEnabled: false, remoteDesktopEnabled: false, revokedControllers: [],
+  });
+});
+
 it.each([true, false])('isolates choices and keeps the legacy default (%s)', async legacy => {
   const { store, other, switchTo, file } = setup(legacy);
   await store.activateRemoteControlAccount();

@@ -5,6 +5,7 @@ vi.mock('@/auth/secureStorage', () => ({
   setSecureItem: vi.fn(async () => undefined),
   deleteSecureItem: vi.fn(async () => undefined),
 }));
+vi.mock('expo-modules-core', () => ({ requireOptionalNativeModule: () => null }));
 vi.mock('@/session/mobileRealtimeAudio', () => ({ startMobileRealtimeAudio: vi.fn() }));
 
 import type { AsrEvent, AsrProvider, AudioTrace, RefinementResult } from '@cindy/voice-input-core';

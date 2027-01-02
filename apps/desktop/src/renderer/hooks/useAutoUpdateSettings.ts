@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { useCallback, useEffect, useState } from 'react';
 import { parseAutoUpdateWindow, type AutoUpdateWindow } from '@cindy/device-link';
 import { parseScheduledRelaunch, type ScheduledRelaunchSetting } from '../../shared/scheduledRelaunch';
@@ -40,7 +41,7 @@ function normalize(payload: AutoUpdateSettingsPayload): AutoUpdateSettingsState 
         ? null
         : parseAutoUpdateWindow(payload.defaultAutoUpdateWindow),
     scheduledRelaunch: parseScheduledRelaunch(payload.scheduledRelaunch),
-    unattendedInstallSupported: payload.unattendedInstallSupported !== false,
+    unattendedInstallSupported: IS_OPENMO_DESKTOP ? payload.unattendedInstallSupported === true : payload.unattendedInstallSupported !== false,
     timeZone: typeof payload.timeZone === 'string' && payload.timeZone.trim() ? payload.timeZone.trim() : null,
     loading: false,
   };

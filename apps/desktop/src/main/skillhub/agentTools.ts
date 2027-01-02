@@ -11,6 +11,7 @@ export interface SkillhubAgentServices {
   market: Pick<SkillhubMarketService, 'listMarket' | 'info' | 'getScanStatus'>;
   publisher: Pick<SkillPublishService, 'publish'>;
   ownerScope: () => string | null;
+  publicSearchScope?: () => string | null;
   policy: () => SkillhubIdentityPolicy;
   isManagedPath: (absolutePath: string) => boolean;
   errorCode: (error: unknown) => string;
@@ -38,9 +39,14 @@ export function createSkillhubAgentTools(deps: {
     }
     const host = (deps.getServices ?? (() => services))();
     if (!host) return fail('HOST_NOT_READY', 'SkillHub is not ready.');
-    const owner = host.ownerScope();
+    if (host.publicSearchScope && request.action !== 'search' && !host.ownerScope()) {
+      return fail('UNSUPPORTED_CAPABILITY', 'This OpenMo catalog supports public search only.');
+    }
+    const scope = () => request.action === 'search' && host.publicSearchScope
+      ? host.publicSearchScope() : host.ownerScope();
+    const owner = scope();
     if (!owner) return fail('UNAUTHORIZED', 'Sign in to Cindy to search SkillHub or publish your Skills.');
-    const isCurrent = () => host.ownerScope() === owner && deps.isCurrentSession(context);
+    const isCurrent = () => scope() === owner && deps.isCurrentSession(context);
     const changed = () => fail('CANCELLED', 'The active account or task changed. Check the published version before retrying.');
     try {
       if (request.action === 'search') {

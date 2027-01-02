@@ -1,5 +1,9 @@
 {
   "tinyAsr": {
+    "setupHint": "Download a TinyASR language pack and select it for use on this phone. Recordings are transcribed locally.",
+    "openSettings": "Open voice settings",
+    "nativeMissing": "Update OpenMo to use on-device dictation.",
+    "disable": "Turn off local dictation",
     "title": "Offline dictation",
     "language": "Language pack",
     "hint": "Recognize speech on this device. Download only the languages you need.",
@@ -17,6 +21,8 @@
     "missing": "Not installed"
   },
   "openmoPush": {
+    "background": "Auto uses system push when available. Otherwise OpenMo connects to the relay and shows a persistent notification. This may use more battery. Allow background activity if you miss alerts.",
+    "online": "Connected to the relay for background notifications.",
     "privacy": "Get alerts when a session finishes, fails or needs your attention. Alerts omit conversation content.",
     "pending": "This relay has not confirmed delivery support. Background alerts may not arrive."
   },
@@ -269,6 +275,10 @@
     "updateMethodInApp": "Updates install in the app and apply after a restart.",
     "updateMethodPackage": "Download and install the new version to update.",
     "updateMethodUnavailable": "Development builds can’t update in the app.",
+    "openMoAndroid": "Download Android updates from the official page and install the APK manually.",
+    "openMoIos": "Use TestFlight or the App Store to update. The release IPA cannot be installed directly.",
+    "openMoDownload": "Open download page",
+    "openMoRelease": "View release on GitHub",
     "checkAction": "Check for Updates",
     "testFlightCheckAction": "Check for Content Updates",
     "checking": "Checking…",
@@ -807,6 +817,10 @@
     "recommendedModels": "Recommended",
     "otherModels": "Other models",
     "moreModelsHint": "To use another model, add it in Model Providers on “{{device}}” first.",
+    "openMoSetupTitle": "No models available for voice calls",
+    "openMoSetupHint": "On “{{device}}”, open Settings → Providers in OpenMo and connect a voice service with your own API key. Under Manage, add a realtime audio model (e.g. OpenAI Realtime) or a speech model (e.g. ElevenLabs TTS). TTS calls also need speech recognition and a chat model on the computer.",
+    "recheckModels": "Check again",
+    "checkingModels": "Checking…",
     "searchVoice": "Search voices",
     "searchVoiceOrId": "Search or enter a voice ID",
     "enterVoiceId": "Enter a voice ID",
@@ -833,6 +847,7 @@
     "title": "About {{appName}}"
   },
   "sharing": {
+    "sharingOnly": "Sharing",
     "title": "Sharing & Gift Cards"
   },
   "community": {
@@ -841,6 +856,9 @@
     "officialGroupHint": "Join the official group chat to share feedback and tips with the team and other users."
   },
   "autoDiagnostics": {
+    "openMoCrashLabel": "Automatically send crash summaries",
+    "openMoCrashConsent": "Automatically send OpenMo the error type, line and column, approximate hour, operating system, architecture and app version. Reports are kept for 30 days and exclude chats, files, keys and raw logs. Turning this off or signing out clears pending reports.",
+    "openMoAllow": "Allow reports",
     "sectionTitle": "Diagnostics & feedback",
     "toggle": "Send crash and error diagnostics",
     "footer": "Off by default in store releases and on by default in TestFlight, Beta and Canary builds. You can turn it off anytime. Only redacted error types, error codes and counts are sent—never your chats, attachments or the detailed debug logs on this phone.",

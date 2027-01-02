@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { net } from 'electron';
 import { getCurrentDataOwnerId, getCurrentUserId } from '../authManager';
 import { getAppCapabilities } from '../appCapabilities.js';
@@ -11,7 +12,7 @@ export class SkillPublishService extends SkillPublishServiceCore {
       fetch: skillhubApiFetch,
       upload: (url, init) => net.fetch(url, init),
       owner: () => ({ id: getCurrentDataOwnerId(), authorId: getCurrentUserId() ?? '' }),
-      canPublish: () => getAppCapabilities().canUseSkillHubCloud,
+      canPublish: () => !IS_OPENMO_DESKTOP && getAppCapabilities().canUseSkillHubCloud,
       policy: currentSkillhubIdentityPolicy,
     }, options);
   }

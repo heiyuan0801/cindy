@@ -3713,6 +3713,9 @@
       "openLogsDir": "Abrir",
       "openLogsDirTooltip": "Abrir o diretório de logs no gerenciador de arquivos do sistema",
       "logUpload": {
+        "openMoCrashLabel": "Enviar resumos de falhas automaticamente",
+        "openMoCrashConsent": "Envia ao OpenMo o tipo de erro, linha e coluna, hora aproximada, sistema, arquitetura e versão do app. Os dados são mantidos por 30 dias, sem conversas, arquivos, chaves ou logs brutos. Desativar ou sair da conta limpa a fila.",
+        "openMoAllow": "Permitir envio",
         "crashAutoLabel": "Enviar diagnósticos de falhas e erros automaticamente",
         "crashAutoDescription": "Quando ativado, OpenMo envia automaticamente ao nosso backend os registros de execução próximos ao momento de uma falha e um resumo do erro com dados ocultados (código, tipo de erro e onde no app aconteceu), para que você não precise enviar nada manualmente. Conversas, conteúdo de arquivos, prompts e caminhos nunca são incluídos. Desativado por padrão nas versões estáveis e pode ser desativado a qualquer momento; ao desativar ou sair da conta, os diagnósticos na fila são removidos imediatamente.",
         "crashAutoPrereleaseDefault": "Ativado por padrão porque você está usando uma versão de pré-lançamento: quando OpenMo falha ou encontra um erro, os registros de execução próximos ao ocorrido e um resumo do erro com dados ocultados são enviados automaticamente ao nosso backend para corrigirmos mais rápido. Conversas, conteúdo de arquivos, prompts e caminhos nunca são incluídos. Pode ser desativado a qualquer momento; ao desativar ou sair da conta, os diagnósticos na fila são removidos imediatamente.",
@@ -11741,6 +11744,8 @@
           "forbidden": "Não foi possível ler a versão publicada no GitHub. Verifique o link do repositório e as permissões da sua conta do GitHub.",
           "unavailable": "Não foi possível verificar ou instalar a atualização. Tente novamente."
         },
+        "openMoSearchHint": "Escolha Brave, Tavily ou DeepSeek e insira sua chave de API. Antes de ler uma página, confirme que aceita enviar o URL completo ao serviço escolhido.",
+        "openMoArtHint": "Escolha um modelo para gerar imagens ou vídeos. Se a lista estiver vazia, adicione um provedor compatível e sua chave de API nas configurações de modelos.",
         "customSlotTitle": "Área de configurações personalizadas do plugin",
         "dangerTitle": "Desinstalar plugin",
         "infoContents": "Contém",
@@ -26278,6 +26283,33 @@
     }
   },
   "skillhub": {
+    "community": {
+      "title": "Meus envios",
+      "notice": "Somente o texto do formulário será enviado. A publicação exige aprovação manual. Não inclua dados privados nem chaves.",
+      "create": "Enviar Skill",
+      "slug": "ID (minúsculas, números e hifens)",
+      "name": "Nome de exibição",
+      "category": "Categoria",
+      "office": "Escritório",
+      "development": "Desenvolvimento",
+      "data": "Dados",
+      "instructions": "Instruções da Skill",
+      "consent": "Tenho autorização para publicar este conteúdo sob a licença Apache-2.0.",
+      "submit": "Enviar para revisão",
+      "refresh": "Atualizar",
+      "empty": "Nenhum envio ainda",
+      "approved": "Publicada",
+      "withdrawn": "Retirada",
+      "superseded": "Nova versão publicada",
+      "withdraw": "Retirar",
+      "withdrawHint": "A revisão será cancelada ou todas as versões publicadas serão retiradas. As cópias baixadas serão mantidas.",
+      "delete": "Excluir registro",
+      "deleteHint": "Remove o registro da lista. O ID continua reservado para esta conta.",
+      "invalid": "Verifique o ID, a versão e o texto. Remova dados sensíveis e limite as instruções a 60.000 bytes.",
+      "conflict": "O ID já está em uso, há uma revisão pendente ou é necessária uma versão superior.",
+      "limited": "Limite atingido. Tente novamente mais tarde.",
+      "failed": "Falha na solicitação. Atualize a lista para conferir o status."
+    },
     "remote": {
       "loading": "Carregando Skills…",
       "readFailed": "Não foi possível carregar as Skills. Tente novamente.",

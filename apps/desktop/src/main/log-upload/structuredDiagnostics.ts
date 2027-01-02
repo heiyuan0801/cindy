@@ -55,6 +55,7 @@ export interface StructuredDiagnosticsServiceDeps {
   region: CindyRegion;
   platform: string;
   resolveTarget(): Omit<SlsUploadTarget, 'region'> | null;
+  recordCrashOnly?(input: StructuredDiagnosticEventInput): boolean;
   evaluatePolicy(): AutoDiagnosticsPolicy;
   evaluateManualConsent(): Promise<GateVerdict>;
   getAuthScope(): string | null | undefined;
@@ -332,6 +333,7 @@ export function createStructuredDiagnosticsService(deps: StructuredDiagnosticsSe
   function recordRenderer(raw: unknown): boolean {
     const input = sanitizeRendererDiagnosticInput(raw);
     if (!input || !takeRendererBudget()) return false;
+    if (deps.recordCrashOnly) return deps.recordCrashOnly(input);
     return record({ ...input, meta: rendererMeta(input.meta, {}) });
   }
 

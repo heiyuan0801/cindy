@@ -81,19 +81,23 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           BUILD: ${{ steps.version.outputs.build }}
           APPLE: ${{ vars.OPENMO_APPLE_SIGNIN || '0' }}
-          PUSH: ${{ vars.OPENMO_PUSH || '0' }}
+          PUSH: ${{ vars.OPENMO_IOS_PUSH || vars.OPENMO_PUSH || '0' }}
+          REMOTE_DESKTOP: ${{ vars.OPENMO_REMOTE_DESKTOP || '1' }}
           NOTIFICATION_EXTENSIONS: ${{ vars.OPENMO_IOS_NOTIFICATION_EXTENSIONS || '0' }}
           WIDGETS: ${{ vars.OPENMO_IOS_WIDGETS || '0' }}
           SHARE: ${{ vars.OPENMO_IOS_SHARE_EXTENSION || '0' }}
         run: |
           set -euo pipefail
-          for value in "$APPLE" "$PUSH" "$NOTIFICATION_EXTENSIONS" "$WIDGETS" "$SHARE"; do [[ "$value" == 0 || "$value" == 1 ]]; done
+          for value in "$APPLE" "$PUSH" "$REMOTE_DESKTOP" "$NOTIFICATION_EXTENSIONS" "$WIDGETS" "$SHARE"; do
+            [[ "$value" == 0 || "$value" == 1 ]] || { echo "Expected 0 or 1 for OpenMo feature flags" >&2; exit 1; }
+          done
           {
             echo "OPENMO_MOBILE=1"
             echo "OPENMO_MOBILE_VERSION=$VERSION"
             echo "OPENMO_MOBILE_BUILD=$BUILD"
             echo "OPENMO_APPLE_SIGNIN=$APPLE"
             echo "OPENMO_PUSH=$PUSH"
+            echo "OPENMO_REMOTE_DESKTOP=$REMOTE_DESKTOP"
             echo "OPENMO_IOS_NOTIFICATION_EXTENSIONS=$NOTIFICATION_EXTENSIONS"
             echo "OPENMO_IOS_APS_ENV=production"
             echo "OPENMO_IOS_WIDGETS=$WIDGETS"

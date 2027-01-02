@@ -12,6 +12,7 @@ import {
 
 const runtime = vi.hoisted(() => ({
   state: null as unknown as AutoDiagnosticsState,
+  alert: vi.fn(),
   setEnabled: vi.fn<(value: boolean) => Promise<boolean>>(),
   snapshot: vi.fn<() => Promise<DiagnosticActionResult>>(),
   upload: vi.fn<() => Promise<DiagnosticActionResult>>(),
@@ -19,6 +20,7 @@ const runtime = vi.hoisted(() => ({
 }));
 
 vi.mock('react-native', () => ({
+  Alert: { alert: runtime.alert },
   View: ({ children, testID }: React.PropsWithChildren<{ testID?: string }>) => <div data-testid={testID}>{children}</div>,
 }));
 vi.mock('expo-clipboard', () => ({ setStringAsync: (value: string) => runtime.copy(value) }));
@@ -78,7 +80,16 @@ vi.mock('@/debug/mobileStructuredDiagnostics', () => ({
   uploadStructuredDiagnosticRecord: () => runtime.upload(),
 }));
 
+vi.mock('@/debug/openmoCrash', () => ({
+  mobileOpenMoCrashes: () => ({
+    state: () => runtime.state,
+    subscribe: () => () => undefined,
+    enable: runtime.setEnabled,
+  }),
+}));
+
 const { AutoDiagnosticsGroup } = await import('@/settings/AutoDiagnosticsGroup');
+const { OpenMoCrashGroup } = await import('@/settings/OpenMoCrashGroup');
 
 function baseState(overrides: Partial<AutoDiagnosticsState> = {}): AutoDiagnosticsState {
   return {
@@ -102,6 +113,7 @@ const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, option
 beforeEach(async () => {
   await i18n.changeLanguage('zh-CN');
   runtime.state = baseState();
+  runtime.alert.mockClear();
   runtime.setEnabled.mockReset().mockResolvedValue(true);
   runtime.snapshot.mockReset();
   runtime.upload.mockReset();
@@ -109,6 +121,44 @@ beforeEach(async () => {
 });
 
 afterEach(() => cleanup());
+
+describe('OpenMo crash consent', () => {
+  it('disables the switch until ready and ignores consent from the previous account', async () => {
+    runtime.state = baseState({ ready: false });
+    const view = render(<OpenMoCrashGroup />);
+    const toggle = () => screen.getByRole('switch', { name: '自动发送崩溃摘要' }) as HTMLButtonElement;
+    expect(toggle().disabled).toBe(true);
+    fireEvent.click(toggle());
+    expect(runtime.alert).not.toHaveBeenCalled();
+    runtime.state = baseState();
+    view.rerender(<OpenMoCrashGroup />);
+    fireEvent.click(toggle());
+    const confirm = runtime.alert.mock.calls[0]![2][1].onPress;
+    runtime.state = baseState();
+    view.rerender(<OpenMoCrashGroup />);
+    await act(async () => { confirm(); });
+    expect(runtime.setEnabled).not.toHaveBeenCalled();
+  });
+
+  it('requires consent to start and disables directly without exposing full diagnostics', async () => {
+    const view = render(<OpenMoCrashGroup />);
+    const toggle = () => screen.getByRole('switch', { name: '自动发送崩溃摘要' });
+    fireEvent.click(toggle());
+    expect(runtime.alert).toHaveBeenCalledOnce();
+    expect(runtime.setEnabled).not.toHaveBeenCalled();
+    expect(screen.queryByText('上传诊断记录')).toBeNull();
+    expect(screen.queryByText('发送当前状态快照')).toBeNull();
+    const buttons = runtime.alert.mock.calls[0]![2];
+    expect(buttons[0].style).toBe('cancel');
+    await act(async () => { buttons[1].onPress(); });
+    expect(runtime.setEnabled).toHaveBeenCalledExactlyOnceWith(true);
+    runtime.state = baseState({ enabled: true });
+    view.rerender(<OpenMoCrashGroup />);
+    await act(async () => { fireEvent.click(toggle()); });
+    expect(runtime.setEnabled).toHaveBeenLastCalledWith(false);
+    expect(runtime.alert).toHaveBeenCalledOnce();
+  });
+});
 
 describe('auto diagnostics status line', () => {
   it('summarises pending, offline and last upload state on one line', () => {

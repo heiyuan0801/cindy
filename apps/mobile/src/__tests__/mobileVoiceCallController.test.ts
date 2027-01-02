@@ -15,6 +15,12 @@ import type {
   MobileVoiceCallAudioHandle,
 } from '@/session/mobileRealtimeAudio';
 
+const client = vi.hoisted(() => ({ enabled: false, voice: true }));
+vi.mock('@/config/openmo', () => ({
+  get openMo() { return client.enabled ? { voice: client.voice } : undefined; },
+  get mobileBrand() { return client.enabled ? 'OpenMo' : 'Cindy'; },
+}));
+
 type AudioCallbacks = {
   onChunk: (chunk: MobileRealtimeAudioChunk) => void;
   onError: (error: Error, recovery?: { canRetry: boolean; playbackFailed?: boolean }) => void;
@@ -121,6 +127,74 @@ function makePcmChunk(byteLength: number): MobileRealtimeAudioChunk {
     },
   };
 }
+
+describe('OpenMo voice calls through the paired computer', () => {
+  beforeEach(() => { client.enabled = true; client.voice = true; });
+  afterEach(() => { client.enabled = false; });
+
+  it.each(['model_unavailable', 'busy', 'changing_account', 'invalid_session'] as const)(
+    'does not ask for the microphone or start audio if the probe reports %s', async reason => {
+      const requestMicPermission = vi.fn(async () => 'granted' as const);
+      const invoke = vi.fn(async () => ({ available: false, reason }));
+      const h = makeHarness({ requestMicPermission, invoke: invoke as MobileVoiceCallControllerDeps['invoke'] });
+      await h.controller.start();
+      expect(invoke).toHaveBeenCalledExactlyOnceWith('host-1', DL_VOICE_CALL_CHANNEL,
+        [{ op: 'probe', botId: 'bot-1', sessionId: 'sess-1' }], { noResultCache: true });
+      expect(h.controller.getSnapshot().error).toBe(reason === 'changing_account' ? 'connection' : reason);
+      expect(requestMicPermission).not.toHaveBeenCalled();
+      expect(h.startAudioImpl).not.toHaveBeenCalled();
+      await h.controller.end();
+    },
+  );
+
+  it('stops after denied permission, and the build switch prevents all remote calls', async () => {
+    const invoke = vi.fn(async () => ({ available: true }));
+    const h = makeHarness({ invoke: invoke as MobileVoiceCallControllerDeps['invoke'], requestMicPermission: async () => 'denied' });
+    await h.controller.start();
+    expect(h.controller.getSnapshot().error).toBe('permission');
+    expect(invoke).toHaveBeenCalledOnce();
+    expect(h.startAudioImpl).not.toHaveBeenCalled();
+    await h.controller.end();
+    client.voice = false;
+    const disabled = makeHarness();
+    await disabled.controller.start();
+    expect(disabled.invokes).toHaveLength(0);
+    expect(disabled.controller.getSnapshot().error).toBe('unsupported_native');
+  });
+
+  it('ignores delayed probe results after disconnect or account teardown', async () => {
+    const probe = Promise.withResolvers<{ available: boolean }>();
+    const requestMicPermission = vi.fn(async () => 'granted' as const);
+    const invoke = vi.fn(() => probe.promise);
+    const h = makeHarness({ invoke: invoke as MobileVoiceCallControllerDeps['invoke'], requestMicPermission });
+    const starting = h.controller.start();
+    await vi.waitFor(() => expect(invoke).toHaveBeenCalledOnce());
+    await h.controller.end();
+    probe.resolve({ available: true });
+    await starting;
+    expect(requestMicPermission).not.toHaveBeenCalled();
+    expect(h.controller.getSnapshot().phase).toBe('idle');
+  });
+
+  it.each(['realtime', 'speech'] as const)('probes then starts %s once with no model credentials on the phone', async mode => {
+    const name = mode === 'realtime' ? 'BYOK Realtime' : 'OpenMo + TTS';
+    const invoke = vi.fn(async (_id: string, _channel: string, args?: unknown[]) => {
+      const command = args?.[0] as { op: string };
+      if (command.op === 'probe') return { available: true, mode, modelName: name };
+      if (command.op === 'start') return { mode, callId: 'call-1', modelName: name, voice: 'alloy',
+        protocol: mode === 'speech' ? 'openai' : 'openai-realtime', inputGeneration: 1 };
+      return { ok: true };
+    });
+    const h = makeHarness({ invoke: invoke as MobileVoiceCallControllerDeps['invoke'] });
+    await h.controller.start();
+    expect(h.controller.getSnapshot()).toMatchObject({ mode, modelName: name, error: null });
+    expect(h.getAudioStartCount()).toBe(1);
+    expect(invoke.mock.calls.slice(0, 2).map(([, , args]) => (args![0] as { op: string }).op)).toEqual(['probe', 'start']);
+    expect(JSON.stringify(invoke.mock.calls)).not.toMatch(/authorization|apiKey|accessToken/i);
+    await h.controller.end();
+    expect(h.audioHandle.stop).toHaveBeenCalled();
+  });
+});
 
 describe('MobileVoiceCallController', () => {
   beforeEach(() => {

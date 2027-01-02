@@ -229,7 +229,7 @@ final class RemoteDesktopVideoView: ExpoView, AVPictureInPictureControllerDelega
     if privacyActive { clearFrames() }
     guard let config = configuration, let epoch = config["epoch"] as? String,
           UIApplication.shared.applicationState == .active else { return }
-    let current = RemoteDesktopReceiver(epoch: epoch, audio: config["audio"] as? Bool == true,
+    let current = RemoteDesktopReceiver(epoch: epoch, audio: RemoteDesktopAudioPolicy.permits(config["audio"] as? Bool == true),
                                         trickle: config["trickleIce"] as? Bool == true,
                                         net: config["net"] as? [String: Any] ?? [:],
                                         privacyActive: privacyActive,

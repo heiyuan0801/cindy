@@ -196,6 +196,7 @@
   "switchToAuto": "Switch to Auto",
   "routeRelay": "Relay",
   "connectionRouteHint": "Auto follows network conditions. Switch to Relay when a cross-region direct link stutters.",
+  "openMoDirectOnly": "Video relay is unavailable. Try the same Wi-Fi on both devices or another network that allows direct connections. Some mobile networks require TURN.",
   "connectionRouteRelayUnavailable": "No relay is configured on this network. Falling back to direct connection.",
   "resolution": "Computer resolution",
   "settingUnsupported": "This computer does not support this setting yet",

@@ -3627,6 +3627,9 @@
       "openLogsDir": "啟",
       "openLogsDirTooltip": "於系統檔案管理器中啟日誌目錄",
       "logUpload": {
+        "openMoCrashLabel": "自動傳送當機摘要",
+        "openMoCrashConsent": "自動向 OpenMo 傳送錯誤類型、程式碼行列號、發生時段、系統、架構和應用程式版本，保留 30 天。不含對話、檔案、金鑰或原始記錄。關閉或登出會清空待傳送記錄。",
+        "openMoAllow": "允許傳送",
         "crashAutoLabel": "崩潰與異常則自送診斷",
         "crashAutoDescription": "啟之，則 OpenMo 崩潰或遇異常時，自將崩潰前後之執行記錄與脫敏之錯誤摘要（錯誤碼、錯誤類型、出錯之介面所在）送至吾等後臺，君不必親為上呈。不含對話、檔案內容、提示詞與路徑。正式版預設為闔，隨時可闔；闔之或登出，則列隊之診斷即時清除。",
         "crashAutoPrereleaseDefault": "君所用乃測試版，故預設為啟：OpenMo 崩潰或遇異常時，自將崩潰前後之執行記錄與脫敏之錯誤摘要送至吾等後臺，以助速修。不含對話、檔案內容、提示詞與路徑。隨時可闔；闔之或登出，則列隊之診斷即時清除。",
@@ -11557,6 +11560,8 @@
           "forbidden": "無法讀取 GitHub Release。請檢查儲存庫連結與 GitHub 帳號的存取權限。",
           "unavailable": "無法檢查或安裝更新，請重試。"
         },
+        "openMoSearchHint": "擇 Brave、Tavily 或 DeepSeek，填己之 API Key。欲讀網頁全文，須先允以完整網址送至所選服務。",
+        "openMoArtHint": "請選能生成圖像或影片之模型。若清單為空，請先於模型設定中新增相應供應商，設其 API Key。",
         "customSlotTitle": "法器自訂設定區",
         "dangerTitle": "卸除法器",
         "infoContents": "所含",
@@ -25783,6 +25788,33 @@
     }
   },
   "skillhub": {
+    "community": {
+      "title": "吾之投稿",
+      "notice": "惟送表中文字。經人審定方可公開，勿錄私事及金鑰。",
+      "create": "投技藝",
+      "slug": "識別碼（小寫英字、數字、短橫線）",
+      "name": "所示之名",
+      "category": "類別",
+      "office": "辦公",
+      "development": "開發",
+      "data": "資料",
+      "instructions": "技藝正文",
+      "consent": "吾有權依 Apache-2.0 授權公開此文。",
+      "submit": "送審",
+      "refresh": "重新整理",
+      "empty": "尚無投稿",
+      "approved": "已上架",
+      "withdrawn": "已撤回",
+      "superseded": "已有新版",
+      "withdraw": "撤回",
+      "withdrawHint": "撤回即停審。已上架者各版皆下架，已下載之副本仍存。",
+      "delete": "刪紀錄",
+      "deleteHint": "此條將自表中移除，識別碼仍歸本帳號。",
+      "invalid": "請校識別碼、版本及正文，去敏感之文。正文限 60,000 位元組。",
+      "conflict": "識別碼已占、已有待審之稿，或須增版本號。",
+      "limited": "投稿已達上限，請稍後再試。",
+      "failed": "請求未成，請重新整理以察近況。"
+    },
     "remote": {
       "loading": "方讀技藝…",
       "readFailed": "技藝不可讀，請再試。",

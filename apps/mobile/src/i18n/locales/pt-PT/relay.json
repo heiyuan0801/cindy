@@ -19,6 +19,7 @@
     "openSettings": "Definições"
   },
   "settings": {
+    "openmoCustomHint": "O telemóvel liga-se aos seus computadores através de {{address}}. O início de sessão e a faturação continuam a ser geridos no site do OpenMo.",
     "sectionTitle": "Serviço de relay",
     "currentLabel": "Serviço de relay",
     "official": "Relay oficial de {{appName}}",

@@ -1,3 +1,4 @@
+import { openMoPluginKind, openMoPluginSettingsCss } from '../../shared/openmoPluginDefaults';
 import { Button } from '@/components/ui/button';
 import { ErrorNotice } from '@/components/ui/error-notice';
 import { Spinner } from '@/components/ui/spinner';
@@ -152,6 +153,7 @@ function SettingsWebviewBody({
   const approvalToken = ghostInstallApprovalToken(ghost.approval);
   const settingsHtml = manifest.settingsHtml;
   const fixedHeight = manifest.settingsHeight;
+  const serviceCss = remoteDeviceId ? '' : openMoPluginSettingsCss(ghost);
   const buildSettingsThemeCss =
     appearance === 'plugin' ? buildGhostPluginSettingsThemeCss : buildGhostSettingsThemeCss;
   const [autoHeight, setAutoHeight] = useState(
@@ -175,7 +177,9 @@ function SettingsWebviewBody({
     let themeTimer: ReturnType<typeof setTimeout> | null = null;
     const measureTimers: Array<ReturnType<typeof setTimeout>> = [];
     let healthyTimer: ReturnType<typeof setTimeout> | undefined;
-    const injector = createGhostThemeInjector(webview, buildSettingsThemeCss);
+    const injector = createGhostThemeInjector(webview, serviceCss
+      ? () => buildSettingsThemeCss() + '\n' + serviceCss
+      : buildSettingsThemeCss);
     const scheduleInjectTheme = () => {
       if (themeTimer !== null) return;
       themeTimer = setTimeout(() => {
@@ -334,6 +338,7 @@ function SettingsWebviewBody({
     manifest.version,
     manifest.resolvedLocale,
     settingsHtml,
+    serviceCss,
     fixedHeight,
     dataOwnerId,
     partitionClaim,
@@ -458,6 +463,7 @@ export function GhostSettingsWebview({
     pluginStoragePart(installedGhostLogicalIdentity(ghost));
   if (!manifest.settingsHtml) return null;
   const releaseRepository = getGhostGithubReleaseRepository(manifest);
+  const service = remoteDeviceId ? null : openMoPluginKind(ghost);
   return (
     <div
       className="flex min-w-0 max-w-full flex-col gap-3 rounded-xl border border-[var(--settings-theme-card-border)] bg-[var(--settings-theme-card-bg)] px-5 py-4"
@@ -483,6 +489,11 @@ export function GhostSettingsWebview({
             repository={releaseRepository}
           />
         )}
+      {ghost.enabled && service && (
+        <p className="text-13 text-[var(--text-secondary)]">
+          {t(service === 'search' ? 'settings.ghosts.detail.openMoSearchHint' : 'settings.ghosts.detail.openMoArtHint')}
+        </p>
+      )}
       {ghost.enabled && <Fragment key={`account:${ownerKey}`}>{account}</Fragment>}
       {ghost.enabled && account ? (
         <div

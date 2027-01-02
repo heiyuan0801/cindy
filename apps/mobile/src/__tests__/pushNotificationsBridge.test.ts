@@ -44,6 +44,7 @@ vi.mock('react-native', () => ({ AppState: { addEventListener: (_: string, liste
 vi.mock('@/auth/AuthContext', () => ({ useAuth: () => state.auth }));
 vi.mock('@/device-link/selfHostedRelay', () => ({ useSelfHostedRelay: () => null }));
 vi.mock('@/notifications/NotificationReconciliationBridge', () => ({ NotificationReconciliationBridge: () => null }));
+vi.mock('../../modules/cindy-chat-notifications/src', () => ({ default: null }));
 vi.mock('@/notifications/ChatBackgroundBridge', () => ({ ChatBackgroundBridge: () => null }));
 vi.mock('@/notifications/nativeNotifications', () => ({ default: {
   addPushTokenListener: (listener: typeof state.listener) => {

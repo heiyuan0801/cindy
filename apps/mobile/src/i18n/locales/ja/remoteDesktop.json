@@ -196,6 +196,7 @@
   "switchToAuto": "自動に切り替える",
   "routeRelay": "中継",
   "connectionRouteHint": "自動はネットワーク状況に応じて経路を選びます。地域をまたぐ直接接続が不安定なときは中継に切り替えてください。",
+  "openMoDirectOnly": "映像の中継は利用できません。両方の端末を同じ Wi-Fi または直接接続できるネットワークにつないでください。一部のモバイル回線では TURN が必要です。",
   "connectionRouteRelayUnavailable": "このネットワークには中継が設定されていないため、直接接続にフォールバックしました。",
   "resolution": "パソコンの解像度",
   "settingUnsupported": "このパソコンはまだこの設定に対応していません",

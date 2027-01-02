@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { generalSettings } from './GeneralSettings.settings-search';
 import { billingSettings } from './BillingSettings.settings-search';
 import { usageHistorySettings } from './usage/UsageHistorySection.settings-search';
@@ -247,6 +248,15 @@ function SettingsViewContent() {
   const managedCloudInstance = window.electronAPI?.hostSettings?.hostOwned === true;
   const menuWidth = outletContext?.sidebarWidth ?? DEFAULT_SETTINGS_MENU_WIDTH;
   const isMac = window.electronAPI?.platform === 'darwin';
+  const [openMoAutoInstall, setOpenMoAutoInstall] = useState(false);
+  useEffect(() => {
+    if (!IS_OPENMO_DESKTOP || !isMac || !window.electronAPI?.getAutoUpdateSettings) return;
+    let disposed = false;
+    void window.electronAPI.getAutoUpdateSettings().then(settings => {
+      if (!disposed) setOpenMoAutoInstall(settings.unattendedInstallSupported === true);
+    }).catch(() => undefined);
+    return () => { disposed = true; };
+  }, [isMac]);
   const isLocalMac = isMac && window.electronAPI?.hostClientMode !== true;
   const linuxTrayCard = useMenubarSetting(window.electronAPI?.platform === 'linux');
   const [helpAssistantOpen, setHelpAssistantOpen] = useState(false);
@@ -538,6 +548,7 @@ function SettingsViewContent() {
     linuxX11: getAppShortcutLinuxX11(),
     osRelease: window.electronAPI?.osRelease,
     supportsBetaUpdateChannel: window.electronAPI?.supportsBetaUpdateChannel,
+    openMoAutoInstall,
     hostClientMode: window.electronAPI?.hostClientMode,
     hostSwitchOffered: !!window.electronAPI?.hostSwitch,
     unattendedService: window.electronAPI?.unattendedService
@@ -573,7 +584,7 @@ function SettingsViewContent() {
     } : undefined,
     canAccessCloudInstances,
     managedCloudInstance,
-  }), [locale, wallpaperMotionAvailable, mode, user?.membershipKind, officialWecomVisible, officialDingtalkVisible, linuxTrayCard.available, waylandGlobalShortcuts.isWayland, waylandGlobalShortcuts.portalAvailable, waylandGlobalShortcuts.unavailableReason, waylandGlobalShortcuts.isHyprland, voiceModelSelection.ready, voiceModelSelection.selection, voiceRefinementEnabled, speakerFilterStatus?.supported, speakerFilterStatus?.enrolled, agentIslandEnabled, agentIslandSupported, agentIslandSoundEnabled, agentIslandLiveActivitySupported, agentIslandLiveActivity, canAccessCloudInstances]);
+  }), [locale, wallpaperMotionAvailable, openMoAutoInstall, mode, user?.membershipKind, officialWecomVisible, officialDingtalkVisible, linuxTrayCard.available, waylandGlobalShortcuts.isWayland, waylandGlobalShortcuts.portalAvailable, waylandGlobalShortcuts.unavailableReason, waylandGlobalShortcuts.isHyprland, voiceModelSelection.ready, voiceModelSelection.selection, voiceRefinementEnabled, speakerFilterStatus?.supported, speakerFilterStatus?.enrolled, agentIslandEnabled, agentIslandSupported, agentIslandSoundEnabled, agentIslandLiveActivitySupported, agentIslandLiveActivity, canAccessCloudInstances]);
   const requestedEntry = selectedPluginPage
     ? pluginSearchDocuments.find(document => document.page.id === selectedPluginPage.id && document.entry.id === rawSection)?.entry ?? null
     : resolveSettingsSearchEntry(activeTab, searchParams.get('section'));

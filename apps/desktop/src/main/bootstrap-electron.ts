@@ -1790,6 +1790,7 @@ import { registerImChatSettingsIpc } from './im/shared/chatSettingsIpc.js';
 import { registerImExistingTasksIpc } from './im/shared/existingTasksIpc.js';
 import { wireFeishuGroupProjectPorts } from './im/feishu/groupProjectPortsWiring.js';
 import { isGhostInstanceId } from '../shared/pluginIdentity.js';
+import { createDesktopSubmissions } from './skillhub/openmoPublish.desktop.js';
 import { openMoAccountWindow } from './openmoAccount.desktop.js';
 import { desktopAuthorization } from './openmoSession.desktop.js';
 import { isOpenMoAccountAction, isOpenMoBrowserAction } from '../shared/openmoAccount.js';
@@ -7592,11 +7593,17 @@ const registerIpcHandlers = () => {
   });
 
   const authorizeOpenMo = desktopAuthorization(focusMainWindow);
+  const openMoSubmissions = IS_OPENMO_DESKTOP && !hostClientMode ? createDesktopSubmissions() : null;
+  if (openMoSubmissions) onQuit('openmo-skill-submissions', openMoSubmissions.dispose);
   ipcMain.handle('openmo-account:window', async (event, input: unknown) => {
     const mainWindow = mainWindowRef;
     if (!IS_OPENMO_DESKTOP || !isTrustedTopLevelCindyRendererEvent(event) ||
         !mainWindow || mainWindow.isDestroyed() || mainWindow.webContents !== event.sender) {
       throwIpcError('PERMISSION_DENIED', 'OpenMo account window requires the main window');
+    }
+    if (openMoSubmissions && input && typeof input === 'object' && 'kind' in input &&
+        input.kind === 'skillhub' && 'request' in input && Object.keys(input).length === 2) {
+      return openMoSubmissions.execute(input.request);
     }
     if (!isOpenMoBrowserAction(input) && !isOpenMoAccountAction(input)) throwIpcError('INVALID_PARAMS', 'Unknown account action');
     if (input === 'disconnect' || input === 'logout') acceptOpenMoRelayResult({ status: 'signed-out' });

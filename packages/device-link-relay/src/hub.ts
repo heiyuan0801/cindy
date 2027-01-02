@@ -238,7 +238,7 @@ export class Hub {
       serverProtocolVersion: PROTOCOL_VERSION,
       deviceId: conn.deviceId,
       userId: this.ownerUserId,
-      capabilities: this.notifications?.push.enabled ? ['notify'] : [],
+      capabilities: this.notifications?.push.acceptsNotifications ? ['notify'] : [],
     };
     this.send(conn, { v: PROTOCOL_VERSION, kind: 'hello-ack', payload: ack });
     for (const [deviceId] of this.active) {

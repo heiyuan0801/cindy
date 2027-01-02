@@ -75,6 +75,7 @@
       "permission": "Mikrofonberechtigung erforderlich. Aktiviere sie in den Systemeinstellungen und versuche es erneut.",
       "microphone": "Mikrofon konnte nicht gestartet werden. Prüfe dein Audiogerät und versuche es erneut.",
       "busy": "Es läuft bereits ein anderer Sprachanruf. Beende ihn zuerst.",
+      "openMoSetup": "Wähle am Computer in den Spracheinstellungen ein Echtzeit-Sprachmodell oder richte Spracherkennung, ein Chatmodell und Sprachausgabe ein. Es können Kosten anfallen.",
       "modelUnavailable": "Auf dem Computer ist kein Sprachmodell verfügbar. Prüfe Einstellungen → Sprache.",
       "hostOffline": "Dein Computer ist offline oder getrennt. Stelle die Verbindung wieder her und versuche es erneut.",
       "invalidCompanion": "Sprachanrufe sind in dieser Unterhaltung nicht verfügbar.",

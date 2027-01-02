@@ -5,13 +5,17 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
 
-const state = vi.hoisted(() => ({ skills: [] as SkillhubSkill[], canWrite: true, leave: vi.fn(), update: vi.fn() }));
+const state = vi.hoisted(() => ({ openMo: false, skills: [] as SkillhubSkill[], canWrite: true, leave: vi.fn(), update: vi.fn() }));
 vi.mock('react-i18next', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-i18next')>();
   const t = (key: string) => key;
   return { ...actual, useTranslation: () => ({ t }) };
 });
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'owner' } }) }));
+vi.mock('@cindy/maker-shared/brand-identity', async original => ({
+  ...await original<typeof import('@cindy/maker-shared/brand-identity')>(),
+  get IS_OPENMO_DESKTOP() { return state.openMo; },
+}));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: state.openMo ? null : { id: 'owner' } }) }));
 vi.mock('../hooks/useSkillhubIdentityPolicy', () => ({ useSkillhubIdentityPolicy: () => ({ canWrite: state.canWrite }) }));
 vi.mock('../hooks/useSkillhub', () => ({
   useSkillhub: () => ({ skills: state.skills, bootstrapped: true, loading: false, learnSkillEnabled: true }),
@@ -29,10 +33,10 @@ vi.mock('@/components/ui/select', () => ({ Select: ({ value, onValueChange, opti
 vi.mock('../SkillhubDetailView', () => ({ SkillhubDetailView: ({ entryOverride, renderNavigation }: {
   entryOverride: SkillhubSkill; renderNavigation: (leave: () => Promise<boolean>, disabled: boolean) => ReactNode;
 }) => <><div data-testid="local">{entryOverride.id}</div>{renderNavigation(state.leave, false)}</> }));
-vi.mock('../SkillhubMarketDetailView', () => ({ SkillhubMarketDetailView: ({ skill, navigation, localActions, onUpdate, onClose, selectedLocal, onPublishUpdate }: {
-  skill: { installedAbsolutePath: string }; navigation: ReactNode; localActions: ReactNode; onUpdate: (skill: unknown) => void;
+vi.mock('../SkillhubMarketDetailView', () => ({ SkillhubMarketDetailView: ({ skill, primaryAction, navigation, localActions, onUpdate, onClose, selectedLocal, onPublishUpdate }: {
+  skill: { installedAbsolutePath: string }; primaryAction: string; navigation: ReactNode; localActions: ReactNode; onUpdate: (skill: unknown) => void;
   onClose: () => void; selectedLocal: SkillhubSkill; onPublishUpdate?: (local: SkillhubSkill) => void;
-}) => <><div data-testid="market">{skill.installedAbsolutePath}</div>{navigation}{localActions}
+}) => <><div data-testid="market" data-action={primaryAction}>{skill.installedAbsolutePath}</div>{navigation}{localActions}
   <button onClick={() => onUpdate(skill)}>update</button><button onClick={onClose}>back</button>
   {onPublishUpdate && <button onClick={() => onPublishUpdate(selectedLocal)}>publish</button>}
 </> }));
@@ -60,6 +64,7 @@ function mount(path: string) {
 beforeEach(() => {
   setDataOwnerGeneration('owner', 1);
   state.skills = [local('project', 'project'), local('global', 'global'), local('team', 'global', 'team')];
+  state.openMo = false;
   state.canWrite = true;
   state.leave.mockReset().mockResolvedValue(true);
   state.update.mockReset();
@@ -69,6 +74,18 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('unified Skill details', () => {
+  it('offers install and update to a local OpenMo profile without showing a publish action', async () => {
+    state.openMo = true;
+    state.canWrite = false;
+    info.mockResolvedValue({ success: true, info: { ...record, isCreator: false, isMine: false, canManage: false } });
+    mount(buildMarketSkillRoute({ name: 'demo', catalogScope: 'market' }));
+    const view = await screen.findByTestId('market');
+    expect(view.dataset.action).toBe('clone');
+    fireEvent.click(screen.getByText('update'));
+    expect(state.update).toHaveBeenCalledOnce();
+    expect(screen.queryByText('publish')).toBeNull();
+  });
+
   it('resolves a direct market link, excludes same-slug other catalogs and retains return filters', async () => {
     const returnTo = '/skillhub/market?q=demo&sort=trending&visibility=mine';
     mount(buildMarketSkillRoute({ name: 'demo', catalogScope: 'market' }, returnTo));

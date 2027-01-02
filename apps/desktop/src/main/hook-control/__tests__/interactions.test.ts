@@ -238,11 +238,11 @@ describe('permission 卡片完整、原样显示操作内容', () => {
     ['说明太长', 'ls', { description: '说明'.repeat(2500) }],
     ['说明排版后太长', 'ls', { description: '`a` '.repeat(400) }],
     ['自带代码块标记', 'cat <<EOF\n```\ntext\nEOF', {}],
-  ])('%s：不能批准，提示去 Cindy 处理，仍可拒绝', async (_name, command, extra) => {
+  ])('%s：不能批准，提示去 OpenMo 处理，仍可拒绝', async (_name, command, extra) => {
     const composed = compose(command, extra);
     expect(ids(composed)).toEqual(['perm:deny']);
     expect([...composed.decisions.keys()]).toEqual(['perm:deny']);
-    expect(composed.card.body).toContain('请在 Cindy 中查看完整内容并处理');
+    expect(composed.card.body).toContain('请在 OpenMo 中查看完整内容并处理');
     expect(composed.card.body.match(/```/g)).toHaveLength(2);
 
     const pending = registerHookInteraction({ interactionId: 'int-full', composed, onFallback: vi.fn() });
@@ -261,7 +261,7 @@ describe('permission 卡片完整、原样显示操作内容', () => {
     ['说明和操作内容排版后都很长', '&'.repeat(3000), '&'.repeat(5000)],
   ])('%s：不完整的卡片在各渠道上限内，提示和预览都看得到', (_name, description, command) => {
     const { card } = compose(command, { description, displayName: '&'.repeat(80) });
-    const notice = '请在 Cindy 中查看完整内容并处理';
+    const notice = '请在 OpenMo 中查看完整内容并处理';
     const preview = command.slice(0, 600);
     const { html } = layoutTelegramCard(card);
     const shown = html.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');

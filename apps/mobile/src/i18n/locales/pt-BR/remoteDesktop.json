@@ -196,6 +196,7 @@
   "switchToAuto": "Mudar para automático",
   "routeRelay": "Retransmissão",
   "connectionRouteHint": "Auto acompanha as condições da rede. Troque para Retransmissão se a conexão direta entre regiões travar.",
+  "openMoDirectOnly": "A retransmissão de vídeo está indisponível. Conecte os dispositivos ao mesmo Wi-Fi ou a uma rede que permita conexões diretas. Algumas redes móveis precisam de TURN.",
   "connectionRouteRelayUnavailable": "Nenhuma retransmissão está configurada nesta rede. Retornando para conexão direta.",
   "resolution": "Resolução do computador",
   "settingUnsupported": "Este computador ainda não oferece suporte a esta configuração",

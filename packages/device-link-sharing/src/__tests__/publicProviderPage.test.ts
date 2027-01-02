@@ -31,6 +31,17 @@ function openPage(href: string, browser: typeof mac, blockLaunch = false, script
   return { elements, launch, copy, timers };
 }
 
+describe('public task invitation on OpenMo', () => {
+  it.each(['https://relay.openmo.dev/api/agent-net/shared-task/join#an2.fixture',
+    origin + '/api/agent-net/shared-task/join#an2.fixture?app=openmo'])('does not launch an unavailable client for %s', href => {
+    const { elements, launch } = openPage(href, mac, false, String(agentNetInvitationAsset('shared-task', 'join.js')?.body));
+    expect(elements.download.href).toBe('https://openmo.dev/download');
+    expect(elements.download.textContent).toBe('Download OpenMo');
+    expect(elements.open.hidden).toBe(true);
+    expect(launch).not.toHaveBeenCalled();
+  });
+});
+
 describe('public device share invitation', () => {
   const path = '/api/agent-net/device-share/join';
   const script = String(agentNetInvitationAsset('device-share', 'join.js')?.body);

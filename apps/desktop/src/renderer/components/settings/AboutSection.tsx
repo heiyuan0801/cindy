@@ -936,7 +936,7 @@ export function AboutSection() {
         {!window.electronAPI.hostClientMode && (
           <AppVersionRow label={t(aboutSettings.appVersionLabel.titleKey)} />
         )}
-        {openMoReleases && <LegalLinkRow label="GitHub Releases" url={openMoReleases} />}
+        {openMoReleases && <LegalLinkRow label="GitHub Releases" url={openMoReleases + '/latest'} />}
         <AutoUpdateToggleRow showScheduledRelaunch />
         {!IS_OPENMO_DESKTOP && <AnalyticsToggleRow />}
         {!window.electronAPI.hostClientMode && window.electronAPI.engineRoot && (
@@ -955,7 +955,7 @@ export function AboutSection() {
         <SettingsBlock id={aboutSettings.logsDirLabel.targetId} className="p-0">
           <OpenLogsRow />
         </SettingsBlock>
-        {!IS_OPENMO_DESKTOP && <CrashAutoUploadToggleRow />}
+        {IS_OPENMO_DESKTOP ? <OpenMoCrashToggle /> : <CrashAutoUploadToggleRow />}
         <SettingsBlock id={aboutSettings.logUploadUploadLabel.targetId} className="p-0">
           <UploadLogsRow />
         </SettingsBlock>
@@ -1342,6 +1342,15 @@ export function AutoUpdateToggleRow({ showScheduledRelaunch = false }: { showSch
   } = useAutoUpdateSettings();
   const [saving, setSaving] = useState(false);
 
+  if (IS_OPENMO_DESKTOP && (window.electronAPI?.platform !== 'darwin' || state.unattendedInstallSupported !== true)) {
+    if (state.loading) return null;
+    return (
+      <SettingsRow
+        title={<span id={aboutSettings.autoUpdateLabel.targetId}>{t(aboutSettings.autoUpdateLabel.titleKey)}</span>}
+        hint={t('update.agentInstall.reasons.manualDownload')}
+      />
+    );
+  }
   if (isLinux && state.unattendedInstallSupported !== true) {
     return (
       <SettingsRow
@@ -1611,6 +1620,39 @@ export function DebugLogToggleView({
         />,
         reset,
       )}
+    />
+  );
+}
+
+export function OpenMoCrashToggle() {
+  const { t } = useTranslation();
+  const { confirm } = useConfirmDialog();
+  const { state, setCrashAutoUpload } = useLogUploadSettings();
+  const [saving, setSaving] = useState(false);
+  const latest = useRef(state);
+  latest.current = state;
+  const title = t(aboutSettings.openMoCrashLabel.titleKey);
+  const description = t('settings.about.logUpload.openMoCrashConsent');
+  const toggle = async (enabled: boolean) => {
+    if (!state.crashAutoUploadReady || saving) return;
+    if (enabled && !await confirm({ title, description, confirmText: t('settings.about.logUpload.openMoAllow') })) return;
+    if (latest.current !== state) return;
+    setSaving(true);
+    try {
+      await setCrashAutoUpload(enabled);
+      toast.success(t(enabled ? 'settings.about.logUpload.crashAutoEnabledToast' : 'settings.about.logUpload.crashAutoDisabledToast'));
+    } catch {
+      toast.error(t('settings.about.logUpload.saveFailed'));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <SettingsRow
+      title={<span id={aboutSettings.openMoCrashLabel.targetId}>{title}</span>}
+      hint={description}
+      trailing={<Switch aria-label={title} checked={state.crashAutoUploadEnabled} disabled={!state.crashAutoUploadReady || state.loading || saving}
+        data-setting-id={aboutSettings.openMoCrashLabel.id} onCheckedChange={next => void toggle(next)} />}
     />
   );
 }

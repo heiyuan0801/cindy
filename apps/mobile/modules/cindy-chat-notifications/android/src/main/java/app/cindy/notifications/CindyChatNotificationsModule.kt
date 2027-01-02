@@ -35,7 +35,7 @@ class CindyChatNotificationsModule : Module() {
   }
   override fun definition() = ModuleDefinition {
     Name("CindyChatNotifications")
-    Events("refreshRequested")
+    Events("refreshRequested", "openMoStreamChanged")
     AsyncFunction("setTaskBadgeIdentity") { scope: String, account: String ->
       appContext.reactContext?.let { TaskBadgeDelivery.identity(it, scope, account) }
     }
@@ -51,10 +51,16 @@ class CindyChatNotificationsModule : Module() {
     }
     OnCreate {
       ChatConnectionService.refreshRequested = { force -> sendEvent("refreshRequested", mapOf("force" to force)) }
+      ChatConnectionService.streamChanged = { scope, connected ->
+        sendEvent("openMoStreamChanged", mapOf("scope" to scope, "connected" to connected))
+      }
       ChatConnectionService.onRefreshListenerAttached()
     }
     OnActivityEntersForeground { ChatConnectionService.onAppForegrounded() }
-    OnDestroy { ChatConnectionService.refreshRequested = null }
+    OnDestroy {
+      ChatConnectionService.refreshRequested = null
+      ChatConnectionService.streamChanged = null
+    }
     AsyncFunction("setIdentity") { actor: String ->
       val context = appContext.reactContext ?: return@AsyncFunction
       ChatDelivery.identity(context, actor)
@@ -69,6 +75,25 @@ class CindyChatNotificationsModule : Module() {
     AsyncFunction("setTaskIdentity") { user: String ->
       appContext.reactContext?.let { ChatDelivery.taskIdentity(it, user) }
     }.runOnQueue(Queues.MAIN)
+    AsyncFunction("configureOpenMoStream") { value: Map<String, String> ->
+      val context = appContext.reactContext ?: throw Exception("CHAT_CONTEXT_UNAVAILABLE")
+      val scope = value.getValue("scope")
+      val base = value.getValue("base")
+      val endpoint = URI(base)
+      require(context.packageName == "dev.openmo.mobile" && endpoint.scheme == "https" && endpoint.host != null &&
+        endpoint.userInfo == null && endpoint.query == null && endpoint.fragment == null && endpoint.path.isNullOrEmpty())
+      val config = ChatConnection("openmo:" + scope, "", "", value.getValue("token"), value.getValue("title"),
+        value.getValue("stopLabel"), false, value.getValue("language"), base, scope)
+      OpenMoTaskStream.authorization(config)
+      if (isPaused(context)) return@AsyncFunction
+      ChatDelivery.taskIdentity(context, scope)
+      ChatConnectionService.configure(config)
+      startConnectionService(context)
+    }.runOnQueue(Queues.MAIN)
+    AsyncFunction("stopOpenMoStream") {
+      ChatConnectionService.stop()
+      appContext.reactContext?.let { ChatConnectionService.clearStream(it) }
+    }.runOnQueue(Queues.MAIN)
     AsyncFunction("configureNotifications") { value: Map<String, Any> ->
       val owner = value["owner"] as String; val actor = value["actor"] as String
       val chatBase = value["chatBase"] as String; val user = value["user"] as String
@@ -76,6 +101,7 @@ class CindyChatNotificationsModule : Module() {
       val title = value["title"] as String; val stop = value["stopLabel"] as String
       val preview = value["preview"] as Boolean; val language = value["language"] as String
       val context = appContext.reactContext ?: throw Exception("CHAT_CONTEXT_UNAVAILABLE")
+      require(context.packageName != "dev.openmo.mobile")
       for (base in listOf(chatBase, taskBase).filter { it.isNotEmpty() }) {
         val endpoint = URI(base)
         require(endpoint.scheme == "https" && endpoint.host != null && endpoint.userInfo == null && endpoint.query == null && endpoint.fragment == null) { "CHAT_ENDPOINT_INVALID" }
@@ -89,6 +115,7 @@ class CindyChatNotificationsModule : Module() {
     }.runOnQueue(Queues.MAIN)
     AsyncFunction("configure") { owner: String, actor: String, baseUrl: String, token: String, title: String, stop: String, preview: Boolean, language: String? ->
       val context = appContext.reactContext ?: throw Exception("CHAT_CONTEXT_UNAVAILABLE")
+      require(context.packageName != "dev.openmo.mobile")
       val endpoint = URI(baseUrl)
       require(endpoint.scheme == "https" && endpoint.host != null && endpoint.userInfo == null && endpoint.query == null && endpoint.fragment == null) { "CHAT_ENDPOINT_INVALID" }
       require(token.isNotBlank() && token.length <= 16000 && actor.length <= 128 && owner.length <= 512)

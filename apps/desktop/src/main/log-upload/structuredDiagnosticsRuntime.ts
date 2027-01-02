@@ -3,6 +3,8 @@ import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { onOpenMoRelayChange, openMoIdentityResolved, relayAccountId } from '../device-link/openmoRelayIdentity.js';
 import { CURRENT_CINDY_REGION } from '../../shared/brandRegion';
 import {
   STRUCTURED_DIAGNOSTICS_STATUS_CHANGE_CHANNEL,
@@ -28,6 +30,8 @@ import {
   type StructuredDiagnosticsService,
 } from './structuredDiagnostics';
 import type { LogUploadTarget } from './types';
+import { openMoCrashes } from './openmoCrash';
+import { openMoRendererCrash } from './openmoCrashCore';
 
 const log = createLogger('structured-diagnostics');
 
@@ -52,6 +56,7 @@ export function scopeForUserId(userId: string | null | undefined): string | null
 }
 
 function currentUserId(): string | null {
+  if (IS_OPENMO_DESKTOP) return relayAccountId();
   try {
     return authManager.getAuthState().user?.id ?? null;
   } catch {
@@ -99,12 +104,18 @@ function safeCount(read: () => number): number {
   }
 }
 
+function currentScope(): string | null | undefined {
+  if (IS_OPENMO_DESKTOP && !openMoIdentityResolved()) return undefined;
+  return scopeForUserId(currentUserId());
+}
+
 function handleAuthStateChange(): void {
   if (!service || !authSettled) return;
-  const next = scopeForUserId(currentUserId());
+  const next = currentScope();
   if (next === lastScope) return;
   const previous = lastScope;
   lastScope = next;
+  void openMoCrashes()?.attach(next);
   if (previous) {
     log.info('account changed — cleared pending structured diagnostics');
     service.clearOnSignOut();
@@ -119,7 +130,8 @@ export function noteStructuredDiagnosticsAuthSettled(): void {
     return;
   }
   authSettled = true;
-  lastScope = scopeForUserId(currentUserId());
+  lastScope = currentScope();
+  void openMoCrashes()?.attach(lastScope);
   service?.notifyAuthScopeChanged();
 }
 
@@ -189,6 +201,7 @@ function registerIpc(options: DesktopStructuredDiagnosticsOptions): void {
 
 function notifyNetworkOnline(options: DesktopStructuredDiagnosticsOptions): void {
   service?.notifyOnline();
+  void openMoCrashes()?.resume();
   try {
     options.onNetworkOnline();
   } catch (err) {
@@ -199,14 +212,23 @@ function notifyNetworkOnline(options: DesktopStructuredDiagnosticsOptions): void
 export function initDesktopStructuredDiagnostics(options: DesktopStructuredDiagnosticsOptions): StructuredDiagnosticsService {
   if (service) return service;
   const file = path.join(app.getPath('userData'), 'diagnostics', STRUCTURED_DIAGNOSTICS_FILE_NAME);
+  const crashes = openMoCrashes();
+  if (crashes && authSettled) {
+    lastScope = currentScope();
+    void crashes.attach(lastScope);
+  }
   const created = createStructuredDiagnosticsService({
+    recordCrashOnly: crashes ? input => {
+      const event = openMoRendererCrash(input, Date.now());
+      return !!event && crashes.record(event);
+    } : undefined,
     storage: createDiagnosticQueueFileStorage(file),
     region: CURRENT_CINDY_REGION,
     platform: `desktop-${process.platform}`,
     resolveTarget: options.resolveTarget,
     evaluatePolicy: options.evaluatePolicy,
     evaluateManualConsent: options.evaluateManualConsent,
-    getAuthScope: () => (authSettled ? scopeForUserId(currentUserId()) : undefined),
+    getAuthScope: () => (authSettled ? currentScope() : undefined),
     getUserIdForScope: (scope) => {
       const userId = currentUserId();
       return userId && scopeForUserId(userId) === scope ? userId : null;
@@ -238,7 +260,9 @@ export function initDesktopStructuredDiagnostics(options: DesktopStructuredDiagn
     created.record(input, input.level === 'error' ? { flushImmediately: true } : {});
   });
   unsubscribeStatus = created.subscribe(broadcastStatus);
-  unsubscribeAuth = authManager.onAuthStateChange(() => handleAuthStateChange());
+  unsubscribeAuth = IS_OPENMO_DESKTOP
+    ? onOpenMoRelayChange(handleAuthStateChange)
+    : authManager.onAuthStateChange(() => handleAuthStateChange());
   const onResume = () => notifyNetworkOnline(options);
   try {
     powerMonitor.on('resume', onResume);
@@ -264,6 +288,7 @@ export function disposeDesktopStructuredDiagnostics(): void {
   unsubscribeStatus = null;
   removeResumeListener?.();
   removeResumeListener = null;
+  void openMoCrashes()?.attach(undefined);
   service?.dispose();
   service = null;
   authSettled = false;

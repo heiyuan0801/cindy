@@ -42,6 +42,22 @@ export const invitationScript = String.raw`(() => {
   ['title', 'intro', 'open', 'copy', 'download'].forEach((id, index) => { el(id).textContent = text[index]; });
   const page = new URL(location.href);
   const [token, hint, extra] = page.hash.slice(1).split('?');
+  if (page.origin === 'https://relay.openmo.dev' || hint === 'app=openmo') {
+    const chinese = language.startsWith('zh');
+    document.title = 'OpenMo';
+    el('title').textContent = 'OpenMo';
+    el('intro').textContent = chinese ? '暂未开放跨账号共享任务。' : 'Sharing tasks across accounts is not available yet.';
+    el('open').hidden = true;
+    el('copy').hidden = true;
+    const image = document.querySelector?.('.brand');
+    if (image) image.hidden = true;
+    const help = document.querySelector?.('details');
+    if (help) help.hidden = true;
+    el('download').href = 'https://openmo.dev/download';
+    el('download').textContent = chinese ? '下载 OpenMo' : 'Download OpenMo';
+    el('actions').hidden = false;
+    return;
+  }
   const app = hint === undefined ? 'cindy' : /^app=(cindy|cindycn|cindydev)$/.exec(hint)?.[1];
   const suffix = '/shared-task/join';
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(page.hostname);

@@ -1,3 +1,4 @@
+import { openMoPluginKind, openMoPluginTool } from '../../shared/openmoPluginDefaults.js';
 import { pendingUpdateForGhost } from '../plugin-market/pendingUpdateCore.js';
 import { EvaluationError } from '../cindy-evaluate/errors.js';
 import { feedbackId, getPluginToolUi, parseFeedbackWrite, threadCursor } from '@cindy/plugin-protocol';
@@ -1833,6 +1834,9 @@ const PAGE_CONTROL_TOOL_MESSAGE =
 
 
 function ghostRecall(ghost: InstalledGhost): string | undefined {
+  if (openMoPluginKind(ghost) === 'search') {
+    return '搜索公网、查资料或最新动态时使用用户在插件设置中配置的 Brave、Tavily 或 DeepSeek。仅在用户明确确认可将完整网址发送给所选正文读取服务（Tavily 或 DeepSeek）后，才能读取公开 HTTP(S) 网页正文。';
+  }
   return ghost.manifest.whenToUse ?? ghost.manifest.description;
 }
 
@@ -1906,7 +1910,7 @@ function toCindyGhostInfo(ghost: InstalledGhost): CindyGhostInfo {
     ...(setup ? { setup } : {}),
     tools: (ghost.manifest.tools ?? []).filter((tool) =>
       pluginToolVisible(ghost.manifest, tool.name, 'model') && !hidden?.tools.has(tool.name),
-    ).map((tool) => ({
+    ).map(tool => openMoPluginTool(ghost, tool)).map((tool) => ({
       name: tool.name,
       description: tool.description,
       ...(tool.parameters ? { parameters: tool.parameters } : {}),
@@ -1964,12 +1968,13 @@ function getCindyGhostsMcpDeps(
       for (const tool of ghost.manifest.tools ?? []) {
         const name = startupGhostToolName(ghost, tool);
         if (!name || hidden?.tools.has(tool.name)) continue;
-        const inputSchema = prepareStartupGhostToolInputSchema(tool.parameters);
+        const exposed = openMoPluginTool(ghost, tool);
+        const inputSchema = prepareStartupGhostToolInputSchema(exposed.parameters);
         if (!inputSchema) continue;
         targets.set(name, registerStartupGhostToolTarget(name, installedGhostStoragePart(ghost), tool.name));
         tools.push({ name, ghostId: ghost.manifest.id,
           namespace: installedGhostLogicalIdentity(ghost).namespace, tool: tool.name,
-          description: tool.description, inputSchema });
+          description: exposed.description, inputSchema });
         if (++count === 3 || tools.length === 8) break;
       }
       if (tools.length === 8) break;

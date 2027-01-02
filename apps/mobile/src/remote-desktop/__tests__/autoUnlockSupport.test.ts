@@ -2,9 +2,11 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { supportsAutoUnlock } from "../autoUnlockSupport";
 
 const fixture = vi.hoisted(() => ({
+  openMo: false,
   platform: "android",
   native: null as Record<string, unknown> | null,
 }));
+vi.mock("@/config/openmo", () => ({ get openMo() { return fixture.openMo ? {} : undefined; } }));
 vi.mock("react-native", () => ({
   Platform: {
     get OS() {
@@ -19,6 +21,17 @@ vi.mock("../../../modules/cindy-remote-credentials/src", () => ({
 }));
 
 const current = { localUnlockIdentity: true, beginUnlock: () => {} };
+
+it("keeps password setup unavailable without an OpenMo desktop unlock identity", () => {
+  fixture.openMo = true;
+  try {
+    for (const platform of ["ios", "android"]) {
+      fixture.platform = platform;
+      expect(supportsAutoUnlock("darwin")).toBe(false);
+      expect(supportsAutoUnlock("linux")).toBe(false);
+    }
+  } finally { fixture.openMo = false; }
+});
 beforeEach(() => {
   fixture.platform = "android";
   fixture.native = current;

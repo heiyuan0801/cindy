@@ -30,4 +30,5 @@ export function useSharedTaskAccess(deviceId: string | undefined, sessionId: str
       },
     });
   }, [accountGeneration, api, appActive, closeLink, deviceId, sessionId, sharedTaskAvailable, status]));
+  return sharedTaskAvailable;
 }

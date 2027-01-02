@@ -4,6 +4,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
@@ -40,6 +41,32 @@ class ChatConnectionService : Service() {
     }
     internal fun markAuthParked() {
       state.markAuthParked()
+    }
+    @Volatile var streamChanged: ((String, Boolean) -> Unit)? = null
+    internal fun streamState(config: ChatConnection, connected: Boolean) {
+      if (!OpenMoTaskStream.enabled(config)) return
+      mainHandler.post {
+        if (configuration == config) streamChanged?.invoke(config.taskUser, connected)
+      }
+    }
+    internal fun expireStream(config: ChatConnection) {
+      mainHandler.post {
+        if (state.parkStream(config)) {
+          streamChanged?.invoke(config.taskUser, false)
+          refreshRequested?.invoke(true)
+        }
+      }
+    }
+    internal fun clearStream(context: Context) {
+      context.getSharedPreferences("cindy-task-notification-cursor", MODE_PRIVATE).edit().clear().apply()
+      ChatDelivery.taskIdentity(context, "")
+      runCatching {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.activeNotifications.filter { notice ->
+          notice.id != ID && (notice.tag?.matches(Regex("[0-9a-f]{64}")) == true ||
+            (Build.VERSION.SDK_INT >= 26 && notice.notification.channelId == "chat-messages"))
+        }.forEach { manager.cancel(it.tag, it.id) }
+      }
     }
     internal fun onRefreshListenerAttached() {
       if (state.authParked) requestRefresh(true)
@@ -124,6 +151,11 @@ class ChatConnectionService : Service() {
       val manager = getSystemService(NotificationManager::class.java)
       if (Build.VERSION.SDK_INT >= 26) {
         manager?.createNotificationChannel(NotificationChannel(CHANNEL, title, NotificationManager.IMPORTANCE_LOW))
+        if (config != null && OpenMoTaskStream.enabled(config) && manager?.getNotificationChannel("chat-messages") == null) {
+          val alerts = NotificationChannel("chat-messages", "OpenMo", NotificationManager.IMPORTANCE_HIGH)
+          alerts.lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE
+          manager?.createNotificationChannel(alerts)
+        }
       }
       val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
         PendingIntent.getActivity(this, ID, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -169,7 +201,13 @@ class ChatConnectionService : Service() {
       intentGeneration = intent?.getLongExtra(EXTRA_START_GENERATION, 0L) ?: 0L,
       isPaused = prefs.getBoolean("paused", false),
       promoteForeground = { config -> promoteToForeground(config) },
-      markPaused = { prefs.edit().putBoolean("paused", true).apply() },
+      markPaused = {
+        prefs.edit().putBoolean("paused", true).apply()
+        if (configuration?.let(OpenMoTaskStream::enabled) == true) {
+          clearStream(this)
+          refreshRequested?.invoke(false)
+        }
+      },
       stopCleanly = { stopSelfCleanly(startId) },
       startRefresh = { handler.removeCallbacks(refresh); handler.post(refresh) },
     )

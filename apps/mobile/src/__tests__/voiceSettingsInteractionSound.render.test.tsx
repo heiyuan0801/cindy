@@ -19,6 +19,8 @@ const h = vi.hoisted(() => ({
   invoke: vi.fn(),
   openLink: vi.fn(async () => undefined),
   generation: 1,
+  calls: true,
+  openMo: false,
   speakerFilter: { supported: false },
   storage: new Map<string, string>(),
   devices: ['A', 'B'].map((deviceId) => ({ deviceId, name: deviceId, online: true })),
@@ -31,12 +33,18 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
     removeItem: async (key: string) => { h.storage.delete(key); },
   },
 }));
+vi.mock('@/config/serviceAvailability', () => ({
+  get voiceCallsEnabled() { return h.calls; },
+}));
+vi.mock('@/config/openmo', () => ({
+  get openMo() { return h.openMo ? { voice: h.calls } : undefined; },
+}));
 vi.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ deviceId: 'A' }),
   useRouter: () => ({}),
 }));
 vi.mock('react-native', () => ({
-  ActivityIndicator: () => null,
+  ActivityIndicator: () => <i data-testid="loading" />,
   Alert: { alert: vi.fn() },
   AppState: { addEventListener: () => ({ remove: () => undefined }) },
   Pressable: ({ children, onPress, disabled, testID }: {
@@ -54,18 +62,24 @@ vi.mock('@/platform/chrome', () => ({
   usesNativePullDownMenu: () => false,
 }));
 vi.mock('@/components/ErrorNotice', () => ({
-  ErrorNotice: ({ message, actions }: { message: string; actions?: ReactNode }) => <div>{message}{actions}</div>,
-  ErrorNoticeAction: () => null,
+  ErrorNotice: ({ message, description, actions }: {
+    message: string; description?: string; actions?: ReactNode;
+  }) => <div>{message}{description}{actions}</div>,
+  ErrorNoticeAction: ({ disabled, label, onPress, testID }: {
+    disabled: boolean; label: string; onPress(): void; testID: string;
+  }) => <button disabled={disabled} onClick={onPress} data-testid={testID}>{label}</button>,
 }));
 vi.mock('@/voice-call/VoiceChoiceSheet', () => ({
   VoiceChoiceSheet: ({ content, visible, onClose }: {
     content: VoiceChoiceSheetContent | null; visible: boolean; onClose(): void;
   }) => <>{visible && content?.sections.flatMap((section) => section.choices).map((choice) => (
     <button data-testid={`settings.voice.option.${choice.id}`} key={choice.id}
-      onClick={() => { content.onSelect(choice.id); onClose(); }} />
-  ))}</>,
+      onClick={() => { content.onSelect(choice.id); onClose(); }}>{choice.title}</button>
+  ))}{visible && <p data-testid="footer">{content?.footer}</p>}</>,
 }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({
+  t: (key: string, params?: { device?: string }) => [key, params?.device].filter(Boolean).join(' '),
+}) }));
 vi.mock('@cindy/maker-shared', () => ({ resolveCindyRealtimePerMinuteRange: () => null }));
 vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ accountGeneration: h.generation }) }));
 vi.mock('@/config/env', () => ({ getActiveMobileSessionRealm: () => 'global' }));
@@ -93,9 +107,9 @@ vi.mock('@/session/settingsDeviceDirectory', () => ({
   useSettingsDeviceDirectory: () => ({ desktopDevices: h.devices }),
 }));
 vi.mock('@/session/SettingsGroupRows', () => ({
-  ActionInfoRow: () => null,
-  ChoicePickerRow: ({ onPress, testID }: { onPress(): void; testID: string }) =>
-    <button data-testid={testID} onClick={onPress} />,
+  ActionInfoRow: ({ testID }: { testID?: string }) => <button data-testid={testID} />,
+  ChoicePickerRow: ({ disabled, onPress, testID }: { disabled: boolean; onPress(): void; testID: string }) =>
+    <button disabled={disabled} data-testid={testID} onClick={onPress} />,
   SettingsGroup: ({ children }: { children: ReactNode }) => <section>{children}</section>,
   SettingsSwitchRow: ({ value, onValueChange, disabled, testID }: {
     value: boolean; onValueChange: (value: boolean) => void; disabled: boolean; testID: string;
@@ -151,17 +165,22 @@ async function unmount() {
   root = null;
 }
 
-beforeEach(async () => {
+async function renderSettings() {
+  await act(async () => root?.render(<VoiceSettingsScreen />));
+}
+
+beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   h.storage.clear();
   h.generation = 1;
+  h.openMo = false;
+  h.devices.forEach((device) => { device.online = true; });
   resetVoiceSettingsStore();
   __resetMobileVoiceInteractionSoundCacheForTests();
   setMobileVoiceInteractionSoundAccountScope('first');
   h.invoke.mockReset().mockResolvedValue(settings(true));
   host = document.createElement('div');
   root = createRoot(host);
-  await act(async () => root?.render(<VoiceSettingsScreen />));
 });
 
 afterEach(async () => {
@@ -169,7 +188,102 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+describe('voice model setup', () => {
+  const recheck = () => host.querySelector<HTMLButtonElement>('[data-testid="settings.voice.recheckModels"]');
+
+  it('keeps the original model picker outside OpenMo', async () => {
+    await renderSettings();
+    await click('speech.model');
+    expect(host.querySelector('[data-testid="footer"]')?.textContent).toBe('settings.voice.moreModelsHint A');
+    expect(recheck()).toBeNull();
+  });
+
+  it('shows the same setup instructions in the picker only after a successful empty read', async () => {
+    h.openMo = true;
+    const read = deferred();
+    h.invoke.mockReturnValueOnce(read.promise);
+    await renderSettings();
+    expect(host.querySelector('[data-testid="loading"]')).not.toBeNull();
+    expect(recheck()).toBeNull();
+    await act(async () => read.resolve(settings(true)));
+    expect(host.textContent).toContain('settings.voice.openMoSetupHint A');
+    expect(recheck()?.disabled).toBe(false);
+    await click('speech.model');
+    expect(host.textContent).toContain('message.voiceCall.settings.followDefault');
+    expect(host.querySelector('[data-testid="footer"]')?.textContent).toBe('settings.voice.openMoSetupHint A');
+    h.devices.forEach((device) => { device.online = false; });
+    await renderSettings();
+    expect(host.textContent).toContain('message.voiceCall.settings.offline A');
+    expect(host.textContent).not.toContain('settings.voice.openMoSetupHint');
+    expect(recheck()).toBeNull();
+    expect(h.invoke).toHaveBeenCalledOnce();
+  });
+
+  it('locks the recheck action during reload and gives the read error priority over cached setup', async () => {
+    h.openMo = true;
+    await renderSettings();
+    const read = deferred();
+    h.invoke.mockReturnValueOnce(read.promise);
+    await click('recheckModels');
+    expect(recheck()?.disabled).toBe(true);
+    expect(recheck()?.textContent).toBe('settings.voice.checkingModels');
+    await act(async () => read.reject(new Error('offline')));
+    expect(host.textContent).toContain('message.voiceCall.settings.loadFailed');
+    expect(recheck()).toBeNull();
+    await click('retry');
+    expect(recheck()?.disabled).toBe(false);
+  });
+
+  it.each([
+    {
+      picker: 'realtime.model', name: 'My realtime',
+      configured: {
+        globalMode: 'realtime',
+        models: [{ id: 'live', providerId: 'custom', name: 'My realtime', protocol: 'openai-realtime' }],
+      },
+    },
+    {
+      picker: 'speech.model', name: 'My speech',
+      configured: { speechModels: [{ id: 'tts', providerId: 'custom', name: 'My speech', protocol: 'elevenlabs' }] },
+    },
+  ])('rechecks the selected computer and keeps $picker choices available', async ({ picker, name, configured }) => {
+    h.openMo = true;
+    await renderSettings();
+    await selectComputer('B');
+    expect(host.textContent).toContain('settings.voice.openMoSetupHint B');
+    h.invoke.mockResolvedValueOnce({ ...settings(true), ...configured });
+    await click('recheckModels');
+    expect(h.invoke).toHaveBeenLastCalledWith('B', DL_VOICE_CALL_CHANNEL, [{ op: 'get-settings' }]);
+    expect(recheck()).toBeNull();
+    await click(picker);
+    expect(host.textContent).not.toContain('settings.voice.openMoSetupHint');
+    expect(host.textContent).toContain('message.voiceCall.settings.followDefault');
+    expect(host.textContent).toContain(name);
+  });
+});
+
 describe('voice settings interaction sound', () => {
+  beforeEach(renderSettings);
+
+  it('keeps the local dictionary without any voice channel traffic when calls are disabled', async () => {
+    await unmount();
+    h.calls = false;
+    h.invoke.mockClear();
+    h.openLink.mockClear();
+    resetVoiceSettingsStore();
+    try {
+      root = createRoot(host);
+      await act(async () => root?.render(<VoiceSettingsScreen />));
+      expect(host.querySelector('[data-testid="settings.voice.dictionaryRow"]')).not.toBeNull();
+      expect(host.querySelector('[data-testid="settings.voice.host"]')).toBeNull();
+      expect(soundSwitch()).toBeNull();
+      expect(h.invoke).not.toHaveBeenCalled();
+      expect(h.openLink).not.toHaveBeenCalled();
+    } finally {
+      h.calls = true;
+    }
+  });
+
   it.each(['switch', 'unmount'] as const)('retains the original computer save after %s', async (exit) => {
     const save = deferred();
     const otherSave = deferred();

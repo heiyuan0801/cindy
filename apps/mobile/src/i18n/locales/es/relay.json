@@ -19,6 +19,7 @@
     "openSettings": "Ajustes"
   },
   "settings": {
+    "openmoCustomHint": "El móvil se conecta a tus ordenadores a través de {{address}}. El inicio de sesión y la facturación se siguen gestionando en el sitio web de OpenMo.",
     "sectionTitle": "Servicio de retransmisión",
     "currentLabel": "Servicio de retransmisión",
     "official": "Relé oficial de {{appName}}",

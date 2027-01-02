@@ -93,6 +93,7 @@ type ProgressCb = (e: InstallProgressEvent) => void;
 
 interface DownloadInfoResponse {
   url: string;
+  version?: string;
   expiresAt: string;
   fileHash: string;
   fileSize: number;
@@ -491,6 +492,11 @@ export interface SkillInstallPorts {
   getCurrentDataOwnerId(): string | null;
   getCurrentUserId(): string | null;
   canUseSkillHubCloud(): boolean;
+  publicMarket?: {
+    available(): boolean;
+    onInvalidated(cancel: () => void): () => void;
+    accepts(info: DownloadInfoResponse, version: string): boolean;
+  };
   fetch: SkillhubMarketFetcher;
   download(options: DownloadOptions, beforeRequest?: () => void): Promise<DownloadResult>;
   clearIgnoredAutoSyncSkill(name: string, userId?: string): Promise<void>;
@@ -512,8 +518,9 @@ export async function install(
   remoteGuard?: { current(): boolean; beforeCommit(): Promise<boolean> },
   transaction?: { target: string; guard: InstallTransactionGuard; signal: AbortSignal; committed(): void },
 ): Promise<InstallResult> {
-  const userId = ports.getCurrentUserId();
-  if (!userId) {
+  const publicMarket = ports.publicMarket;
+  const userId = publicMarket ? null : ports.getCurrentUserId();
+  if (publicMarket ? (!publicMarket.available() || p.catalogScope === 'team' || p.autoSync) : !userId) {
     onProgress({ phase: 'failed', name: p.name, errorCode: 'AUTH_REQUIRED', message: '未登录' });
     return { success: false, errorCode: 'AUTH_REQUIRED', message: '未登录' };
   }
@@ -555,7 +562,7 @@ export async function install(
     if (
       signal.aborted ||
       (remoteGuard !== undefined && !remoteGuard.current()) ||
-      !ports.canUseSkillHubCloud() ||
+      !(publicMarket ? publicMarket.available() : ports.canUseSkillHubCloud()) ||
       ports.getCurrentDataOwnerId() !== installOwnerId
     ) {
       ac.abort();
@@ -566,7 +573,9 @@ export async function install(
   };
 
   let releaseShared: SkillMutationRelease | null = null;
+  let detach: (() => void) | undefined;
   try {
+    detach = publicMarket?.onInvalidated(() => ac.abort());
     if (checkAbort()) return { success: false, errorCode: 'CANCELLED', message: '已取消' };
     releaseShared = await acquireSharedSkillMutationLease([p.name], undefined, {
       beforeAttempt: transaction?.guard.check,
@@ -616,6 +625,11 @@ export async function install(
 
     if (checkAbort()) return { success: false, errorCode: 'CANCELLED', message: '已取消' };
 
+    if (publicMarket && !publicMarket.accepts(info, downloadVersion)) {
+      const message = 'Invalid public skill archive';
+      onProgress({ phase: 'failed', name: p.name, errorCode: 'DOWNLOAD_FAILED', message });
+      return { success: false, errorCode: 'DOWNLOAD_FAILED', message };
+    }
     if (
       !Number.isSafeInteger(info.fileSize) ||
       info.fileSize <= 0 ||
@@ -647,6 +661,7 @@ export async function install(
       const archive = path.join(downloadDir, 'skill.zip');
       const options: DownloadOptions = {
         url: info.url,
+        ...(publicMarket ? { redirect: 'error' as const, isUrlAllowed: (url: string) => url === info.url } : {}),
         targetPath: archive,
         sha256: info.zipSha256,
         expectedSize: info.fileSize,
@@ -715,7 +730,7 @@ export async function install(
               autoSynced: previous?.autoSynced ?? false,
               ...(p.catalogScope ? { catalogScope: p.catalogScope } : {}),
             };
-          }, { ...p, cloudUserId: userId, onCommit: transaction.committed });
+          }, { ...p, cloudUserId: userId ?? undefined, onCommit: transaction.committed });
         onProgress({ phase: 'done', name: p.name, version, absolutePath: logicalFinalDir });
         return { success: true, name: p.name, version, absolutePath: logicalFinalDir,
           ...(replacedBackupPath ? { replacedBackupPath } : {}) };
@@ -935,7 +950,7 @@ export async function install(
       rollbackState.backupDir = null;
     }
 
-    if (p.autoSync !== true) {
+    if (userId && p.autoSync !== true) {
       await ports.clearIgnoredAutoSyncSkill(p.name, userId).catch((err) => {
         log.warn('[skillInstall] clear auto-sync ignore failed:', err);
       });
@@ -978,6 +993,7 @@ export async function install(
       ...(projectWorkingDir ? { projectWorkingDir } : {}),
     };
   } finally {
+    detach?.();
     await releaseShared?.();
     inflight.delete(p.name);
     releaseLock();

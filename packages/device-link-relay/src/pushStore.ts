@@ -40,15 +40,26 @@ export function parsePushRegistration(body: Record<string, unknown>, language?: 
 
 export class PushTokenStore {
   private entries: PushBinding[] = [];
+  private index = new Map<string, PushBinding>();
+
+  private replace(rows: PushBinding[]) {
+    this.entries = rows;
+    this.index = new Map(rows.map(row => [row.platform + ':' + row.token, row]));
+  }
+
+  byDigest(digest: string) {
+    const row = this.index.get('android:' + digest);
+    return row && this.isCurrent(row) ? row : undefined;
+  }
   private tail = Promise.resolve();
   private readonly key: Buffer;
 
-  private constructor(private file: string, secret: string, private now: () => number) {
-    this.key = Buffer.from(hkdfSync('sha256', secret, '', 'openmo/relay/push/v1', 32));
+  private constructor(private file: string, secret: string, private now: () => number, purpose: 'push' | 'stream') {
+    this.key = Buffer.from(hkdfSync('sha256', secret, '', 'openmo/relay/' + purpose + '/v1', 32));
   }
 
-  static async open(folder: string, secret: string, now: () => number) {
-    const store = new PushTokenStore(path.join(folder, 'push-tokens.json'), secret, now);
+  static async open(folder: string, secret: string, now: () => number, purpose: 'push' | 'stream' = 'push') {
+    const store = new PushTokenStore(path.join(folder, purpose === 'push' ? 'push-tokens.json' : 'push-streams.json'), secret, now, purpose);
     try {
       const envelope = JSON.parse(await readFile(store.file, 'utf8'));
       if (envelope.v !== 1) throw new Error();
@@ -56,7 +67,7 @@ export class PushTokenStore {
       reader.setAuthTag(Buffer.from(envelope.tag, 'base64'));
       const rows: PushBinding[] = JSON.parse(Buffer.concat([reader.update(Buffer.from(envelope.data, 'base64')), reader.final()]).toString());
       if (!Array.isArray(rows)) throw new Error();
-      store.entries = rows;
+      store.replace(rows);
       await store.sweep();
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw new RelayError('STATE_INVALID', 'invalid push storage');
@@ -77,14 +88,14 @@ export class PushTokenStore {
       try {
         await writeFile(temp, envelope, { mode: 0o600, flag: 'wx' });
         await rename(temp, this.file);
-        this.entries = next;
+        this.replace(next);
       } finally { await rm(temp, { force: true }).catch(() => undefined); }
     });
     this.tail = task.catch(() => undefined);
     return task;
   }
 
-  upsert(subject: string, deviceId: string, registration: PushRegistration, current: () => boolean) {
+  upsert(subject: string, deviceId: string, registration: PushRegistration, current: () => boolean, ttl = lifetime) {
     return this.change(entries => {
       if (!current()) throw new RelayError('RELAY_CREDENTIAL_INVALID', 'notification session expired');
       const existing = entries.find(row => row.subject === subject && row.deviceId === deviceId);
@@ -97,7 +108,7 @@ export class PushTokenStore {
       if (filtered.length >= 16000 || filtered.filter(row => row.subject === subject).length >= 64) {
         throw new RelayError('QUOTA_EXCEEDED', 'notification device limit reached');
       }
-      return [...filtered, { ...registration, deviceId, subject, updatedAt, expiresAt: updatedAt + lifetime }];
+      return [...filtered, { ...registration, deviceId, subject, updatedAt, expiresAt: updatedAt + ttl }];
     });
   }
 
@@ -111,7 +122,7 @@ export class PushTokenStore {
   }
 
   isCurrent(binding: PushBinding) {
-    return this.entries.includes(binding) && binding.expiresAt > this.now();
+    return this.index.get(binding.platform + ':' + binding.token) === binding && binding.expiresAt > this.now();
   }
 
   targets(subject: string) {

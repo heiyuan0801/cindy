@@ -1,4 +1,6 @@
 {
+  "openMoSearchHint": "Wähle Brave, Tavily oder DeepSeek und gib deinen eigenen API-Schlüssel ein. Bestätige vor dem Lesen einer Seite, dass die vollständige URL an den gewählten Dienst gesendet werden darf.",
+  "openMoArtHint": "Wähle ein Modell für die Bild- oder Videoerstellung. Ist die Liste leer, füge in den Modelleinstellungen einen passenden Anbieter und dessen API-Schlüssel hinzu.",
   "settingsHostUpdateRequired": "Aktualisiere Cindy auf dem ausgewählten Computer, um die Autorisierung auf diesem Handy durchzuführen.",
   "settingsComputerLink": "Dieser Link öffnet einen Dienst auf dem Computer. Öffne ihn dort.",
   "settingsLinkUnavailable": "Dieser Link konnte nicht geöffnet werden.",
@@ -446,6 +448,8 @@
     "undo": "Rückgängig"
   },
   "market": {
+    "openMoSearchSummary": "Eigener API-Schlüssel für Brave, Tavily oder DeepSeek erforderlich",
+    "openMoArtSummary": "Bilder oder Videos mit einem eingerichteten Modell erstellen",
     "title": "Plugin-Marktplatz",
     "installDestination": "Installieren auf: {{device}}",
     "categories": {
@@ -486,6 +490,7 @@
       "local": "Lokal"
     },
     "publisherDescription": {
+      "openMoOfficial": "Der öffentliche Marktplatz führt dieses Plugin als offiziell.",
       "official": "Von Cindy veröffentlicht und gepflegt",
       "community": "Von Community-Entwicklern veröffentlicht und gepflegt",
       "organization": "Von deiner Organisation mit berechtigten Mitgliedern geteilt",
@@ -505,12 +510,12 @@
       "downloadTimeout": "Zeitüberschreitung beim Plugin-Download. Versuche es später erneut.",
       "downloadFailed": "Der Plugin-Download ist fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.",
       "brokerRedirectPortRequired": "Dieses Plugin deklariert einen Autorisierungsbroker, aber in derselben OAuth-Konfiguration fehlt redirectPort. Daher kann es nicht aus dem Plugin-Marktplatz installiert werden. Bitte den Herausgeber, das Feld hinzuzufügen und ein neues Release zu veröffentlichen.",
-      "hostUnsupported": "Diese Cindy-Version kann das Manifestformat dieses Plugins nicht lesen.",
-      "namespaceClientRequired": "Diese Version kann Organisations-Plugins nicht anzeigen. Aktualisiere Cindy, um fortzufahren. Installierte Organisations-Plugins bleiben verfügbar.",
+      "hostUnsupported": "Diese {{appName}}-Version kann das Manifestformat dieses Plugins nicht lesen.",
+      "namespaceClientRequired": "Diese Version kann Organisations-Plugins nicht anzeigen. Aktualisiere {{appName}}, um fortzufahren. Installierte Organisations-Plugins bleiben verfügbar.",
       "organizationContextUnavailable": "Die Organisationsidentität ist vorübergehend nicht verfügbar. Versuche es später erneut. Installierte Organisations-Plugins bleiben verfügbar.",
       "namespaceConfigRequired": "Organisations-Plugins sind vorübergehend nicht verfügbar. Installierte Organisations-Plugins bleiben weiterhin verfügbar.",
       "organizationUnavailable": "Organisations-Plugins sind vorübergehend nicht verfügbar. Installierte Organisations-Plugins bleiben weiterhin verfügbar.",
-      "idReserved": "Die Kennung dieses Plugins verwendet ein für offizielle Plugins reserviertes Präfix und kann nicht über einen benutzerdefinierten Plugin-Marktplatz installiert werden. Installiere das entsprechende offizielle Plugin aus dem Cindy-Plugin-Marktplatz."
+      "idReserved": "Die Kennung dieses Plugins verwendet ein für offizielle Plugins reserviertes Präfix und kann nicht über einen benutzerdefinierten Plugin-Marktplatz installiert werden. Installiere das entsprechende offizielle Plugin aus dem {{appName}}-Plugin-Marktplatz."
     },
     "segmentsLabel": "Plugins anzeigen",
     "installTo": "Installieren auf {{device}}",

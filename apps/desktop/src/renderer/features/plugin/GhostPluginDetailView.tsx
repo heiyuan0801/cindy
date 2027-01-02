@@ -1,3 +1,4 @@
+import { openMoPluginKind } from '../../../shared/openmoPluginDefaults';
 import { parsePluginInstallationSource } from '@cindy/maker-shared/mcp-apps';
 import { pluginHasToolUi, type GhostReadmeContent } from '@cindy/plugin-protocol';
 import type { PreparedPluginContribution } from '../../../shared/pluginContributions';
@@ -308,7 +309,12 @@ export function GhostPluginDetailView({
     detail.hasSettingsUi ||
     detail.hasTaskPreferences ||
     remoteUseEngines.length > 0;
-  const summary = ghostPluginSummary(detail.description, detail.ghostId);
+  const service = ghost && !remote ? openMoPluginKind(ghost) : null;
+  const description = service
+    ? t(service === 'search' ? 'settings.ghosts.detail.openMoSearchHint' : 'settings.ghosts.detail.openMoArtHint')
+    : detail.description;
+  const whenToUse = service === 'search' ? description : ghost?.manifest.whenToUse;
+  const summary = ghostPluginSummary(description, detail.ghostId);
   const localUpdateAvailable = !detail.byokManagedBy && (!remote || remoteFileUpdate) && ghost?.publishingSource?.kind !== 'public-market';
   const hasAdditionalActions = localUpdateAvailable || onExport !== undefined;
   const { readme } = usePluginReadme(
@@ -370,7 +376,7 @@ export function GhostPluginDetailView({
       marketItem={marketItem}
       pluginId={remote ? undefined : marketItem?.sourceType === 'server' ? marketItem.pluginId : authorReviewPluginId}
       name={detail.name} installedVersion={detail.version}
-      pluginFallback={{ ghostId: detail.ghostId, description: detail.description, whenToUse: ghost?.manifest.whenToUse, enabled }}
+      pluginFallback={{ ghostId: detail.ghostId, description, whenToUse, enabled }}
       onChanged={onReviewChanged}>
     {({ openReviews, showShortcut, leaveDetail, renderDetails }) => (
     <PluginInstalledDetailFrame
@@ -552,8 +558,8 @@ export function GhostPluginDetailView({
                 </Button>
               ) : null}
               {!remote ? <PluginAskCindy intent="use" name={detail.name} ghostId={detail.ghostId}
-                installedVersion={detail.version} enabled={enabled} description={detail.description}
-                whenToUse={ghost?.manifest.whenToUse} permissions={permissionFacts} /> : null}
+                installedVersion={detail.version} enabled={enabled} description={description}
+                whenToUse={whenToUse} permissions={permissionFacts} /> : null}
             </>
           }
           enableControl={<PluginDetailEnableControl name={detail.name} enabled={enabled}

@@ -2,6 +2,18 @@ import Foundation
 import WebRTC
 import UIKit
 
+enum RemoteDesktopAudioPolicy {
+  #if targetEnvironment(simulator)
+  static let isSimulator = true
+  #else
+  static let isSimulator = false
+  #endif
+
+  static func permits(_ requested: Bool) -> Bool {
+    requested && !isSimulator
+  }
+}
+
 final class RemoteDesktopReceiver: NSObject, RTCPeerConnectionDelegate, RTCDataChannelDelegate {
   private static let factory: RTCPeerConnectionFactory = {
     RTCInitializeSSL()
@@ -27,7 +39,7 @@ final class RemoteDesktopReceiver: NSObject, RTCPeerConnectionDelegate, RTCDataC
   private var retryRelay = false
   private let privacyActive: Bool
   private var wasConnected = false
-  private var audio = false
+  private let audio: Bool
   private var trickle: Bool
   private let net: [String: Any]
   private var candidates: [[String: Any]] = []
@@ -71,7 +83,7 @@ final class RemoteDesktopReceiver: NSObject, RTCPeerConnectionDelegate, RTCDataC
   init(epoch: String, audio: Bool, trickle: Bool, net: [String: Any], privacyActive: Bool = false, diagnostics: Bool = false) {
     self.privacyActive = privacyActive
     self.epoch = epoch
-    self.audio = audio
+    self.audio = RemoteDesktopAudioPolicy.permits(audio)
     self.trickle = trickle
     self.net = net
     self.diagnostics = diagnostics
@@ -215,7 +227,7 @@ final class RemoteDesktopReceiver: NSObject, RTCPeerConnectionDelegate, RTCDataC
     direction.direction = .recvOnly
     RemoteDesktopCodecPreference.apply(to: rtc.addTransceiver(of: .video, init: direction),
                                        capabilities: Self.videoCapabilities)
-    rtc.addTransceiver(of: .audio, init: direction)
+    if audio { rtc.addTransceiver(of: .audio, init: direction) }
     channel = rtc.dataChannel(forLabel: "input-v1", configuration: RTCDataChannelConfiguration())
     channel?.delegate = self
     let moveConfig = RTCDataChannelConfiguration()
@@ -559,11 +571,16 @@ final class RemoteDesktopReceiver: NSObject, RTCPeerConnectionDelegate, RTCDataC
   }
   func peerConnection(_ peerConnection: RTCPeerConnection, didStartReceivingOn transceiver: RTCRtpTransceiver) {
     DispatchQueue.main.async { [weak self] in
-      guard let self, !self.stopped else { return }
       if let audio = transceiver.receiver.track as? RTCAudioTrack {
+        guard let self, !self.stopped, self.peer === peerConnection, self.audio else {
+          audio.isEnabled = false
+          return
+        }
         self.audioTrack = audio
-        audio.isEnabled = self.audio
+        audio.isEnabled = true
+        return
       }
+      guard let self, !self.stopped, self.peer === peerConnection else { return }
       guard let video = transceiver.receiver.track as? RTCVideoTrack else { return }
       self.resetStats()
       if let sink = self.sink {

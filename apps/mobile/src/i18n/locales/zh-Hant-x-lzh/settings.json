@@ -1,5 +1,9 @@
 {
   "tinyAsr": {
+    "setupHint": "先下載 TinyASR 語言包，選「在本機使用」，即可由此機轉寫。",
+    "openSettings": "前往語音設定",
+    "nativeMissing": "此版不支援本機聽寫，請更新 OpenMo。",
+    "disable": "停用本機聽寫",
     "title": "本機聽寫",
     "language": "語言包",
     "hint": "在本機將語音轉成文字，只下載需要的語言包。",
@@ -17,6 +21,8 @@
     "missing": "未安裝"
   },
   "openmoPush": {
+    "background": "自動先用系統推送。若不通，OpenMo 則連中轉，常駐通知，或稍耗電。未收信時，請許背景執行。",
+    "online": "已連中轉，正收背景通知。",
     "privacy": "事畢、出錯或須確認時通知，不載對話。",
     "pending": "中繼尚未確認可送達，背景通知或有缺失。"
   },
@@ -269,6 +275,10 @@
     "updateMethodInApp": "可於 App 內更新，重啟後生效。",
     "updateMethodPackage": "須取下並安裝新版。",
     "updateMethodUnavailable": "開發版不能於 App 內更新。",
+    "openMoAndroid": "請自官網下載新版 APK，依系統所示安裝。",
+    "openMoIos": "請由 TestFlight 或 App Store 更新。發佈頁之 IPA 不可直接安裝。",
+    "openMoDownload": "往官網下載",
+    "openMoRelease": "閱 GitHub 發佈頁",
     "checkAction": "察更新",
     "testFlightCheckAction": "察內容更新",
     "checking": "方察",
@@ -807,6 +817,10 @@
     "recommendedModels": "薦用",
     "otherModels": "他模型",
     "moreModelsHint": "欲用他模型，先於「{{device}}」之模型供方增之。",
+    "openMoSetupTitle": "通話尚無可用之聲模型",
+    "openMoSetupHint": "於「{{device}}」啟 OpenMo，入「規制 → 模型供方」，以己之 API 密鑰接語聲服務。點「理」，擇「增即時聲模型」（如 OpenAI Realtime）或「增語聲模型」（如 ElevenLabs TTS）。以 TTS 通話，尚須於電腦設語音識別及對話模型。",
+    "recheckModels": "再查",
+    "checkingModels": "查驗中…",
     "searchVoice": "尋音色",
     "searchVoiceOrId": "尋之，或書音色編號",
     "enterVoiceId": "書音色編號",
@@ -833,6 +847,7 @@
     "title": "關於 {{appName}}"
   },
   "sharing": {
+    "sharingOnly": "分享",
     "title": "分享與禮卡"
   },
   "community": {
@@ -841,6 +856,9 @@
     "officialGroupHint": "於 Cindy 中入官群，與同道商榷得失、陳言獻策。"
   },
   "autoDiagnostics": {
+    "openMoCrashLabel": "自動傳送當機摘要",
+    "openMoCrashConsent": "自動向 OpenMo 傳送錯誤類型、程式碼行列號、發生時段、系統、架構和應用程式版本，保留 30 天。不含對話、檔案、金鑰或原始記錄。關閉或登出會清空待傳送記錄。",
+    "openMoAllow": "允許傳送",
     "sectionTitle": "診斷與問疾",
     "toggle": "自遣崩潰與異常之診",
     "footer": "正式之版默閉，TestFlight、Beta、Canary 諸試版默啟，可隨時閉之。僅遣去敏後之誤類、誤碼與計數，不上呈言談、附件及手機所存之詳錄。",

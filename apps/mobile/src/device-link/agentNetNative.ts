@@ -1,4 +1,4 @@
-import { openMo } from '@/config/openmo';
+import { agentNetBuildEnabled } from './mobileSharingAvailability';
 import type { NativeEnginePort } from '@cindy/agent-net/portable';
 import { agentNetNative } from '../../modules/cindy-agent-net/src';
 import { getMobileAuthOwner, isMobileAuthOwnerCurrent, subscribeMobileAuthOwner } from '@/auth/authOwnerGeneration';
@@ -27,7 +27,7 @@ export class MobileAgentNetEngine implements NativeEnginePort {
     readonly assertCurrent: () => void,
   ) {}
 
-  static available(): boolean { return (!openMo || openMo.agentNet) && agentNetNative !== null; }
+  static available(): boolean { return agentNetBuildEnabled() && agentNetNative !== null; }
   static supportsLocalIpAddresses(): boolean { return typeof agentNetNative?.localIpAddresses === 'function'; }
   static async localIpAddresses(): Promise<string[] | null> {
     if (typeof agentNetNative?.localIpAddresses !== 'function') return null;

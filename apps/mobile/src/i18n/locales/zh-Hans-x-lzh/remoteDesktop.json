@@ -196,6 +196,7 @@
   "switchToAuto": "改为自动",
   "routeRelay": "中继",
   "connectionRouteHint": "自动依网路情形择路；跨境直连滞涩时可改走中继。",
+  "openMoDirectOnly": "此中转未能转发画面。请使手机与电脑同连一处 Wi-Fi，或用可直连之网。部分移动网络须设 TURN。",
   "connectionRouteRelayUnavailable": "今网路未设中继，已自退为直连。",
   "resolution": "机之分辨率",
   "settingUnsupported": "此机尚不支持此设置",

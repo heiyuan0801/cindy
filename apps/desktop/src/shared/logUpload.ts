@@ -15,6 +15,7 @@ export interface LogUploadSettingsPayload {
   targetConfigured: boolean;
   privacyConsentAccepted: boolean;
   crashAutoUploadEnabled: boolean;
+  crashAutoUploadReady?: boolean;
   crashAutoUploadCustomized: boolean;
   autoDiagnosticsDefaultEnabled: boolean;
   autoDiagnosticsDefaultSource: AutoDiagnosticsDefaultSource;

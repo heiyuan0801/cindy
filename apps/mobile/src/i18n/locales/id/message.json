@@ -75,6 +75,7 @@
       "permission": "Izin mikrofon diperlukan. Aktifkan di pengaturan sistem lalu coba lagi.",
       "microphone": "Mikrofon tidak dapat dimulai. Periksa perangkat audio lalu coba lagi.",
       "busy": "Panggilan suara lain sedang aktif. Akhiri dulu untuk memulai yang baru.",
+      "openMoSetup": "Di pengaturan suara komputer, pilih model suara waktu nyata atau atur pengenalan suara, obrolan, dan sintesis suara. Biaya layanan mungkin berlaku.",
       "modelUnavailable": "Tidak ada model suara real-time yang tersedia di komputermu. Periksa pengaturan suara Companion di Desktop.",
       "hostOffline": "Komputermu offline atau terputus. Hubungkan ulang lalu coba lagi.",
       "invalidCompanion": "Panggilan suara tidak tersedia di percakapan ini.",

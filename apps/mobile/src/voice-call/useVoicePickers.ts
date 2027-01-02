@@ -85,6 +85,7 @@ export function useVoicePickers({
   openId,
   save,
   settings,
+  setupHint,
 }: {
   currency: CindyRealtimeCurrency;
   deviceId: string | undefined;
@@ -93,6 +94,7 @@ export function useVoicePickers({
   openId: VoicePickerId | null;
   save(patch: RemoteVoiceSettingsPatch): void;
   settings: RemoteVoiceCallSettingsResult | null;
+  setupHint?: string;
 }): { pickers: VoicePickers; speechDraftIncomplete: boolean; clearSpeechDraft(): void } {
   const { t } = useTranslation();
   const voicePreview = useVoicePreviewContent({ deviceId, online, supported: settings?.voicePreview });
@@ -325,7 +327,7 @@ export function useVoicePickers({
         ],
       }],
       selectedId: speech.selectedKey ?? FOLLOW_DEFAULT,
-      footer: moreModels,
+      footer: setupHint ?? moreModels,
       onSelect: (id) => {
         const model = speechModels.find((item) => remoteSpeechModelKey(item) === id);
         if (model) selectSpeechModel(model);

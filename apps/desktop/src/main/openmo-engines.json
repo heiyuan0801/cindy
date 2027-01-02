@@ -2,57 +2,113 @@
   "darwin-arm64": {
     "claudeCode": {
       "version": "2.1.358",
-      "file": "claude-code/2.1.358/darwin-arm64/claude.gz",
-      "sha256": "2d603eda4eff17ebcaaef58d1134032dd0202215c6828fa2fde3528c0aabe2be",
-      "size": 156148313,
+      "file": "claude-code-releases/2.1.358/darwin-arm64/claude",
+      "sha256": "82c0947e258f28cc8531d6d37fb367f06f2731c9bc06368a54038250c34b8d89",
+      "size": 339743312,
       "binarySha256": "82c0947e258f28cc8531d6d37fb367f06f2731c9bc06368a54038250c34b8d89"
     },
     "codex": {
-      "version": "0.174.0",
       "file": "codex/0.174.0/darwin-arm64/codex.gz",
       "sha256": "863a671836e21f1786bccbe3b4e8e9b081fd310505fce1008e528ca88c265669",
       "size": 115970649,
-      "binarySha256": "5a636cfee64f3f39399a37ba9808fdeb737c6d90c5534dfa90deab7b8b9126c7"
+      "binarySha256": "5a636cfee64f3f39399a37ba9808fdeb737c6d90c5534dfa90deab7b8b9126c7",
+      "version": "0.174.0"
     },
     "codexPackage": {
-      "version": "0.180.0",
       "file": "codex-package/0.180.0/darwin-arm64/codex-package.dist.tar.gz",
       "sha256": "604abc4cb1cca0400c92a295073640c653a7e518750018be8283007232cc0dfe",
-      "size": 177388060
+      "size": 177388060,
+      "version": "0.180.0"
     },
     "pi": {
-      "version": "1.12.0",
       "file": "pi/1.12.0/darwin-arm64/pi.dist.tar.gz",
       "sha256": "11805556ccd7d9a00887a417d8f89d7a66aee0c20bb1d7112f2107a0c2f0c1d1",
-      "size": 48145492
+      "size": 48145492,
+      "version": "1.12.0"
     }
   },
   "darwin-x64": {
     "claudeCode": {
       "version": "2.1.358",
-      "file": "claude-code/2.1.358/darwin-x64/claude.gz",
-      "sha256": "642c27618827854d2583b05addc56dcbf820944caf7ff883ba46e0a007c16883",
-      "size": 156979303,
+      "file": "claude-code-releases/2.1.358/darwin-x64/claude",
+      "sha256": "eecc86ad5372e942031159798bd6a37d2652a57fc750fabde95469ee72310870",
+      "size": 318247952,
       "binarySha256": "eecc86ad5372e942031159798bd6a37d2652a57fc750fabde95469ee72310870"
     },
     "codex": {
-      "version": "0.174.0",
       "file": "codex/0.174.0/darwin-x64/codex.gz",
       "sha256": "3e1a23a2fda8fda6bc3a2bebf68df7c27d21d1f5e0eac02c78db0e23a44e0ab8",
       "size": 123251472,
-      "binarySha256": "eb2f2f803a94c7e2299f79c4fbd08c465bba0c09c6ab9e084f88e43cb4e054a8"
+      "binarySha256": "eb2f2f803a94c7e2299f79c4fbd08c465bba0c09c6ab9e084f88e43cb4e054a8",
+      "version": "0.174.0"
     },
     "codexPackage": {
-      "version": "0.180.0",
       "file": "codex-package/0.180.0/darwin-x64/codex-package.dist.tar.gz",
       "sha256": "27f4034657fef513fa385d57cf07db587e14091a7c5de25489f20bc955ff7bfc",
-      "size": 191487832
+      "size": 191487832,
+      "version": "0.180.0"
     },
     "pi": {
-      "version": "1.12.0",
       "file": "pi/1.12.0/darwin-x64/pi.dist.tar.gz",
       "sha256": "c7c445b9e6188f64c7bd59d2809f007f17865d8a35f915bc83b9fe05b3417a18",
-      "size": 50537713
+      "size": 50537713,
+      "version": "1.12.0"
+    }
+  },
+  "win32-x64": {
+    "claudeCode": {
+      "version": "2.1.358",
+      "file": "claude-code-releases/2.1.358/win32-x64/claude.exe",
+      "sha256": "3aa9da6362ba934b2fd096415918aab8281aa8c9d0fd03341477de9fbfaf5454",
+      "size": 328540832,
+      "binarySha256": "3aa9da6362ba934b2fd096415918aab8281aa8c9d0fd03341477de9fbfaf5454"
+    },
+    "codex": {
+      "file": "codex/0.174.0/win32-x64/codex.exe.gz",
+      "sha256": "7f5c75ddf7fbe9bd0491b8b93be6782706ea870457959ae2c9d0e43d8efbfaad",
+      "size": 132807188,
+      "binarySha256": "943ad74573ce3d54e8d052600ce1a43e2aeeba8b9622743915ec4505c94409c4",
+      "version": "0.174.0"
+    },
+    "codexPackage": {
+      "file": "codex-package/0.180.0/win32-x64/codex-package.dist.tar.gz",
+      "sha256": "d2a45511115ca306fe7827d55e202af3ac25a200962a6ac4cdbb35a621dcfa8b",
+      "size": 209374184,
+      "version": "0.180.0"
+    },
+    "pi": {
+      "file": "pi/1.12.0/win32-x64/pi.dist.tar.gz",
+      "sha256": "ff2092189237da42b4c5ef6797ec351db7294ed350b449c4538b36b2274c71de",
+      "size": 61774069,
+      "version": "1.12.0"
+    }
+  },
+  "linux-x64": {
+    "claudeCode": {
+      "version": "2.1.358",
+      "file": "claude-code-releases/2.1.358/linux-x64/claude",
+      "sha256": "b4867406bbf4053e627d466a46dde08b509962e4f0cd240deefc08ed440617d5",
+      "size": 326460080,
+      "binarySha256": "b4867406bbf4053e627d466a46dde08b509962e4f0cd240deefc08ed440617d5"
+    },
+    "codex": {
+      "file": "codex/0.174.0/linux-x64/codex.gz",
+      "sha256": "feaa3818a514a3b097203c3f317117e031e245890626caec91ed583c4fe4fed1",
+      "size": 118674085,
+      "binarySha256": "3ad531ae35b6619a9a6545d8d337aefb6efe9a63c7595da813a2c1e837944c1f",
+      "version": "0.174.0"
+    },
+    "codexPackage": {
+      "file": "codex-package/0.180.0/linux-x64/codex-package.dist.tar.gz",
+      "sha256": "2cb8bcc392ab7d5a18e767bbd7350fbd88d499ada25d6ba7baaf33dc10b70cb2",
+      "size": 199672769,
+      "version": "0.180.0"
+    },
+    "pi": {
+      "file": "pi/1.12.0/linux-x64/pi.dist.tar.gz",
+      "sha256": "b91bb77e15d9eb3aa37fae8a761ddacfba17ecc3418e05f637a1d05731b3e09f",
+      "size": 58890956,
+      "version": "1.12.0"
     }
   }
 }

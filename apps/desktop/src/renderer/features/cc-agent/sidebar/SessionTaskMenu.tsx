@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -193,7 +194,7 @@ function ActiveSessionTaskMenu({
     };
   }, [dataOwnerId, ownerGeneration]);
   useEffect(() => {
-    if (!open || guest || previewOnly || session.status !== 'active') return;
+    if (IS_OPENMO_DESKTOP || !open || guest || previewOnly || session.status !== 'active') return;
     let disposed = false;
     const owner = getDataOwnerGeneration();
     setSharing(null);
@@ -537,7 +538,7 @@ function ActiveSessionTaskMenu({
             </DropdownMenuItem>
           )}
           {typeof copy === 'function' ? copy(effectiveCopyShortcut) : copy}
-          {!previewOnly && session.status === 'active' &&
+          {!IS_OPENMO_DESKTOP && !previewOnly && session.status === 'active' &&
             (hosted && !guest ? (
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger className={MENU_ROW_CLASS}>

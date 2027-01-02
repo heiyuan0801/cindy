@@ -55,6 +55,8 @@
     "./error-redaction": "./src/errorRedaction.ts",
     "./safety-refusal-ui-state": "./src/safetyRefusalUiState.ts",
     "./diagnostic-events": "./src/diagnosticEvents.ts",
+    "./openmo-crash": "./src/openmoCrash.ts",
+    "./openmo-submission": "./src/openmoSubmission.ts",
     "./execution-policy": "./src/executionPolicy.ts",
     "./external-link": "./src/externalLink.ts",
     "./expanded-block-memory": "./src/expandedBlockMemory.ts",

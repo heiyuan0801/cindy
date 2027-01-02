@@ -11,6 +11,8 @@ import { lightColors, resolveThemeColors, type ThemeMode } from "@/theme/tokens"
 type Captured = Record<string, unknown>;
 const captured = vi.hoisted(() => ({
   platform: 'android',
+  remoteDesktop: true,
+  desktopAllowed: true,
   loadError: null as string | null,
   refresh: vi.fn(),
   invoke: vi.fn(),
@@ -143,6 +145,11 @@ vi.mock("react-native-reanimated", () => ({
   cubicBezier: (...points: number[]) => ({ points }),
   Easing: { bezier: () => (t: number) => t },
   withTiming: (toValue: number) => toValue,
+}));
+vi.mock('@/remote-desktop/openMoDesktop', () => ({ openMoDesktopAllowed: () => captured.desktopAllowed }));
+vi.mock('@/config/serviceAvailability', () => ({
+  get remoteDesktopEnabled() { return captured.remoteDesktop; },
+  voiceCallsEnabled: true,
 }));
 vi.mock("@/platform/haptics", () => ({ playHaptic: vi.fn() }));
 vi.mock("@/hooks/useReduceMotion", () => ({
@@ -1041,6 +1048,37 @@ describe("Android device management follows iOS interactions", () => {
       }
     },
   );
+
+  it.each(['android', 'ios'])('hides the unsupported desktop toolbar on %s without blocking device details', platform => {
+    const previous = captured.platform;
+    captured.platform = platform;
+    captured.remoteDesktop = false;
+    try {
+      renderToStaticMarkup(createElement(DeviceInformationScreen));
+      expect(captured.header).toBeTruthy();
+      expect(captured.header?.action).toBeUndefined();
+      expect(captured.header?.rightToolbar).toBeUndefined();
+      expect([...captured.pressables, ...captured.listItems].some(p => p.testID === 'deviceInformation.sessionImport')).toBe(true);
+    } finally {
+      captured.platform = previous;
+      captured.remoteDesktop = true;
+    }
+  });
+
+  it.each(['android', 'ios'])('hides the desktop action for a shared route on %s', platform => {
+    const previous = captured.platform;
+    captured.platform = platform;
+    captured.desktopAllowed = false;
+    try {
+      renderToStaticMarkup(createElement(DeviceInformationScreen));
+      expect(captured.header).toBeTruthy();
+      expect(captured.header?.action).toBeUndefined();
+      expect(captured.header?.rightToolbar).toBeUndefined();
+    } finally {
+      captured.platform = previous;
+      captured.desktopAllowed = true;
+    }
+  });
 
   it('opens the same Windows device from the iOS device list and remote desktop toolbar', () => {
     const { devices, platform } = captured;

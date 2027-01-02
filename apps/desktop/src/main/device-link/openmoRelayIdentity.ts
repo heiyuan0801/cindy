@@ -1,7 +1,7 @@
 import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import type { OpenMoBrowserResult } from '../../shared/openmoAccount.js';
 
-let account: string | null = null;
+let account: string | null | undefined;
 let access: { accountId: string; token: string } | null = null;
 const subscribers = new Set<() => void>();
 
@@ -28,8 +28,12 @@ export function onOpenMoRelayChange(notify: () => void) {
   return () => { subscribers.delete(notify); };
 }
 
+export function openMoIdentityResolved(): boolean {
+  return account !== undefined;
+}
+
 export function relayAccountId(regional?: () => string | null): string | null {
-  return IS_OPENMO_DESKTOP ? account : regional?.() ?? null;
+  return IS_OPENMO_DESKTOP ? account ?? null : regional?.() ?? null;
 }
 
 export function relayScope(scope: string) {

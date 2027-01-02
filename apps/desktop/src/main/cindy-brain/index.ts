@@ -5617,7 +5617,7 @@ async function getGhostConfigurableMediaModels(
   try {
     const localVideoModels = type === 'video' ? listLocalProviderVideoModels(true) : [];
     const availability = await loadPluginMediaAvailability(type, localVideoModels.length, () =>
-      listExecutableMediaModels([], { skipGateway: !getAppCapabilities().canUseCindyGateway, includeSharedImages: type === 'image' }),
+      listExecutableMediaModels([], { skipGateway: IS_OPENMO_DESKTOP || !getAppCapabilities().canUseCindyGateway, includeSharedImages: type === 'image' }),
     );
     const candidates = selectExecutableCoreMediaModels([...availability.models, ...localVideoModels], type)
       .filter((model) =>
@@ -5769,7 +5769,7 @@ const {
   runtime: providerMediaRuntime,
 } = createProviderMediaSources({
   getActiveCatalog: () => getActiveCatalog(),
-  getXdGatewayModels: () => getXdGatewayModels(),
+  getXdGatewayModels: () => IS_OPENMO_DESKTOP ? [] : getXdGatewayModels(),
   getCatalogMediaConfig,
   getCindyVideoProviderRegistry: () => getCindyVideoProviderRegistry(),
   isVideoCatalogProviderReady,

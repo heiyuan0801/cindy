@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ key: 'account:1', endpoint: 'https://relay.example.test', authenticated: true, boundary: false, accountId: 'owner', region: 'global', token: 'test-old-token' }));
+const brand = vi.hoisted(() => ({ openMo: false }));
+vi.mock('@cindy/maker-shared/brand-identity', async original => ({
+  ...await original<typeof import('@cindy/maker-shared/brand-identity')>(),
+  get IS_OPENMO_DESKTOP() { return brand.openMo; },
+}));
 const http = vi.hoisted(() => vi.fn());
 const v2 = vi.hoisted(() => ({ enabled: false, known: new Set<string>(), request: vi.fn(), rememberService: vi.fn(),
   rememberHost: vi.fn(), route: { v: 2, kind: 'shared-task', resourceId: 'pending-resource', server: 'https://private.example.test',
@@ -24,12 +29,25 @@ vi.mock('../../serverApiClient.desktop.js', () => ({ serverApiFetch: http }));
 import { captureSharedTaskBoundaryClose, forgetSharedTaskList, runWithSharedTaskCallerGuard, sharedTaskApi } from '../sharedTaskApi.js';
 
 beforeEach(() => {
+  brand.openMo = false;
   state.key = 'account:1'; state.endpoint = 'https://relay.example.test'; state.authenticated = true; state.boundary = false;
   state.accountId = 'owner'; state.region = 'global'; state.token = 'test-old-token';
   http.mockReset();
   v2.enabled = false; v2.known.clear(); v2.request.mockReset(); v2.rememberService.mockReset(); v2.rememberHost.mockReset();
 });
 describe('sharedTask Main HTTP adapter', () => {
+  it('does not contact legacy or Agent Net task sharing for an OpenMo profile', async () => {
+    brand.openMo = true;
+    v2.enabled = true;
+    expect(await sharedTaskApi.list()).toEqual([]);
+    await expect(sharedTaskApi.create('session', 'Task')).rejects.toThrow();
+    await expect(sharedTaskApi.invite('task')).rejects.toThrow();
+    await expect(sharedTaskApi.join('input', 'name')).rejects.toThrow();
+    expect(captureSharedTaskBoundaryClose('owner', 'global')).toBeNull();
+    expect(http).not.toHaveBeenCalled();
+    expect(v2.request).not.toHaveBeenCalled();
+  });
+
   it('routes a new V2 task to its pinned management service while preserving V1 resources', async () => {
     v2.enabled = true; v2.request.mockResolvedValueOnce({ sharedTaskId: 'v2-task', revision: 1 });
     await expect(sharedTaskApi.create('session', 'Task')).resolves.toMatchObject({ sharedTaskId: 'v2-task' });

@@ -1,5 +1,9 @@
 {
   "tinyAsr": {
+    "setupHint": "Descarga y activa un paquete de idiomas de TinyASR. El teléfono transcribirá las grabaciones localmente.",
+    "openSettings": "Abrir ajustes de voz",
+    "nativeMissing": "Actualiza OpenMo para usar el dictado local.",
+    "disable": "Desactivar dictado local",
     "title": "Dictado sin conexión",
     "language": "Paquete de idioma",
     "hint": "Transcribe en este dispositivo. Descarga solo los idiomas que necesites.",
@@ -17,6 +21,8 @@
     "missing": "Sin instalar"
   },
   "openmoPush": {
+    "background": "En modo automático se usa el servicio de notificaciones del sistema cuando está disponible. Si falla, OpenMo se conecta al servidor de retransmisión y muestra una notificación permanente. Esto puede consumir más batería. Si faltan avisos, permite la actividad en segundo plano.",
+    "online": "Conexión activa para recibir avisos en segundo plano.",
     "privacy": "Recibe avisos cuando una tarea termine, falle o requiera atención. No incluyen el contenido de la conversación.",
     "pending": "El retransmisor aún no ha confirmado la entrega. Los avisos en segundo plano podrían no llegar."
   },
@@ -269,6 +275,10 @@
     "updateMethodInApp": "Las actualizaciones se instalan en la aplicación y se aplican después de reiniciar.",
     "updateMethodPackage": "Descarga e instala la nueva versión para actualizar.",
     "updateMethodUnavailable": "Las versiones de desarrollo no se pueden actualizar en la aplicación.",
+    "openMoAndroid": "Descarga el APK del sitio oficial e instálalo manualmente.",
+    "openMoIos": "Actualiza desde TestFlight o App Store. No se puede instalar directamente el archivo IPA publicado.",
+    "openMoDownload": "Ir a la página de descarga",
+    "openMoRelease": "Ver la versión en GitHub",
     "checkAction": "Buscar actualizaciones",
     "testFlightCheckAction": "Buscar actualizaciones de contenido",
     "checking": "Comprobando",
@@ -807,6 +817,10 @@
     "recommendedModels": "Recomendados",
     "otherModels": "Otros modelos",
     "moreModelsHint": "Para usar otro modelo, añádelo antes en Proveedores de modelos en “{{device}}”.",
+    "openMoSetupTitle": "No hay modelos disponibles para llamadas de voz",
+    "openMoSetupHint": "En «{{device}}», abre Configuración → Proveedores en OpenMo y conecta un servicio de voz con tu propia clave de API. En Administrar, añade un modelo de audio en tiempo real (como OpenAI Realtime) o de síntesis de voz (como ElevenLabs TTS). Las llamadas con TTS también requieren reconocimiento de voz y un modelo de chat en el equipo.",
+    "recheckModels": "Volver a comprobar",
+    "checkingModels": "Comprobando…",
     "searchVoice": "Buscar voces",
     "searchVoiceOrId": "Busca o introduce un ID de voz",
     "enterVoiceId": "Introduce un ID de voz",
@@ -833,6 +847,7 @@
     "title": "Acerca de {{appName}}"
   },
   "sharing": {
+    "sharingOnly": "Compartir",
     "title": "Compartir y tarjetas regalo"
   },
   "community": {
@@ -841,6 +856,9 @@
     "officialGroupHint": "Únete al grupo oficial en Cindy para compartir comentarios y consejos con el equipo y otros usuarios."
   },
   "autoDiagnostics": {
+    "openMoCrashLabel": "Enviar resúmenes de fallos automáticamente",
+    "openMoCrashConsent": "Envía a OpenMo el tipo de error, línea y columna, hora aproximada, sistema, arquitectura y versión de la app. Se conservan 30 días sin chats, archivos, claves ni registros originales. Al desactivar o cerrar sesión se vacía la cola.",
+    "openMoAllow": "Permitir envío",
     "sectionTitle": "Diagnóstico y comentarios",
     "toggle": "Enviar diagnósticos de fallos y errores",
     "footer": "Desactivado de forma predeterminada en las versiones de tienda y activado en las compilaciones TestFlight, Beta y Canary. Puedes desactivarlo cuando quieras. Solo se envían tipos de error, códigos de error y recuentos anonimizados; nunca tus conversaciones, archivos adjuntos ni los registros de depuración detallados de este teléfono.",

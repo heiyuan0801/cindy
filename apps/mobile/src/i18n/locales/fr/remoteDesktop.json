@@ -196,6 +196,7 @@
   "switchToAuto": "Passer en automatique",
   "routeRelay": "Relais",
   "connectionRouteHint": "Auto s’adapte au réseau. Passez en Relais si la connexion directe interrégionale saccade.",
+  "openMoDirectOnly": "Le relais vidéo est indisponible. Utilisez le même Wi-Fi sur les deux appareils ou un réseau qui autorise les connexions directes. Certains réseaux mobiles nécessitent TURN.",
   "connectionRouteRelayUnavailable": "Aucun relais n’est configuré sur ce réseau. Retour à la connexion directe.",
   "resolution": "Résolution de l'ordinateur",
   "settingUnsupported": "Non pris en charge par l'ordinateur",

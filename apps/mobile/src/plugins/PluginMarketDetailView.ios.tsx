@@ -15,7 +15,7 @@ import { PluginNativeNotice } from "./PluginNotice.ios";
 import { PluginMarketIcon } from "./PluginMarketIcon";
 import { PluginToolChips } from "./PluginToolChips";
 import {
-  pluginMarketFacts, pluginMarketOrigin, pluginMarketPublisherKey, pluginMarketShowsCommunityNotice, pluginMarketSubtitle, pluginMarketTools,
+  pluginMarketFacts, pluginMarketPresentation, pluginMarketShowsCommunityNotice, pluginMarketTools,
 } from "./pluginMarketCatalog";
 import type { PluginMarketDetailViewProps } from "./PluginMarketDetailView";
 
@@ -33,8 +33,7 @@ export function PluginMarketDetailView({ detail, market, pageNotice }: PluginMar
   const secondaryStyle = useNativeGlassButtonStyle();
   const item = detail.item;
   const state = market.rowState(item);
-  const origin = pluginMarketOrigin(item);
-  const publisher = pluginMarketPublisherKey(item);
+  const { origin, publisher, subtitle, description } = pluginMarketPresentation(item, t);
   const tools = pluginMarketTools(detail.detail?.manifest);
   const device = detail.target.deviceName;
   const online = market.online && market.target?.deviceId === detail.target.deviceId;
@@ -106,7 +105,7 @@ export function PluginMarketDetailView({ detail, market, pageNotice }: PluginMar
                     ? <VStack testID="plugins.market.detailTitleStacked" alignment="leading" spacing={spacing.xs}>{name}{badge}</VStack>
                     : <HStack testID="plugins.market.detailTitleRow" spacing={spacing.sm}>{name}{badge}</HStack>;
                 })()}
-                {pluginMarketSubtitle(item) ? text(pluginMarketSubtitle(item)) : null}
+                {subtitle ? text(subtitle) : null}
               </VStack>
             </HStack>
             {pluginMarketShowsCommunityNotice(item)
@@ -137,10 +136,10 @@ export function PluginMarketDetailView({ detail, market, pageNotice }: PluginMar
               ? text(t("plugins.market.sourceUnverified"), "footnote", "plugins.market.detailSourceUnverified") : null}
             {state.kind === "installed" ? text(t("plugins.market.alreadyInstalled"), "footnote", "plugins.market.detailInstalled") : null}
           </VStack>
-          {publisher || item.description ? (
+          {publisher || description ? (
             <VStack alignment="leading" spacing={spacing.sm} modifiers={quiet}>
               {publisher ? text(t(publisher)) : null}
-              {item.description ? text(item.description) : null}
+              {description ? text(description) : null}
             </VStack>
           ) : null}
           {detail.loading ? (

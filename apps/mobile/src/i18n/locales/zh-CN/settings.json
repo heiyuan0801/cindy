@@ -1,5 +1,9 @@
 {
   "tinyAsr": {
+    "setupHint": "先下载 TinyASR 语言包，再点「在本机使用」。录音会在这台手机上转写。",
+    "openSettings": "前往语音设置",
+    "nativeMissing": "当前版本不支持本机听写，请更新 OpenMo。",
+    "disable": "关闭本机听写",
     "title": "本机听写",
     "language": "语言包",
     "hint": "在本机转写语音，只下载需要的语言包。",
@@ -17,6 +21,8 @@
     "missing": "未安装"
   },
   "openmoPush": {
+    "background": "自动模式优先使用系统推送。不可用时，OpenMo 会连接中转并显示常驻通知，可能增加耗电。若收不到提醒，请允许后台运行。",
+    "online": "已连接中转，正在接收后台通知。",
     "privacy": "任务完成、出错或需要你确认时发送通知。通知不包含对话内容。",
     "pending": "当前中转尚未确认可投递，后台通知可能无法送达。"
   },
@@ -269,6 +275,10 @@
     "updateMethodInApp": "可在 App 内更新，重启后生效。",
     "updateMethodPackage": "需要下载并安装新版本。",
     "updateMethodUnavailable": "开发版不支持 App 内更新。",
+    "openMoAndroid": "请从官网下载新版 APK，按系统提示安装。",
+    "openMoIos": "请通过 TestFlight 或 App Store 更新。发布页的 IPA 无法直接安装。",
+    "openMoDownload": "前往官网下载",
+    "openMoRelease": "查看 GitHub 发布页",
     "checkAction": "检查更新",
     "testFlightCheckAction": "检查内容更新",
     "checking": "检查中…",
@@ -807,6 +817,10 @@
     "recommendedModels": "推荐",
     "otherModels": "其他模型",
     "moreModelsHint": "想用别的模型，先在「{{device}}」的模型供应商设置里添加。",
+    "openMoSetupTitle": "语音通话还没有可用模型",
+    "openMoSetupHint": "在「{{device}}」的 OpenMo 中打开「设置 → 模型供应商」，用自己的 API Key 连接语音服务。点「管理」，选择「添加实时语音模型」（如 OpenAI Realtime）或「添加语音模型」（如 ElevenLabs TTS）。用 TTS 通话还需在电脑上配置语音识别和对话模型。",
+    "recheckModels": "重新检查",
+    "checkingModels": "检查中…",
     "searchVoice": "搜索音色",
     "searchVoiceOrId": "搜索，或输入音色 ID",
     "enterVoiceId": "输入音色 ID",
@@ -833,6 +847,7 @@
     "title": "关于 {{appName}}"
   },
   "sharing": {
+    "sharingOnly": "分享",
     "title": "分享与礼品卡"
   },
   "community": {
@@ -841,6 +856,9 @@
     "officialGroupHint": "在 Cindy 内加入官方群聊，与团队和其他用户交流体验、反馈问题。"
   },
   "autoDiagnostics": {
+    "openMoCrashLabel": "自动发送崩溃摘要",
+    "openMoCrashConsent": "向 OpenMo 自动发送错误类型、代码行列号、发生时段、系统、架构和应用版本，保留 30 天。不含对话、文件、密钥或原始日志。关闭或退出账号会清空待发送记录。",
+    "openMoAllow": "允许发送",
     "sectionTitle": "诊断与问题反馈",
     "toggle": "自动发送崩溃与异常诊断",
     "footer": "正式版默认关闭，TestFlight、Beta、Canary 等内测版本默认开启，可随时关闭。只发送脱敏后的错误类型、错误码和计数，不会上传对话内容、附件或手机上的详细调试日志。",

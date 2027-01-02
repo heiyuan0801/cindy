@@ -19,6 +19,7 @@
     "openSettings": "Einstellungen"
   },
   "settings": {
+    "openmoCustomHint": "Dein Smartphone verbindet sich über {{address}} mit deinen Computern. Anmeldung und Abrechnung laufen weiterhin über die OpenMo-Website.",
     "sectionTitle": "Relay-Dienst",
     "currentLabel": "Relay-Dienst",
     "official": "Offizielles {{appName}}-Relay",

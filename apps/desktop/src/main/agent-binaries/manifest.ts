@@ -1,3 +1,5 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { pinnedOpenMoEngines } from '../openmoEngines.js';
 import type { Manifest } from '../manifestService.js';
 
 export interface VendorAsset {
@@ -41,6 +43,16 @@ export function vendorAssetMatchesPlatform(asset: VendorAsset, platformKey: stri
   return !assetPlatform || assetPlatform === platformKey;
 }
 
+export function pinnedClaudeDownload(asset: VendorAsset): string | null {
+  if (IS_OPENMO_DESKTOP && asset.file.startsWith('claude-code-releases/')) {
+    const pin = pinnedOpenMoEngines(`${process.platform}-${process.arch}`)?.claudeCode;
+    if (!pin || pin.file !== asset.file || pin.sha256 !== asset.sha256 || pin.size !== asset.size ||
+        pin.version !== asset.version || pin.binarySha256 !== asset.sha256) throw new Error('untrusted_claude_asset');
+    return `https://downloads.claude.ai/${pin.file}`;
+  }
+  return null;
+}
+
 export function resolveVendorAssetUrl(baseUrl: string, asset: VendorAsset): string {
-  return `${baseUrl}/${asset.file}`;
+  return pinnedClaudeDownload(asset) ?? `${baseUrl}/${asset.file}`;
 }

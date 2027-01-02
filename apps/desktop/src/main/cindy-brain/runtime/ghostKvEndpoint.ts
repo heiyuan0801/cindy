@@ -54,6 +54,7 @@ export async function handleGhostKvRequest(args: {
   readBodyText: () => Promise<string>;
   store: GhostKvEndpointStore;
   ghostId: string;
+  usePersonalSearch?: boolean;
   isCurrent?: () => boolean;
   log?: { warn(message: string, meta?: Record<string, unknown>): void };
 }): Promise<GhostKvRequestOutcome> {
@@ -63,7 +64,9 @@ export async function handleGhostKvRequest(args: {
 
   if (method === 'GET') {
     try {
-      return { status: 200, body: JSON.stringify(store.read(instanceKey)) };
+      const stored = store.read(instanceKey);
+      const value = args.usePersonalSearch ? { ...stored, cindyAiEnabled: false } : stored;
+      return { status: 200, body: JSON.stringify(value) };
     } catch (err) {
       log?.warn('ghost KV 读取意外失败', { instanceKey, err: String(err) });
       return { status: 500 };

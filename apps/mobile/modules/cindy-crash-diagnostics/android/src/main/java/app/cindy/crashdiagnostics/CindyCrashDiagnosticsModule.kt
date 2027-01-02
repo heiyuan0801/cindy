@@ -8,6 +8,13 @@ import kotlinx.coroutines.plus
 class CindyCrashDiagnosticsModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("CindyCrashDiagnostics")
+    Function("runtimeArch") {
+      when (System.getProperty("os.arch")) {
+        "aarch64", "arm64" -> "arm64"
+        "x86_64", "amd64" -> "x64"
+        else -> "other"
+      }
+    }
     val diagnosticsQueue = appContext.backgroundCoroutineScope + Dispatchers.IO.limitedParallelism(1)
 
     OnCreate {

@@ -1,3 +1,4 @@
+import { voiceCallsEnabled } from '@/config/serviceAvailability';
 import { serializeModelRoutes } from '@cindy/maker-shared/model-route';
 import { CompanionImportSheet } from './CompanionImportSheet';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -911,8 +912,8 @@ function CompanionProfileSheetContent(props: CompanionProfileSheetProps) {
         onClose();
       }
     : undefined;
-  const openVoiceSettings = resource?.ref.kind === 'bot' ? () => setModelStage('closing-profile-voice') : undefined;
-  const voiceSettingsSheet = resource?.ref.kind === 'bot' ? (
+  const openVoiceSettings = voiceCallsEnabled && resource?.ref.kind === 'bot' ? () => setModelStage('closing-profile-voice') : undefined;
+  const voiceSettingsSheet = voiceCallsEnabled && resource?.ref.kind === 'bot' ? (
     <MobileVoiceSettingsSheet
       visible={visible && modelStage === 'voice'}
       deviceId={deviceId}

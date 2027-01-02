@@ -1,3 +1,5 @@
+import { openMo } from '@/config/openmo';
+import { remoteDesktopEnabled } from '@/config/serviceAvailability';
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { useNavigationContainerRef, useRouter } from "expo-router";
@@ -42,9 +44,18 @@ export function RemoteDesktopHost({ children }: { children: ReactNode }) {
     auth.isAuthenticated && auth.user?.id
       ? `${auth.user.id}:${auth.accountGeneration}`
       : undefined;
-  const inDesktop = route?.name === REMOTE_DESKTOP_ROUTE;
+  const inDesktop = remoteDesktopEnabled && route?.name === REMOTE_DESKTOP_ROUTE;
+  const routeOwner = useRef<{ key: string; account: string } | null>(null);
+  const staleRoute = openMo && inDesktop && routeOwner.current?.key === route?.key &&
+    routeOwner.current?.account !== account;
+  useEffect(() => {
+    if (!openMo || !NativeRemoteDesktopView) return;
+    if (!inDesktop) routeOwner.current = null;
+    else if (staleRoute) router.replace("/");
+    else if (account && route?.key) routeOwner.current = { key: route.key, account };
+  }, [account, inDesktop, route?.key, router, staleRoute]);
   const routeDevice =
-    inDesktop && typeof params?.deviceId === "string" ? params.deviceId : "";
+    inDesktop && !staleRoute && typeof params?.deviceId === "string" ? params.deviceId : "";
   const routeName =
     typeof params?.deviceName === "string" ? params.deviceName : routeDevice;
   const routeHandoff =

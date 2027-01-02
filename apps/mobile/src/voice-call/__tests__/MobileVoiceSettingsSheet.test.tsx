@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
   invoke: vi.fn(),
+  openMo: false,
   openLink: vi.fn(async () => undefined),
   call: { target: null as object | null, snapshot: { phase: 'idle' } },
   nativeMenu: { value: false },
@@ -27,6 +28,9 @@ vi.mock('@cindy/maker-shared', () => ({ resolveCindyRealtimePerMinuteRange: () =
 vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ accountGeneration: 1 }) }));
 vi.mock('@/auth/authOwnerGeneration', () => ({ subscribeMobileAuthOwner: () => () => undefined }));
 vi.mock('@/config/env', () => ({ getActiveMobileSessionRealm: () => 'global' }));
+vi.mock('@/config/openmo', () => ({
+  get openMo() { return h.openMo ? { voice: true } : undefined; },
+}));
 vi.mock('@/device-link/selfHostedRelayRouting', () => ({ subscribeSelfHostedRelayRoute: () => () => undefined }));
 vi.mock('@/device-link/useDeviceLinkActions', () => ({
   useDeviceLinkActions: () => ({ invoke: h.invoke, openLink: h.openLink }),
@@ -117,6 +121,7 @@ async function open(props: { online?: boolean; onOpenGlobal?(): void } = {}) {
 beforeEach(() => {
   resetVoiceSettingsStore();
   h.invoke.mockReset().mockResolvedValue(current);
+  h.openMo = false;
   h.call = { target: null, snapshot: { phase: 'idle' } };
   h.nativeMenu.value = false;
 });
@@ -193,6 +198,34 @@ it('does not ask an offline computer', async () => {
   await open({ online: false });
   expect(text('notice')).toBe('offline');
   expect(h.invoke).not.toHaveBeenCalled();
+});
+
+it('rechecks the companion settings after OpenMo voice setup on the computer', async () => {
+  h.openMo = true;
+  h.invoke.mockResolvedValueOnce({ ...current, models: [], resolvedDefault: null, globalRealtimeSelection: null });
+  await open();
+  expect(text('notice')).toBe('openMoSetupTitle');
+  await click('settings.voice.recheckModels');
+  expect(requests()).toEqual(Array(2).fill({ op: 'get-settings', botId: 'bot' }));
+  expect(screen.queryByTestId('notice')).toBeNull();
+  expect(text('voiceSettings.voice')).toBe('followGlobal');
+});
+
+it('keeps available models when the chosen call mode has no model in OpenMo', async () => {
+  h.openMo = true;
+  h.invoke.mockResolvedValueOnce({ ...current, globalMode: 'speech' });
+  await open();
+  expect(text('notice')).toBe('openMoSetup');
+  expect(screen.queryByTestId('settings.voice.recheckModels')).toBeNull();
+  await click('voiceSettings.mode');
+  expect(text('option.realtime')).toBe('modeRealtime');
+});
+
+it('keeps the standard no-model hint outside OpenMo', async () => {
+  h.invoke.mockResolvedValueOnce({ ...current, models: [], resolvedDefault: null, globalRealtimeSelection: null });
+  await open();
+  expect(text('notice')).toBe('noModelsHint');
+  expect(screen.queryByTestId('settings.voice.recheckModels')).toBeNull();
 });
 
 it('lets a native menu clear the conversation mode back to the global one', async () => {

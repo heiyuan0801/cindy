@@ -20,6 +20,7 @@ import {
   type PluginSettingsClient,
   type PluginSettingsClientOptions,
 } from "./pluginSettingsClient";
+import type { OpenMoPluginSetup } from "./openMoPluginSettings";
 import { preparePluginSettingsResources } from "./pluginSettingsResources";
 import { settingsInjection } from "./pluginSettingsHtml";
 import { pluginSettingsMediaType } from "./pluginSettingsAssets";
@@ -28,6 +29,7 @@ import { softFocusRingColor } from "./pluginFocusRing";
 const SETTINGS_LOAD_TIMEOUT_MS = 30_000;
 
 export interface PluginSettingsCardProps extends PluginSettingsClientOptions {
+  openMoSetup?: OpenMoPluginSetup;
   active: boolean;
   generation: string | number;
   onError?(
@@ -421,6 +423,7 @@ export function PluginSettingsCard(props: PluginSettingsCardProps) {
           progressClient,
           themeRef.current,
           abort.signal,
+          props.openMoSetup,
         );
         check();
         loadSettled = true;
@@ -466,6 +469,7 @@ export function PluginSettingsCard(props: PluginSettingsCardProps) {
     instanceId,
     expectedInstalledApproval,
     props.generation,
+    props.openMoSetup,
     leaseActive,
     resourceEpoch,
   ]);

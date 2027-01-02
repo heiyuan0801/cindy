@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { onceWebContentsEvent } from '../webContentsEventHubCore.js';
 import {
   registerVoiceConversationIpc,
@@ -1895,6 +1896,30 @@ async function resolveStartableAsrChain(): Promise<VoiceInputProviderKind[]> {
   return startable;
 }
 
+async function resolveVoiceCallAsrChain(): Promise<VoiceInputProviderKind[]> {
+  const mode = IS_OPENMO_DESKTOP ? resolveOfflineVoiceInputMode() : 'off';
+  if (mode === 'blocked') return [];
+  if (mode === 'always') return [LOCAL_ASR_PROVIDER_KIND];
+  const chain = (await resolveStartableAsrChain()).filter((kind) => {
+    const profile = getVoiceInputAsrProfile(kind);
+    return profile.mode !== 'batch-http'
+      && !(kind === 'custom-realtime-asr' && isActiveCustomHttpBatchAsr())
+      && !(IS_OPENMO_DESKTOP && isManagedVoiceAsrProfile(profile));
+  });
+  if (IS_OPENMO_DESKTOP && mode !== resolveOfflineVoiceInputMode()) return [];
+  if (mode === 'fallback' && !chain.includes(LOCAL_ASR_PROVIDER_KIND)) chain.push(LOCAL_ASR_PROVIDER_KIND);
+  return chain;
+}
+
+async function canStartVoiceCallSpeechInput(): Promise<boolean> {
+  const owner = activeOwnerScopeKey();
+  const snapshot = getEffectiveAuxiliaryModelChainSnapshot();
+  assertVoiceInputOwnerScopeCurrent(owner, snapshot);
+  const chain = await resolveVoiceCallAsrChain();
+  assertVoiceInputOwnerScopeCurrent(owner, snapshot);
+  return chain.length > 0;
+}
+
 function readMicrophonePermissionSnapshot(): VoiceInputMicrophonePermissionCache {
   if (process.platform !== 'darwin' && process.platform !== 'win32') {
     return { ok: true, status: 'granted' };
@@ -2435,31 +2460,31 @@ export function registerVoiceInputIpc(): void {
       createAudioGate: (onFiltered) => getSpeakerFilterService().createGate(voiceInputDataStore.getSettings(), onFiltered),
       updateSettings: patch => voiceInputDataStore.updateSettings(patch),
       hasDictation: hasActiveDictationActivity,
-    createProvider: async () => {
-      const owner = activeOwnerScopeKey();
-      const snapshot = getEffectiveAuxiliaryModelChainSnapshot();
-      assertVoiceInputOwnerScopeCurrent(owner, snapshot);
-      const language = resolveAsrLanguageHint(voiceInputDataStore.getSettings().language);
-      const managed = !isVoiceInputByokMode();
-      const chain = (await resolveStartableAsrChain()).filter(
-        (kind) => (
-          getVoiceInputAsrProfile(kind).mode !== 'batch-http'
-          && !(kind === 'custom-realtime-asr' && isActiveCustomHttpBatchAsr())
-        ),
-      );
-      assertVoiceInputOwnerScopeCurrent(owner, snapshot);
-      if (!chain.length || (managed && !isCindyVoiceServiceReady())) throw new Error('ASR unavailable');
-      const context = managed ? new CindyVoiceRunContext(language, undefined) : undefined;
-      return new FallbackAsrProvider(chain.map((kind) => ({
-        kind,
-        create: () => {
-          assertVoiceInputOwnerScopeCurrent(owner, snapshot);
-          if (!context && isAsrProfileRouteDisabled(getVoiceInputAsrProfile(kind))) throw new Error('ASR disabled');
-          return createVoiceInputProvider(kind, language, context);
-        },
-      })), { hedgeDelayMs: context ? null : undefined, sharedAccountRateLimit: Boolean(context) });
-    },
-  }) ?? null;
+      ...(IS_OPENMO_DESKTOP ? { canStartSpeechInput: canStartVoiceCallSpeechInput } : {}),
+      createProvider: async () => {
+        const owner = activeOwnerScopeKey();
+        const snapshot = getEffectiveAuxiliaryModelChainSnapshot();
+        assertVoiceInputOwnerScopeCurrent(owner, snapshot);
+        const language = resolveAsrLanguageHint(voiceInputDataStore.getSettings().language);
+        const managed = !IS_OPENMO_DESKTOP && !isVoiceInputByokMode();
+        const chain = await resolveVoiceCallAsrChain();
+        assertVoiceInputOwnerScopeCurrent(owner, snapshot);
+        if (!chain.length || (managed && !isCindyVoiceServiceReady())) throw new Error('ASR unavailable');
+        const context = managed ? new CindyVoiceRunContext(language, undefined) : undefined;
+        return new FallbackAsrProvider(chain.map((kind) => ({
+          kind,
+          create: () => {
+            assertVoiceInputOwnerScopeCurrent(owner, snapshot);
+            if (IS_OPENMO_DESKTOP) {
+              const mode = resolveOfflineVoiceInputMode();
+              if (mode === 'blocked' || (mode === 'always' && kind !== LOCAL_ASR_PROVIDER_KIND)) throw new Error('ASR disabled');
+            }
+            if (!context && isAsrProfileRouteDisabled(getVoiceInputAsrProfile(kind))) throw new Error('ASR disabled');
+            return createVoiceInputProvider(kind, language, context);
+          },
+        })), { hedgeDelayMs: context ? null : undefined, sharedAccountRateLimit: Boolean(context) });
+      },
+    }) ?? null;
   if (!appRestoreRegistered) {
     appRestoreRegistered = true;
     app.once('before-quit', () => {

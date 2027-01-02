@@ -115,7 +115,7 @@ export function assertEntitlements(entitlements, { pushEnabled, communicationEna
   if (groups) check(matchesSet(entitlements[GROUPS] ?? [], groups), 'Wrong App Groups');
 }
 
-export function assertProfile(profile, { id, team, certificate, now = Date.now() }) {
+export function assertProfile(profile, { id, team, certificate, pushEnabled = false, now = Date.now() }) {
   const rights = profile.Entitlements ?? {};
   check(UUID.test(profile.UUID) && typeof profile.Name === 'string' && profile.Name.trim().length > 0
     && !/[\u0000-\u001f\u007f]/.test(profile.Name) && profile.TeamIdentifier?.includes(team) && rights[TEAM] === team
@@ -123,6 +123,7 @@ export function assertProfile(profile, { id, team, certificate, now = Date.now()
     && !profile.ProvisionedDevices && !profile.ProvisionsAllDevices
     && new Date(profile.ExpirationDate).getTime() > now && profile.DeveloperCertificates?.some(certificate),
   'Wrong, expired or untrusted App Store profile for ' + id);
+  if (pushEnabled) check(rights['aps-environment'] === 'production', 'App Store profile lacks production APNs for ' + id);
 }
 
 export function assertIpaMetadata({ infoPlistJson: info, entitlementsPlistJson: rights, expectedBundleId: id,

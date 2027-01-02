@@ -1,3 +1,4 @@
+import { openMo } from "@/config/openmo";
 import {
   isBoundedPluginResponse,
   isPluginMarketSourceId, isPluginMarketSourceIdentity, isPluginOperationEvidenceId, receivedInstallAttribution,
@@ -244,9 +245,23 @@ export function pluginMarketShowsCommunityNotice(item: ManagedMarketItem): boole
   return pluginMarketPublisher(item) === "community";
 }
 
-export function pluginMarketPublisherKey(item: ManagedMarketItem): string | null {
+export function pluginMarketPresentation(item: ManagedMarketItem, t: Translate) {
   const origin = pluginMarketOrigin(item);
-  return origin ? "plugins.market.publisherDescription." + origin : null;
+  const official = openMo && origin === "official";
+  const id = official && item.namespace == null && item.organizationId == null ? item.ghostId : null;
+  const copy = id === "cindy-web-search"
+    ? { summary: t("plugins.market.openMoSearchSummary"), hint: t("plugins.openMoSearchHint") }
+    : id === "cindy-art"
+      ? { summary: t("plugins.market.openMoArtSummary"), hint: t("plugins.openMoArtHint") }
+      : null;
+  return {
+    origin,
+    publisher: official ? "plugins.market.publisherDescription.openMoOfficial"
+      : origin ? "plugins.market.publisherDescription." + origin : null,
+    line: copy?.summary ?? item.description ?? "",
+    subtitle: copy?.summary ?? pluginMarketSubtitle(item),
+    description: copy?.hint ?? item.description,
+  };
 }
 
 export function pluginMarketTools(manifest: Record<string, unknown> | undefined): Array<{ name: string; description: string }> {

@@ -1,3 +1,5 @@
+import { remoteDesktopEnabled } from '@/config/serviceAvailability';
+import { openMoDesktopAllowed } from '@/remote-desktop/openMoDesktop';
 import { ErrorNotice } from '@/components/ErrorNotice';
 import {
   REMOTE_RESOURCE_INVOKE_CHANNEL,
@@ -728,13 +730,14 @@ function DeviceInformationContent({ deviceId }: { deviceId: string }) {
   ) : null;
 
   const remoteDesktopLabel = t('remoteDesktop.title');
-  const remoteDesktopAction = canOpen ? {
+  const canOpenDesktop = remoteDesktopEnabled && canOpen && !!deviceId && openMoDesktopAllowed(deviceId);
+  const remoteDesktopAction = canOpenDesktop ? {
     label: remoteDesktopLabel,
     onPress: openRemoteDesktop,
     testID: 'deviceInformation.remoteDesktopRow',
   } : undefined;
   const iosRightToolbar = useMemo(() => (
-    Platform.OS === 'ios' && canOpen ? (
+    Platform.OS === 'ios' && canOpenDesktop ? (
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button
           onPress={openRemoteDesktop}
@@ -744,7 +747,7 @@ function DeviceInformationContent({ deviceId }: { deviceId: string }) {
         </Stack.Toolbar.Button>
       </Stack.Toolbar>
     ) : undefined
-  ), [canOpen, openRemoteDesktop, remoteDesktopLabel]);
+  ), [canOpenDesktop, openRemoteDesktop, remoteDesktopLabel]);
 
   return (
     <SafeAreaView

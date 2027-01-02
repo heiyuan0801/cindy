@@ -1,3 +1,5 @@
+import { remoteDesktopEnabled } from '@/config/serviceAvailability';
+import { openMoDesktopAllowed } from '@/remote-desktop/openMoDesktop';
 import type { MobilePluginPublishRequest } from '@cindy/device-link';
 import type { ScrollViewInstance } from 'react-native';
 import { IssueConfirmCard, type MobileIssueConfirmRequest } from './IssueConfirmCard';
@@ -2588,7 +2590,7 @@ function PluginSetupCard({
       {presentation.terminal ? null : (
         <Text style={styles.pluginSetupFootnote}>{t(nativeSetup ? 'plugins.nativeSetupHint' : 'interaction.pluginSetup.completeOnDesktop')}</Text>
       )}
-      {!presentation.terminal && deviceId && !isSharedTaskPeer(deviceId) ? (
+      {remoteDesktopEnabled && !presentation.terminal && deviceId && !isSharedTaskPeer(deviceId) && openMoDesktopAllowed(deviceId) ? (
         <PluginSetupRemoteDesktopButton deviceId={deviceId} busy={busy} />
       ) : null}
       {cancel ? (

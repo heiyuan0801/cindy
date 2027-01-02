@@ -1,3 +1,4 @@
+import { openMoPluginKind } from '../../../shared/openmoPluginDefaults.js';
 import fs from 'node:fs/promises';
 import { GHOST_SCHEME, ghostPanelLoopbackEmbedAllowed, type InstalledGhost, type GhostAppContextResult, type GhostAgentModelsResult, type GhostModelPreferencesResult, type GhostMediaModelsResult, type GhostMediaModelType } from '../../../shared/ghost.js';
 import type { PluginModelPickerResult } from '../../../shared/pluginModelPicker.js';
@@ -205,6 +206,7 @@ export function createGhostPageHandler(ports: GhostPagePorts) {
           readBodyText: () => readBoundedBodyText(request),
           store,
           ghostId: storagePart,
+          usePersonalSearch: openMoPluginKind(ghost) === 'search',
           isCurrent: isRegistrationCurrent,
           log,
         });

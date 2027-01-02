@@ -74,7 +74,7 @@ describe('RemoteVoiceCallBridge', () => {
     }
   });
 
-  async function startMockRealtimeServer() {
+  async function startMockRealtimeServer(modelId: string = CINDY_REALTIME_MODEL_ID) {
     const server = new WebSocketServer({ port: 0 });
     servers.push(server);
     const addr = server.address();
@@ -92,7 +92,7 @@ describe('RemoteVoiceCallBridge', () => {
       });
     });
     return {
-      url: `ws://127.0.0.1:${addr.port}/v1/realtime?model=${CINDY_REALTIME_MODEL_ID}`,
+      url: `ws://127.0.0.1:${addr.port}/v1/realtime?model=${encodeURIComponent(modelId)}`,
       received,
       sendToClient: (event: Record<string, unknown>) => peer?.send(JSON.stringify(event)),
     };
@@ -405,8 +405,17 @@ describe('RemoteVoiceCallBridge', () => {
     expect(resolveRemoteRealtimeSelection({ selection: null, sentencePlayback: true, customized: false }, [])).toBeNull();
   });
 
-  it('probes, starts a remote realtime call, streams uplink/downlink PCM, handles interrupt, and cleans up on controllerGone', async () => {
-    const mockServer = await startMockRealtimeServer();
+  it.each(['gateway', 'OpenMo BYOK'])('probes, starts the %s realtime call, streams uplink/downlink PCM, handles interrupt, and cleans up on controllerGone', async (source) => {
+    const byok = source === 'OpenMo BYOK';
+    const model: RealtimeVoiceModel = byok ? {
+      ...gatewayModel(), id: 'gpt-realtime', providerId: 'openai', providerName: 'OpenAI',
+      name: 'BYOK Realtime', agent: 'codex',
+    } : gatewayModel();
+    const realtimeSelection: RealtimeVoiceSelection | undefined = byok ? {
+      mode: 'realtime', providerId: 'openai', modelId: 'gpt-realtime', agent: 'codex',
+      protocol: 'openai-realtime', voice: 'marin',
+    } : undefined;
+    const mockServer = await startMockRealtimeServer(model.id);
     const createAudioGate = vi.fn(() => undefined);
     const pushed: Array<{ channel: string; payload: RemoteVoiceCallPushPayload }> = [];
     let bridge!: RemoteVoiceCallBridge;
@@ -440,7 +449,10 @@ describe('RemoteVoiceCallBridge', () => {
       assertCompanion: async () => undefined,
       isChangingAccount: () => false,
       readPreference: () => ({ selection: null, sentencePlayback: true, customized: false }),
-      realtimeModels: () => [gatewayModel()],
+      ...(byok ? { readSettings: () => normalizeVoiceInputSettings({
+        voiceCallMode: 'realtime', defaultRealtimeSelection: realtimeSelection,
+      }) } : {}),
+      realtimeModels: () => [model],
       idleTimeoutMs: 60_000,
     });
     bridges.push(bridge);
@@ -454,7 +466,7 @@ describe('RemoteVoiceCallBridge', () => {
       { op: 'probe', botId: 'bot-1', sessionId: 'sess-1' },
       sendPush,
     );
-    expect(probe).toMatchObject({ available: true, modelName: 'Cindy Realtime', voice: 'marin' });
+    expect(probe).toMatchObject({ available: true, modelName: byok ? 'BYOK Realtime' : 'Cindy Realtime', voice: 'marin' });
 
     const started = await bridge.handleInvoke(
       'mobile-1',
@@ -465,7 +477,7 @@ describe('RemoteVoiceCallBridge', () => {
       callId: 'call-1',
       inputGeneration: 0,
       protocol: 'openai-realtime',
-      modelName: 'Cindy Realtime',
+      modelName: byok ? 'BYOK Realtime' : 'Cindy Realtime',
       voice: 'marin',
     });
     expect(createAudioGate).not.toHaveBeenCalled();
@@ -900,6 +912,29 @@ describe('RemoteVoiceCallBridge', () => {
         .resolves.toEqual({ ok: true });
     },
   );
+
+  it('keeps read-aloud available but rejects a speech call before recording when the computer lacks ASR', async () => {
+    const start = vi.fn();
+    const speech = { id: 'gpt-4o-mini-tts', name: 'TTS', providerId: 'openai', providerName: 'OpenAI',
+      agent: 'codex' as const, protocol: 'openai' as const, protocolLocked: true, defaultVoice: 'alloy' };
+    const bridge = new RemoteVoiceCallBridge({
+      service: { isBusy: () => false, start } as unknown as VoiceConversationService,
+      assertCompanion: async () => undefined, assertSession: async () => undefined,
+      supportsReplyPlayback: true, canStartSpeechInput: async () => false, isChangingAccount: () => false,
+      readPreference: () => ({ selection: null, sentencePlayback: true, customized: false }),
+      readSettings: () => normalizeVoiceInputSettings({
+        voiceCallMode: 'speech',
+        conversationSelection: { providerId: 'openai', agent: 'codex', modelId: speech.id, protocol: 'openai', voice: 'alloy' },
+      }),
+      realtimeModels: () => [], speechModels: () => [speech],
+    });
+    bridges.push(bridge);
+    await expect(bridge.handleInvoke('phone', { op: 'probe', sessionId: 'session' }, vi.fn())).resolves
+      .toEqual({ available: false, reason: 'model_unavailable', readAloud: true });
+    await expect(bridge.handleInvoke('phone', { op: 'start', callId: 'phone-call', sessionId: 'session' }, vi.fn()))
+      .rejects.toThrow('model_unavailable');
+    expect(start).not.toHaveBeenCalled();
+  });
 
   it('supports ordinary local sessions, remote speech/TTS streaming with barge-in, get-voices, and v2 global/companion settings', async () => {
     const pushed: Array<{ channel: string; payload: RemoteVoiceCallPushPayload }> = [];

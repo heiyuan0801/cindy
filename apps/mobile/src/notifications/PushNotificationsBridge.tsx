@@ -13,6 +13,7 @@ import { useSelfHostedRelay } from '@/device-link/selfHostedRelay';
 import { useMobileAgentNetPreferences } from '@/device-link/agentNetPreferences';
 import { mobileAgentNetPushScope, mobileAgentNetPushSelected, subscribeMobileAgentNetPushScope } from '@/device-link/agentNetPushRegistry';
 import Notifications from './nativeNotifications';
+import { OpenMoStreamBridge } from './OpenMoStreamBridge';
 import { ChatBackgroundBridge } from './ChatBackgroundBridge';
 import { isNotificationRouteVisible } from './notificationBadge';
 import { notificationRecoveryRoute, parseNotificationResponseDeepLink } from './pushRegistrationModel';
@@ -77,7 +78,7 @@ export function PushNotificationsBridge() {
   }, [language]);
 
   useEffect(() => {
-    if (!isPushSupported()) return;
+    if (!isPushSupported() || (openMo && !openMo.push)) return;
     if (!auth.initialized || !auth.isAuthenticated || !pushAccountId) {
       setPushTaskBadgePreferenceOwner?.('');
       return;
@@ -144,7 +145,7 @@ export function PushNotificationsBridge() {
   }, [auth.user]);
 
   useEffect(() => {
-    if (!isPushSupported()) return;
+    if (!isPushSupported() || (openMo && !openMo.push)) return;
     if (!auth.initialized || !auth.isAuthenticated) return;
     let lastToken: string | undefined;
     let cancelled = false;
@@ -203,7 +204,7 @@ export function PushNotificationsBridge() {
       if (!openMo && handleNotificationActionResponse(response)) return;
       const deepLink = parseNotificationResponseDeepLink(response);
       if (!deepLink) return;
-      const openMoScope = openMo ? notificationScope(response) : null;
+      const openMoScope = openMo ? notificationScope(response, deepLink) : null;
       if (openMo && (!openMoScope || !deepLink.startsWith('/sessions/'))) return;
       const identifier = response.notification.request.identifier;
       const date = response.notification.date;
@@ -244,5 +245,6 @@ export function PushNotificationsBridge() {
     flushPendingDeepLink();
   }, [auth.initialized, auth.isAuthenticated, flushPendingDeepLink, selfHostedRelay]);
 
-  return openMo ? null : <><ChatBackgroundBridge /><NotificationReconciliationBridge /></>;
+  if (openMo) return openMo.androidPushStream ? <OpenMoStreamBridge /> : null;
+  return <><ChatBackgroundBridge /><NotificationReconciliationBridge /></>;
 }

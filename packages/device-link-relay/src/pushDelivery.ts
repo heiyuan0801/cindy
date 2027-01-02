@@ -12,7 +12,7 @@ export interface PushNotice {
 export type DeliveryResult = 'sent' | 'invalid' | 'retry' | 'failed';
 
 export interface PushDelivery {
-  configured(platform: PushBinding['platform']): boolean;
+  configured(platform: PushBinding['platform'], apnsEnv?: PushBinding['apnsEnv']): boolean;
   send(binding: PushBinding, notice: PushNotice): Promise<DeliveryResult>;
 }
 
@@ -26,8 +26,12 @@ const messages = {
   en: { 'session-done': 'Task completed', 'session-error': 'Task could not finish', 'session-needs-reply': 'A task needs your attention' },
 };
 
+export function notificationText(locale: PushBinding['locale'], category: PushNotice['category']) {
+  return messages[locale][category];
+}
+
 export function notificationPayload(binding: PushBinding, notice: PushNotice) {
-  const body = messages[binding.locale][notice.category];
+  const body = notificationText(binding.locale, notice.category);
   const data = {
     deepLink: '/sessions/' + encodeURIComponent(notice.sessionId) + '?deviceId=' + encodeURIComponent(notice.deviceId),
     category: notice.category, sessionId: notice.sessionId, deviceId: notice.deviceId,
@@ -170,11 +174,19 @@ function firebase(env: NodeJS.ProcessEnv): Send | undefined {
 export function createPushDelivery(env: NodeJS.ProcessEnv, invalid: (provider: string) => void): PushDelivery {
   let ios: Send | undefined;
   let android: Send | undefined;
-  try { ios = apple(env); } catch { invalid('apns'); }
+  const scope = env.OPENMO_APNS_ENVIRONMENT;
+  try {
+    if (scope !== undefined && scope !== 'production' && scope !== 'sandbox') throw new Error('Invalid APNs environment');
+    ios = apple(env);
+  } catch { invalid('apns'); }
   try { android = firebase(env); } catch { invalid('fcm'); }
+  const configured: PushDelivery['configured'] = (platform, apnsEnv) => platform === 'ios'
+    ? !!ios && (!scope || !apnsEnv || apnsEnv === scope)
+    : !!android;
   return {
-    configured: platform => !!(platform === 'ios' ? ios : android),
+    configured,
     async send(binding, notice) {
+      if (!configured(binding.platform, binding.apnsEnv ?? 'production')) return 'failed';
       const send = binding.platform === 'ios' ? ios : android;
       return send ? send(binding, notice) : 'failed';
     },

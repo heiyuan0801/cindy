@@ -1,10 +1,16 @@
 // @vitest-environment jsdom
+import { transferableAbortController } from 'node:util';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { forwardRef, useImperativeHandle, useState, useSyncExternalStore } from 'react';
 import { createMemoryRouter, Outlet, RouterProvider, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getDataOwnerGeneration, setDataOwnerGeneration, subscribeDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
 
+const brand = vi.hoisted(() => ({ openMo: false }));
+vi.mock('@cindy/maker-shared/brand-identity', async original => ({
+  ...await original<typeof import('@cindy/maker-shared/brand-identity')>(),
+  get IS_OPENMO_DESKTOP() { return brand.openMo; },
+}));
 const confirmMock = vi.fn();
 
 const stableT = (key: string) => key;
@@ -170,6 +176,10 @@ function renderWithRouter(
 
 describe('SkillhubDetailView route leave confirmation', () => {
   beforeEach(() => {
+    brand.openMo = false;
+    const native = transferableAbortController();
+    vi.stubGlobal('AbortController', native.constructor);
+    vi.stubGlobal('AbortSignal', native.signal.constructor);
     vi.clearAllMocks();
     confirmMock.mockReset();
     setDataOwnerGeneration('owner-a', 1);
@@ -200,6 +210,13 @@ describe('SkillhubDetailView route leave confirmation', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  it('leaves the name and contents of an unregistered OpenMo skill local when viewing it', async () => {
+    brand.openMo = true;
+    renderDetailRoute();
+    expect(await screen.findByText('# ALPHA SKILL MD')).toBeTruthy();
+    expect(window.electronAPI.skillhub.info).not.toHaveBeenCalled();
   });
 
   it('asks for confirmation when leaving via sidebar with unsaved edits and keeps the draft if cancelled', async () => {

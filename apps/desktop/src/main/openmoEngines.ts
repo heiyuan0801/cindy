@@ -3,8 +3,8 @@ import engines from './openmo-engines.json';
 declare const __OPENMO_ENGINE_MIRROR__: string | null;
 
 export function pinnedOpenMoEngines(platform: string) {
-  if (platform !== 'darwin-arm64' && platform !== 'darwin-x64') return null;
-  return structuredClone(engines[platform]);
+  if (!Object.hasOwn(engines, platform)) return null;
+  return structuredClone(engines[platform as keyof typeof engines]);
 }
 
 export function openMoMirrorUrl(value?: string): string | null {
@@ -17,6 +17,6 @@ export function openMoMirrorUrl(value?: string): string | null {
 }
 
 export function openMoEngineMirror(platform: string): string | null {
-  if (platform !== 'darwin-arm64' && platform !== 'darwin-x64') return null;
-  return typeof __OPENMO_ENGINE_MIRROR__ === 'string' ? __OPENMO_ENGINE_MIRROR__ : null;
+  if (!Object.hasOwn(engines, platform)) return null;
+  return typeof __OPENMO_ENGINE_MIRROR__ === 'string' ? openMoMirrorUrl(__OPENMO_ENGINE_MIRROR__) : null;
 }

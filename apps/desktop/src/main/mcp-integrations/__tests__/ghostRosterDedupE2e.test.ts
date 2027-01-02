@@ -8,6 +8,12 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GhostRosterOptions } from 'cindy-tools';
 import type { InstalledGhost } from '../../../shared/ghost.js';
 
+const clientBrand = vi.hoisted(() => ({ openMo: false }));
+vi.mock('@cindy/maker-shared/brand-identity', async original => ({
+  ...await original<typeof import('@cindy/maker-shared/brand-identity')>(),
+  get IS_OPENMO_DESKTOP() { return clientBrand.openMo; },
+}));
+
 const testState = vi.hoisted(() => ({
   userDataDir: '',
   ghosts: [] as InstalledGhost[],
@@ -303,6 +309,22 @@ describe('ClaudeCodeAgent → Desktop cindy provider → getCindyGhostsMcpDeps �
       getGhostRosterPrompt,
     });
   }
+
+  it('uses configured web search with explicit URL consent for verified OpenMo installs', () => {
+    const search = makeInstalledGhost('cindy-web-search', { whenToUse: 'Default: Cindy AI', publicMarket: true });
+    testState.ghosts = [{ ...search, builtin: true }];
+    try {
+      clientBrand.openMo = true;
+      const { prompt } = getGhostRosterSnapshot({ workingDir: workdir });
+      expect(prompt).toContain('Brave');
+      expect(prompt).toContain('明确确认可将完整网址');
+      expect(prompt).not.toContain('Default: Cindy AI');
+      testState.ghosts = [search];
+      expect(getGhostRosterSnapshot({ workingDir: workdir }).prompt).toContain('Default: Cindy AI');
+    } finally {
+      clientBrand.openMo = false;
+    }
+  });
 
   it('deduplicates ghost_list through real Desktop cindy provider when system prompt matches and keeps live discovery', async () => {
     const positiveReadBrief = vi.fn(() => 'unused-brief');

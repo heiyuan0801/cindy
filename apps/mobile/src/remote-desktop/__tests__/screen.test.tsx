@@ -27,6 +27,8 @@ import {
   resetAppForegroundStateForTests,
 } from "@/platform/appForegroundState";
 import { goBackGuarded } from "@/utils/backGuard";
+import { setMobileAuthOwner, getMobileAuthOwner } from "@/auth/authOwnerGeneration";
+import { setActiveSelfHostedRelay } from "@/device-link/selfHostedRelayRouting";
 import { resolveMobileInvokeTimeoutMs } from "@/device-link/invokeTimeouts";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { withTiming } from "react-native-reanimated";
@@ -157,6 +159,9 @@ vi.mock("../usePictureInPicturePreference", () => ({
 }));
 
 const fixture = vi.hoisted(() => ({
+  openMo: false,
+  simulator: false,
+  alternateLocale: false,
   nativeMedia: false,
   iosVersion: 26,
   pipEnabled: false,
@@ -339,9 +344,17 @@ vi.mock("react-native-safe-area-context", async () => {
   };
 });
 vi.mock("react-i18next", () => {
-  const t = (key: string, options?: { value?: string }) =>
-    key === "remoteDesktop.packetLoss" ? `${key} ${options?.value}` : key;
-  return { useTranslation: () => ({ t, i18n: { resolvedLanguage: "en" } }) };
+  const t = (key: string, options?: { value?: string; count?: number }) => {
+    if (key === "remoteDesktop.fps") return `${options?.count} FPS`;
+    return key === "remoteDesktop.packetLoss" ? `${key} ${options?.value}` : key;
+  };
+  const alternate: typeof t = (...args) => t(...args);
+  return {
+    useTranslation: () => ({
+      t: fixture.alternateLocale ? alternate : t,
+      i18n: { resolvedLanguage: fixture.alternateLocale ? "fr" : "en" },
+    }),
+  };
 });
 vi.mock("expo-modules-core", () => ({
   requireOptionalNativeModule: (name: string) =>
@@ -351,6 +364,7 @@ vi.mock("expo-modules-core", () => ({
 }));
 vi.mock("../../../modules/cindy-remote-presentation/src", () => ({
   remotePresentation: {
+    get isSimulator() { return fixture.simulator; },
     playback: fixture.playback,
     keyFeedback: fixture.keyFeedback,
     keyFeedbackForSkin: fixture.keyFeedbackForSkin,
@@ -516,11 +530,18 @@ vi.mock("@/device-link/DeviceLinkContext", () => ({
       new Map(fixture.linkReading ? ids.map((id) => [id, fixture.linkReading]) : []),
   }),
 }));
+vi.mock("@/config/openmo", async original => ({
+  ...await original<typeof import("@/config/openmo")>(),
+  get openMo() {
+    return fixture.openMo ? { remoteDesktop: true, relay: "https://relay.example.test" } : undefined;
+  },
+}));
 vi.mock("@/auth/AuthContext", () => ({
-  useAuth: () => ({ apiFetch: fixture.apiFetch }),
+  useAuth: () => ({ apiFetch: fixture.apiFetch, isAuthenticated: true, accountGeneration: getMobileAuthOwner().generation }),
 }));
 vi.mock("@/config/env", () => ({
   DEVICE_LINK_API_BASE_URL: "https://relay.example.test",
+  setDeviceLinkApiBaseOverride: vi.fn(),
 }));
 vi.mock("../PermissionGuide", () => ({
   PermissionGuide: (p: any) => {
@@ -589,6 +610,8 @@ beforeEach(async () => {
   );
   fixture.foregroundSnapshot.mockReset().mockResolvedValue(null);
   fixture.nativeMedia = false;
+  fixture.simulator = false;
+  fixture.alternateLocale = false;
   fixture.iosVersion = 26;
   fixture.pipEnabled = false;
   fixture.nativeReceive.mockReset().mockResolvedValue(undefined);
@@ -688,6 +711,241 @@ const connect = async () => {
     });
   });
 };
+
+describe("OpenMo desktop session boundaries", () => {
+  const route = {
+    baseUrl: "https://relay.example.test", official: true, credential: "fixture-grant", name: "OpenMo",
+    relayId: "fixture", signing: { deviceId: "phone", ownerPublicKey: "fixture", seed: "fixture" },
+  } as const;
+  beforeEach(() => {
+    act(() => root.render(null));
+    fixture.openMo = true;
+    setMobileAuthOwner("42");
+    setActiveSelfHostedRelay(route);
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    act(() => root.render(null));
+    fixture.openMo = false;
+    setMobileAuthOwner(null);
+    setActiveSelfHostedRelay(null);
+  });
+
+  const audioKey = "cindy.mobile.remote-desktop.audio.v1";
+  const mediaEvent = (data: object) => act(async () => {
+    fixture.nativeMessage!({ nativeEvent: { data: JSON.stringify({ epoch: "lease", ...data }) } });
+  });
+  const startAudioHost = async () => {
+    fixture.trickleIce = true;
+    fixture.nativeMedia = true;
+    fixture.systemAudio = true;
+    await act(async () => root.render(<RemoteDesktopScreen />));
+    await connect();
+  };
+  const offerAudio = async (attemptId: string) => {
+    await mediaEvent({ type: "iceConfig", attemptId });
+    await mediaEvent({ type: "offer", sdp: "sdp", attemptId });
+    return requests().findLast(r => r.op === "offer" && r.attemptId === attemptId)?.settings.audio;
+  };
+
+  it("disables native simulator audio despite a saved opt-in and keeps silent video and PiP", async () => {
+    fixture.simulator = true;
+    storage.items.set(audioKey, "true");
+    await startAudioHost();
+    expect(sent().find(m => m.type === "init")).toMatchObject({ audio: false });
+    expect(await offerAudio("quiet")).toBe(false);
+    await mediaEvent({ type: "streaming" });
+    await mediaEvent({ type: "pipCapability", supported: true });
+    act(() => button("operations").click());
+    expect(button("sound").disabled).toBe(true);
+    await act(async () => button("smallWindow").click());
+    expect(fixture.pipEnabled).toBe(true);
+    act(() => button("displaySettings").click());
+    await act(async () => button("hd").click());
+    expect(sent().findLast(m => m.type === "videoSettings")).toMatchObject({ audio: false });
+    expect(await offerAudio("quality")).toBe(false);
+    expect(fixture.playback).not.toHaveBeenCalledWith(true);
+    expect(fixture.nativeReceive).not.toHaveBeenCalledWith(expect.objectContaining({ audio: true }));
+    expect(storage.items.get(audioKey)).toBe("true");
+  });
+
+  it("starts the Android viewer muted and negotiates audio only after the user enables it", async () => {
+    fixture.platform = "android";
+    fixture.systemAudio = true;
+    await act(async () => root.render(<RemoteDesktopScreen />));
+    await connect();
+    expect(sent().find(m => m.type === "init")).toMatchObject({ audio: false });
+    await viewerMessage({ type: "iceConfig", attemptId: "muted" });
+    await viewerMessage({ type: "offer", attemptId: "muted", sdp: "sdp" });
+    expect(requests().findLast(r => r.op === "offer").settings.audio).toBe(false);
+    expect(fixture.playback).not.toHaveBeenCalledWith(true);
+    await viewerMessage({ type: "streaming" });
+    act(() => button("operations").click());
+    await act(async () => button("sound").click());
+    expect(sent().findLast(m => m.type === "videoSettings")).toMatchObject({ audio: true });
+    expect(storage.items.get(audioKey)).toBe("true");
+  });
+
+  it("starts muted on a phone and restores only the user's audio opt-in on reconnect", async () => {
+    await startAudioHost();
+    expect(sent().find(m => m.type === "init")).toMatchObject({ audio: false });
+    expect(await offerAudio("first")).toBe(false);
+    expect(fixture.playback).not.toHaveBeenCalledWith(true);
+    expect(storage.items.has(audioKey)).toBe(false);
+    await mediaEvent({ type: "streaming" });
+    act(() => button("operations").click());
+    expect(button("sound").disabled).toBe(false);
+    await act(async () => button("sound").click());
+    expect(fixture.playback).toHaveBeenCalledWith(true);
+    expect(sent().findLast(m => m.type === "videoSettings")).toMatchObject({ audio: true });
+    expect(await offerAudio("opt-in")).toBe(true);
+    expect(storage.items.get(audioKey)).toBe("true");
+    act(() => root.render(null));
+    fixture.playback.mockClear();
+    await startAudioHost();
+    expect(sent().findLast(m => m.type === "init")).toMatchObject({ audio: true });
+    expect(fixture.playback).toHaveBeenCalledWith(true);
+  });
+
+  it("prepares PiP on a muted phone only while enabled without requesting desktop sound", async () => {
+    await startAudioHost();
+    await mediaEvent({ type: "pipCapability", supported: true });
+    act(() => button("operations").click());
+    expect(fixture.playback).not.toHaveBeenCalledWith(true);
+    await act(async () => button("smallWindow").click());
+    expect(fixture.playback).toHaveBeenLastCalledWith(true);
+    expect(await offerAudio("pip")).toBe(false);
+    await act(async () => button("smallWindow").click());
+    expect(fixture.playback).toHaveBeenLastCalledWith(false);
+    expect(storage.items.has(audioKey)).toBe(false);
+  });
+
+  const stopAtHeartbeat = async () => {
+    const original = fixture.invoke.getMockImplementation()!;
+    fixture.invoke.mockImplementation((...args) =>
+      args[2][0].op === "heartbeat"
+        ? Promise.reject(new Error("DESKTOP_STOPPED"))
+        : original(...args),
+    );
+    await act(async () => vi.advanceTimersByTimeAsync(30_000));
+  };
+
+  it("announces a host stop once across language and foreground changes until an explicit retry", async () => {
+    await act(async () => root.render(<RemoteDesktopScreen />));
+    await connect();
+    await stopAtHeartbeat();
+    expect(fixture.alert).toHaveBeenCalledTimes(1);
+    fixture.alternateLocale = true;
+    await act(async () => root.render(<RemoteDesktopScreen />));
+    for (const state of ["inactive", "background", "active"] as const) {
+      await act(async () => {
+        AppState.currentState = state;
+        fixture.appState!(state);
+      });
+    }
+    await act(async () => vi.advanceTimersByTimeAsync(30_000));
+    expect(fixture.alert).toHaveBeenCalledTimes(1);
+    expect(requests().filter(r => r.op === "start")).toHaveLength(1);
+    expect(host.textContent).toContain("remoteDesktop.hostDisconnected");
+    await act(async () => button("connect").click());
+    await act(async () => vi.advanceTimersByTimeAsync(30_000));
+    expect(requests().filter(r => r.op === "start")).toHaveLength(2);
+    expect(fixture.alert).toHaveBeenCalledTimes(2);
+  });
+
+  it("coalesces simultaneous frame and heartbeat stops received while inactive", async () => {
+    await act(async () => root.render(<RemoteDesktopScreen />));
+    await connect();
+    const original = fixture.invoke.getMockImplementation()!;
+    const failures = new Map<string, (error: Error) => void>();
+    fixture.invoke.mockImplementation((...args) => {
+      const op = args[2][0].op;
+      if (op === "frame" || op === "heartbeat")
+        return new Promise((_, reject) => failures.set(op, reject));
+      return original(...args);
+    });
+    await act(async () => vi.advanceTimersByTimeAsync(3100));
+    expect([...failures.keys()].sort()).toEqual(["frame", "heartbeat"]);
+    await act(async () => {
+      AppState.currentState = "inactive";
+      fixture.appState!("inactive");
+      for (const reject of failures.values()) reject(new Error("DESKTOP_STOPPED"));
+    });
+    expect(fixture.alert).not.toHaveBeenCalled();
+    expect(requests().filter(r => r.op === "stop")).toHaveLength(1);
+    await act(async () => {
+      AppState.currentState = "active";
+      fixture.appState!("active");
+    });
+    expect(fixture.alert).toHaveBeenCalledTimes(1);
+    expect(fixture.alert).toHaveBeenCalledWith("remoteDesktop.disconnected", "remoteDesktop.hostDisconnected");
+    expect(requests().filter(r => r.op === "start")).toHaveLength(1);
+  });
+
+  it("releases a disconnected session exactly once when leaving the retained iOS viewer", async () => {
+    const onEnded = vi.fn();
+    const render = (focused: boolean) => act(async () => root.render(
+      <RemoteDesktopSession deviceId="computer" deviceName="Mac" focused={focused}
+        onBack={vi.fn()} onEnded={onEnded} />,
+    ));
+    await render(true);
+    await connect();
+    await stopAtHeartbeat();
+    expect(onEnded).not.toHaveBeenCalled();
+    await render(false);
+    expect(onEnded).toHaveBeenCalledTimes(1);
+    await render(true);
+    await render(false);
+    expect(fixture.alert).toHaveBeenCalledTimes(1);
+    expect(onEnded).toHaveBeenCalledTimes(1);
+    expect(requests().filter(r => r.op === "start")).toHaveLength(1);
+  });
+
+  it.each(["logout", "switch", "route"])("cancels ICE and removes the viewer on %s", async change => {
+    let finish!: (v: unknown) => void;
+    fixture.apiFetch.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+    await act(async () => root.render(<RemoteDesktopScreen />));
+    await connect();
+    await viewerMessage({ type: "iceConfig", attemptId: "pending" });
+    expect(fixture.apiFetch).toHaveBeenCalled();
+    const opts = fixture.apiFetch.mock.calls.at(-1)![1];
+    expect(opts.signal.aborted).toBe(false);
+    expect(() => opts.assertCurrent()).not.toThrow();
+    await act(async () => {
+      if (change === "route") setActiveSelfHostedRelay({ ...route, credential: "next-grant" });
+      else setMobileAuthOwner(change === "switch" ? "43" : null);
+    });
+    expect(opts.signal.aborted).toBe(true);
+    expect(() => opts.assertCurrent()).toThrow("ACCESS_REVOKED");
+    expect(goBackGuarded).toHaveBeenCalledOnce();
+    await act(async () => finish({ iceServers: [], expiresAt: null }));
+    expect(sent().filter(item => item.type === "iceConfig")).toHaveLength(0);
+  });
+
+  it("blocks a shared route before opening the host", async () => {
+    setActiveSelfHostedRelay({ ...route, shared: { ownerName: "other" } });
+    await act(async () => root.render(<RemoteDesktopScreen />));
+    expect(fixture.openLink).not.toHaveBeenCalled();
+    expect(fixture.invoke).not.toHaveBeenCalled();
+    expect(goBackGuarded).toHaveBeenCalledOnce();
+  });
+
+  it("uses a fresh ICE request for the new account after the first account receives a 404", async () => {
+    fixture.apiFetch.mockRejectedValue(Object.assign(new Error("not configured"), { status: 404 }));
+    await act(async () => root.render(<RemoteDesktopScreen />));
+    await connect();
+    await viewerMessage({ type: "iceConfig", attemptId: "first" });
+    expect(fixture.apiFetch).toHaveBeenCalledTimes(1);
+    await act(async () => setMobileAuthOwner("43"));
+    act(() => root.render(null));
+    setActiveSelfHostedRelay({ ...route, credential: "new-grant" });
+    fixture.apiFetch.mockResolvedValue({ iceServers: [], expiresAt: null });
+    await act(async () => root.render(<RemoteDesktopScreen />));
+    await connect();
+    await viewerMessage({ type: "iceConfig", attemptId: "second" });
+    expect(fixture.apiFetch).toHaveBeenCalledTimes(2);
+  });
+});
 
 describe("Windows privacy before desktop delivery", () => {
   const key = "cindy.mobile.remote-desktop.privacy-screen.v1.computer";
@@ -4124,6 +4382,19 @@ describe("remote desktop controls", () => {
     expect(host.textContent).toContain(
       "remoteDesktop.connectionRouteRelayUnavailable",
     );
+    fixture.openMo = true;
+    try {
+      for (const route of ["auto", "preferDirect", "relay"] as const) {
+        renderRoute(route, false);
+        expect(host.textContent).toContain("remoteDesktop.openMoDirectOnly");
+        const blocked = host.querySelectorAll<HTMLButtonElement>('[data-testid="remoteDesktop.connectionRouteControl"] button')[3]!;
+        expect(blocked.disabled).toBe(true);
+        act(() => blocked.click());
+        expect(onConnectionRoute).toHaveBeenLastCalledWith("preferDirect");
+      }
+      renderRoute("auto", true);
+      expect(host.textContent).not.toContain("remoteDesktop.openMoDirectOnly");
+    } finally { fixture.openMo = false; }
   });
 
   it("offers viewer sizing only with host support and active control", () => {

@@ -196,6 +196,7 @@
   "switchToAuto": "Cambiar a automático",
   "routeRelay": "Retransmisión",
   "connectionRouteHint": "Auto se adapta a la red. Cambia a Retransmisión si la conexión directa entre regiones va lenta.",
+  "openMoDirectOnly": "La retransmisión de vídeo no está disponible. Usa la misma red wifi en ambos dispositivos o una red que permita la conexión directa. Algunas redes móviles necesitan TURN.",
   "connectionRouteRelayUnavailable": "No hay ninguna retransmisión configurada en esta red. Se ha vuelto a la conexión directa.",
   "resolution": "Resolución de la computadora",
   "settingUnsupported": "Esta computadora aún no admite esta configuración",

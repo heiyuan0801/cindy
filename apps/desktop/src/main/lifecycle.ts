@@ -408,6 +408,20 @@ let _isDisposing = false;
 let _quitTimeoutMs = 2000;
 let _disposeStarted: Promise<void> | null = null;
 
+type RendererRecoveryListener = (reason: 'crashed' | 'oom') => void;
+const rendererRecoveryListeners = new Set<RendererRecoveryListener>();
+
+export function onMainRendererRecovery(listener: RendererRecoveryListener): () => void {
+  rendererRecoveryListeners.add(listener);
+  return () => { rendererRecoveryListeners.delete(listener); };
+}
+
+function reportMainRendererRecovery(reason: 'crashed' | 'oom'): void {
+  for (const listener of rendererRecoveryListeners) {
+    try { listener(reason); } catch { log.warn('renderer recovery listener failed'); }
+  }
+}
+
 type FatalShutdownListener = (reason: string) => void;
 const fatalShutdownListeners: FatalShutdownListener[] = [];
 
@@ -1087,8 +1101,14 @@ export function installQuitHandler(timeoutMs = 2000): void {
           : 'unregistered';
     if (details.reason === 'killed' && !_isDisposing && reloadMainRendererAfterExternalKill(webContents)) return;
     if (details.reason === 'killed' && !_isDisposing && retireSecondaryWindowAfterExternalKill(webContents)) return;
-    if (details.reason === 'crashed' && !_isDisposing && recoverMainRendererAfterCrash(webContents, details)) return;
-    if (details.reason === 'oom' && !_isDisposing && recoverMainRendererAfterOom(webContents)) return;
+    if (details.reason === 'crashed' && !_isDisposing && recoverMainRendererAfterCrash(webContents, details)) {
+      reportMainRendererRecovery('crashed');
+      return;
+    }
+    if (details.reason === 'oom' && !_isDisposing && recoverMainRendererAfterOom(webContents)) {
+      reportMainRendererRecovery('oom');
+      return;
+    }
     if (details.reason !== 'oom' && !_isDisposing && retireSecondaryWindowAfterRendererGone(webContents, details)) return;
     armShutdownHardKillWatchdog();
     log.error(

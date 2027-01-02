@@ -35,6 +35,8 @@ import {
   shouldShowIosBetaWebsiteHint,
 } from '@/settings/betaPreviewHint';
 import { AutoDiagnosticsGroup } from '@/settings/AutoDiagnosticsGroup';
+import { OpenMoVersionGroup } from '@/settings/OpenMoVersionGroup';
+import { OpenMoCrashGroup } from '@/settings/OpenMoCrashGroup';
 import { SettingsSubpage } from '@/settings/SettingsSubpage';
 import {
   ActionInfoRow,
@@ -101,7 +103,7 @@ export default function AboutSettingsScreen() {
   const {
     enabled: tfUpdateCheckEnabled,
     checkNow: checkTestFlightUpdate,
-  } = useTestFlightUpdatePrompt({ auto: false });
+  } = useTestFlightUpdatePrompt({ auto: false, enabled: !openMo });
   const tfUpdateState = useTestFlightUpdateState();
   const tfAvailableTarget = tfUpdateState.available;
   const playManagedUpdates = Platform.OS === 'android' && isGooglePlayInstallation();
@@ -200,6 +202,7 @@ export default function AboutSettingsScreen() {
   ]);
 
   useEffect(() => {
+    if (openMo) return;
     let cancelled = false;
     const sync = () => {
       if (cancelled) return;
@@ -306,6 +309,7 @@ export default function AboutSettingsScreen() {
   }, [push]);
   return (
     <SettingsSubpage testID="settings.about" title={t('settings.aboutCindy.title')}>
+      {openMo ? <OpenMoVersionGroup version={appVersion} review={REVIEW_MODE} /> : (
       <SettingsGroup
         footer={updateMethodHint}
         footerAction={showIosBetaWebsiteHint ? {
@@ -378,6 +382,7 @@ export default function AboutSettingsScreen() {
           />
         ) : null}
       </SettingsGroup>
+      )}
 
       {!openMo && !REVIEW_MODE ? (
         <SettingsGroup
@@ -424,7 +429,7 @@ export default function AboutSettingsScreen() {
         ) : null}
       </SettingsGroup>
 
-      <SettingsGroup
+      {!openMo && <SettingsGroup
         footer={t('settings.legal.analyticsHint')}
         messages={[analyticsMessage ? { text: analyticsMessage, testID: 'settings.analyticsMessage' } : null]}
       >
@@ -438,8 +443,8 @@ export default function AboutSettingsScreen() {
           testID="settings.analyticsToggleRow"
           value={analyticsEnabled}
         />
-      </SettingsGroup>
-      {analyticsCustomized ? (
+      </SettingsGroup>}
+      {!openMo && analyticsCustomized ? (
         <SettingsGroup>
           <ActionInfoRow
             accessibilityLabel={t('settings.legal.analyticsReset')}
@@ -452,7 +457,7 @@ export default function AboutSettingsScreen() {
         </SettingsGroup>
       ) : null}
 
-      <AutoDiagnosticsGroup />
+      {openMo ? <OpenMoCrashGroup /> : <AutoDiagnosticsGroup />}
 
       <SettingsGroup testID="settings.debugGroup">
         <ActionInfoRow

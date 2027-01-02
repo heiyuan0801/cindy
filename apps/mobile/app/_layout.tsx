@@ -1,3 +1,4 @@
+import { voiceCallsEnabled } from '@/config/serviceAvailability';
 import { openMo } from '@/config/openmo';
 import { useCarPlayLaunchGate } from '@/carplay/useCarPlayLaunchGate';
 import { CarPlayCompanionBridge } from '@/carplay/CarPlayCompanionBridge';
@@ -378,11 +379,11 @@ function NavigationGate() {
         </McpAppViewsProvider>
       </RemoteDesktopHost>
       <TaskArchiveUndoHost />
-      <MobileVoiceCallHost />
+      {voiceCallsEnabled && <MobileVoiceCallHost />}
       {(!openMo || openMo.chat) && <ChatInviteHost ready={auth.initialized && auth.isAuthenticated
         && segments[0] !== '(auth)' && segments[0] !== 'add-account'} />}
-      <GiftCardHost ready={auth.initialized && auth.isAuthenticated
-        && segments[0] !== '(auth)' && segments[0] !== 'add-account'} />
+      {!openMo && <GiftCardHost ready={auth.initialized && auth.isAuthenticated
+        && segments[0] !== '(auth)' && segments[0] !== 'add-account'} />}
     </NavigationThemeProvider>
   );
 }
@@ -532,7 +533,7 @@ function RootAfterUpdateChannel({ channel }: { channel: UpdateChannel }) {
   return (
     <AuthProvider>
       <AuthHandoffBridge />
-      {(!openMo || openMo.push) && <PushNotificationsBridge />}
+      {(!openMo || openMo.push || (Platform.OS === 'android' && openMo.androidPushStream)) && <PushNotificationsBridge />}
       <DeviceLinkProvider>
         {!openMo && <NotificationActionBridge />}
         {!openMo && <TaskBadgeBridge />}

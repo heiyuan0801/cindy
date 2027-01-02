@@ -1,3 +1,4 @@
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { buildSharedTaskInvitationLink, createSharedTaskApi, parseSharedTaskInvitation, sharedTaskAccountName, SharedTaskScopeChangedError, type SharedTaskListItem } from '@cindy/device-link';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { activeOwnerScopeKey, isAppSessionBoundaryPending } from '../appSessionState.js';
@@ -30,6 +31,7 @@ export function forgetSharedTaskList(): void {
 
 const accountApi = createSharedTaskApi({
   captureScope() {
+    if (IS_OPENMO_DESKTOP) throwIpcError('UNSUPPORTED_CAPABILITY', 'Shared tasks are unavailable in OpenMo');
     const key = activeOwnerScopeKey();
     const endpoint = getClientEndpoint('deviceLinkApiBaseUrl');
     const selection = agentNetSelectionKey();
@@ -96,6 +98,7 @@ const accountApi = createSharedTaskApi({
 export const sharedTaskApi = {
   ...accountApi,
   list(): Promise<SharedTaskListItem[]> {
+    if (IS_OPENMO_DESKTOP) return Promise.resolve([]);
     if (callerGuard.getStore()) return accountApi.list();
     if (!getAuthState().isAuthenticated || isAppSessionBoundaryPending()) return accountApi.list();
     const key = [activeOwnerScopeKey(), getActiveAuthRealm(), getClientEndpoint('deviceLinkApiBaseUrl'), agentNetSelectionKey()].join('\n');
@@ -108,6 +111,7 @@ export const sharedTaskApi = {
     return entry.result;
   },
   async invite(sharedTaskId: string) {
+    if (IS_OPENMO_DESKTOP) throwIpcError('UNSUPPORTED_CAPABILITY', 'Shared tasks are unavailable in OpenMo');
     const endpoint = getClientEndpoint('deviceLinkApiBaseUrl');
     const result = await accountApi.invite(sharedTaskId);
     const region = import.meta.env.VITE_CINDY_AUTH_REGION;
@@ -116,6 +120,7 @@ export const sharedTaskApi = {
       ?? buildSharedTaskInvitationLink(result.invitation, endpoint, app) };
   },
   async join(input: string, _displayName: string) {
+    if (IS_OPENMO_DESKTOP) throwIpcError('UNSUPPORTED_CAPABILITY', 'Shared tasks are unavailable in OpenMo');
     const value = await joinAgentNetSharedTask(input, sharedTaskAccountName(getAuthState().user?.name));
     if (value) { forgetSharedTaskList(); return value; }
     const parsed = parseSharedTaskInvitation(input, getClientEndpoint('deviceLinkApiBaseUrl'));
@@ -125,7 +130,7 @@ export const sharedTaskApi = {
 };
 
 export function captureSharedTaskBoundaryClose(ownerAccountId: string, region: ReturnType<typeof getActiveAuthRealm>) {
-  if (getCurrentUserId() !== ownerAccountId || getActiveAuthRealm() !== region) return null;
+  if (IS_OPENMO_DESKTOP || getCurrentUserId() !== ownerAccountId || getActiveAuthRealm() !== region) return null;
   const token = getAccessToken();
   if (!token) return null;
   const endpoint = getClientEndpoint('deviceLinkApiBaseUrl');

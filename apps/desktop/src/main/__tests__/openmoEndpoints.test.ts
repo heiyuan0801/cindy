@@ -1,10 +1,11 @@
 import { expect, it, vi } from 'vitest';
 
+const appState = vi.hoisted(() => ({ isPackaged: true }));
 const netRequest = vi.hoisted(() => vi.fn());
 const showMessageBoxSync = vi.hoisted(() => vi.fn());
 
 vi.mock('electron', () => ({
-  app: { isPackaged: true },
+  app: appState,
   dialog: { showMessageBoxSync },
   net: { request: netRequest },
   clipboard: {},
@@ -16,10 +17,12 @@ vi.mock('../logger', () => ({
   getLogDir: vi.fn(),
 }));
 
-it('starts packaged OpenMo without fetching configuration, including both session realms', async () => {
+it.each([true, false])('starts OpenMo without fetching configuration in either realm, packaged=%s', async packaged => {
+  appState.isPackaged = packaged;
   vi.stubGlobal('__OPENMO_DESKTOP__', true);
+  vi.stubEnv('VITE_CINDY_AUTH_REGION', 'dev');
   vi.stubEnv('XDT_ENDPOINTS_CDN', '1');
-  vi.stubEnv('XDT_ENDPOINT_MANIFEST_FILE', '/not/a/valid/profile');
+  vi.stubEnv('XDT_ENDPOINT_MANIFEST_FILE', packaged ? '/not/a/valid/profile' : undefined);
   try {
     const service = await import('../clientEndpointsService');
     await expect(service.initClientEndpoints()).resolves.toBe(true);
@@ -33,9 +36,16 @@ it('starts packaged OpenMo without fetching configuration, including both sessio
     for (const region of ['global', 'cn'] as const) {
       const loaded = await service.loadClientEndpointsForRealm(region, 'read-only');
       expect(loaded).toEqual(service.getResolvedClientEndpoints());
-      expect(loaded.cdnBaseUrl).toMatch(/^https:\/\//);
-      expect(loaded.pluginApiBaseUrl).toBe('https://relay.openmo.dev');
-      expect(loaded.githubApiBaseUrl).toMatch(/^https:\/\//);
+      expect(Object.keys(loaded)).toHaveLength(27);
+      expect(Object.isFrozen(loaded)).toBe(true);
+      expect(Object.fromEntries(Object.entries(loaded).filter(([, url]) => url !== ''))).toEqual({
+        websiteUrl: 'https://openmo.dev',
+        deviceLinkApiBaseUrl: 'https://relay.openmo.dev',
+        pluginApiBaseUrl: 'https://relay.openmo.dev',
+        cdnBaseUrl: 'https://relay.openmo.dev/cdn',
+        cindySkillHubApiBaseUrl: 'https://relay.openmo.dev',
+      });
+      expect(loaded.githubApiBaseUrl).toBe('');
       expect(loaded.chatApiBaseUrl).toBe('');
       service.activateClientEndpointRealm(region);
       expect(service.getClientEndpoint('chatApiBaseUrl')).toBe('');
@@ -50,6 +60,7 @@ it('starts packaged OpenMo without fetching configuration, including both sessio
     expect(netRequest).not.toHaveBeenCalled();
     expect(showMessageBoxSync).not.toHaveBeenCalled();
   } finally {
+    appState.isPackaged = true;
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   }

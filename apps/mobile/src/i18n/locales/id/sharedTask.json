@@ -1,4 +1,6 @@
 {
+  "connectionUnavailable": "Berbagi tugas tidak tersedia di koneksi ini. Anda tetap dapat melihat tugas di komputer yang terhubung dengan akun yang sama.",
+  "agentNetBuildDisabled": "Tugas bersama ini memerlukan Agent-Net, yang dinonaktifkan di versi aplikasi ini.",
   "officialRelayNote": "Berbagi Agent-Net memakai relay yang ditentukan dalam undangan; berbagi versi lama tetap lewat relay resmi {{appName}}.",
   "selfJoin": "Tugas bersama ini kamu buat sendiri, jadi tidak perlu bergabung. Buka dari “Yang kamu bagikan”.",
   "waitingHost": "Menunggu host memproses; kamu tetap bisa mengirim pesan.",

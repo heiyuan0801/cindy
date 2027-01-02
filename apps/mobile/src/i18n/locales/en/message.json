@@ -75,6 +75,7 @@
       "permission": "Microphone permission is required. Enable it in system settings and try again.",
       "microphone": "Could not start the microphone. Check your audio device and try again.",
       "busy": "Another voice call is already active. End it first to start a new one.",
+      "openMoSetup": "In voice settings on your computer, select a realtime voice model or set up speech recognition, a chat model and speech synthesis. Provider fees may apply.",
       "modelUnavailable": "No voice model is configured on your computer. Check Settings → Voice.",
       "hostOffline": "Your computer is offline or disconnected. Reconnect and try again.",
       "invalidCompanion": "Voice calls are not available in this conversation.",

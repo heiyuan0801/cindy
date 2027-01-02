@@ -32,6 +32,7 @@ export interface ApiFetchOptions {
   headers?: Record<string, string>;
   cache?: RequestCache;
   redirect?: RequestRedirect;
+  credentials?: 'omit';
   token?: string | null;
   authorization?: string;
   skipAutoRefresh?: boolean;
@@ -199,6 +200,7 @@ async function rawFetch<T>(apiPath: string, opts: ApiFetchOptions, timing?: Retr
       headers,
       cache: opts.cache,
       ...(opts.redirect ? { redirect: opts.redirect } : {}),
+      ...(opts.credentials ? { credentials: opts.credentials } : {}),
       body: serializedBody,
       signal: controller?.signal,
       ...(opts.beforeDispatch ? { beforeDispatch: opts.beforeDispatch } : {}),

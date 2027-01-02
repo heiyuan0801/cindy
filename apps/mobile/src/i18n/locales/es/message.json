@@ -75,6 +75,7 @@
       "permission": "Se requiere permiso de micrófono. Actívalo en los ajustes del sistema e inténtalo de nuevo.",
       "microphone": "No se pudo iniciar el micrófono. Comprueba el dispositivo de audio e inténtalo de nuevo.",
       "busy": "Ya hay otra llamada de voz activa. Termínala primero para iniciar una nueva.",
+      "openMoSetup": "En los ajustes de voz del ordenador, elige un modelo de voz en tiempo real o configura reconocimiento de voz, chat y síntesis de voz. Puede haber cargos.",
       "modelUnavailable": "No hay un modelo de voz configurado en tu ordenador. Revisa Ajustes → Voz.",
       "hostOffline": "Tu ordenador está desconectado. Recupera la conexión e inténtalo de nuevo.",
       "invalidCompanion": "Las llamadas de voz no están disponibles en esta conversación.",

@@ -33,16 +33,20 @@ internal class TaskNotificationConnection(
     }
   }
   fun close() { closed = true; active = null; failedAuthToken = null; call?.cancel(); synchronized(wake) { wake.notifyAll() }; executor.shutdownNow(); http.dispatcher.cancelAll() }
-  private fun current(config: ChatConnection) = !closed && active === config
+  private fun current(config: ChatConnection) = !closed && active === config &&
+    (!OpenMoTaskStream.enabled(config) || ChatConnectionService.state.configuration == config)
   private fun run(config: ChatConnection) {
     if (!current(config)) return
     if (config.taskBase.isEmpty() || config.taskUser.isEmpty()) return
+    val stream = OpenMoTaskStream.enabled(config)
+    val authorization = OpenMoTaskStream.authorization(config)
     val preferences = context.getSharedPreferences("cindy-task-notification-cursor", Context.MODE_PRIVATE)
     val cursorOwner = "${config.taskUser}:${config.taskBase}"
-    if (preferences.getString("owner", "") != cursorOwner) {
+    val owner = preferences.getString("owner", "")
+    if (owner != cursorOwner) {
       preferences.edit().clear().putString("owner", cursorOwner).apply()
     }
-    var cursor = preferences.getString("cursor", "") ?: ""
+    var cursor = OpenMoTaskStream.restoredCursor(owner, cursorOwner, preferences.getString("cursor", "") ?: "")
     var retry = 1000L
     while (current(config)) {
       if (failedAuthToken == config.token) {
@@ -57,14 +61,19 @@ internal class TaskNotificationConnection(
       var got401 = false
       try {
         val query = okhttp3.HttpUrl.Builder().scheme("https").host("cursor.invalid")
-          .addQueryParameter("preview", if (config.preview) "1" else "0")
-        if (Build.VERSION.SDK_INT >= 36) query.addQueryParameter("liveActivity", "1")
+        if (!stream) query.addQueryParameter("preview", if (config.preview) "1" else "0")
+        if (!stream && Build.VERSION.SDK_INT >= 36) query.addQueryParameter("liveActivity", "1")
         if (cursor.matches(Regex("[0-9]{1,16}-[0-9]{1,10}"))) query.addQueryParameter("after", cursor)
-        val request = Request.Builder().url(config.taskBase + "/api/device-link/push-stream?" + query.build().encodedQuery)
-          .header("Authorization", "Bearer ${config.token}").header("Accept", "text/event-stream").build()
+        val suffix = query.build().encodedQuery?.let { "?" + it } ?: ""
+        val request = Request.Builder().url(config.taskBase + "/api/device-link/push-stream" + suffix)
+          .header("Authorization", authorization).header("Accept", "text/event-stream").build()
         val next = http.newCall(request); call = next
         if (!current(config)) { next.cancel(); return }
         next.execute().use { response ->
+          if (OpenMoTaskStream.park(config, response.code)) {
+            ChatConnectionService.expireStream(config)
+            return
+          }
           if (response.code == 401) {
             got401 = true
             failedAuthToken = config.token
@@ -75,6 +84,7 @@ internal class TaskNotificationConnection(
           failedAuthToken = null
           check(response.header("Content-Type")?.startsWith("text/event-stream") == true)
           val source = response.body?.source() ?: return
+          ChatConnectionService.streamState(config, true)
           var id = ""; var event = ""; var data = ""
           while (current(config) && !source.exhausted()) {
             val line = source.readUtf8LineStrict(32 * 1024L)
@@ -85,6 +95,21 @@ internal class TaskNotificationConnection(
               line.startsWith("data: ") -> data = line.substring(6)
               line.isEmpty() -> {
                 if (!current(config)) return
+                if (stream) {
+                  val payload = JSONObject(data)
+                  val safe = OpenMoTaskStream.notification(config, event, id) { payload.opt(it) as? String }
+                  if (safe != null && current(config)) {
+                    ChatDelivery.receive(context, mapOf("tag" to safe.getValue("collapseId"),
+                      "title" to "OpenMo", "message" to safe.getValue("body"),
+                      "body" to JSONObject(safe).put("recipientId", config.taskUser).toString(), "channelId" to "chat-messages"))
+                    if (current(config)) {
+                      cursor = id
+                      preferences.edit().putString("cursor", cursor).apply()
+                    }
+                  }
+                  id = ""; event = ""; data = ""
+                  continue
+                }
                 if (event == "notification") {
                   val payload = JSONObject(data)
                   check(payload.optString("recipientId") == config.taskUser)
@@ -113,6 +138,7 @@ internal class TaskNotificationConnection(
         }
       } catch (_: Exception) { }
       if (!current(config)) return
+      ChatConnectionService.streamState(config, false)
       if (got401) continue
       try { synchronized(wake) { if (current(config)) wake.wait(retry + (Math.random() * 1000).toLong()) } } catch (_: InterruptedException) { return }
       retry = minOf(retry * 2, 60_000)

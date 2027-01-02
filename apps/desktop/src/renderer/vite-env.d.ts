@@ -1399,6 +1399,7 @@ interface ElectronAPI {
   /** 当前进程是否经 ARM64 转译运行(Apple 芯片上的 Intel 包)。 */
   openMoAuthorization?: (action: import('../shared/openmoAccount').OpenMoBrowserAction) =>
     Promise<import('../shared/openmoAccount').OpenMoBrowserResult>;
+  openMoSkillSubmission?: import('../shared/openmoSubmissions').OpenMoSubmissionBridge;
   openMoAccount?: (action: import('../shared/openmoAccount').OpenMoAccountAction) =>
     Promise<import('../shared/openmoAccount').OpenMoAccountResult>;
   getArm64Translation?: () => Promise<boolean>;

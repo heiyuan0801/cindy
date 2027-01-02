@@ -1,4 +1,6 @@
 import { safeStorage } from 'electron';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { readOpenMoRelayAccess, relayAccountId } from '../device-link/openmoRelayIdentity.js';
 import { getCurrentUserId, getDeviceId, getActiveAuthRealm } from '../authManager.js';
 import {
   getActiveAppSession,
@@ -15,6 +17,12 @@ import type { PluginOauthPeerIdentity } from '@cindy/device-link';
 
 export function currentOauthIdentityScope(): OauthIdentityScope | null {
   const session = getActiveAppSession();
+  if (IS_OPENMO_DESKTOP) {
+    const membershipId = relayAccountId();
+    if (isAppSessionBoundaryPending() || session.mode !== 'local' || !session.dataOwnerId ||
+      !membershipId || !readOpenMoRelayAccess(membershipId)) return null;
+    return { realm: 'global', membershipId, deviceId: getDeviceId() };
+  }
   const membershipId = getCurrentUserId();
   if (
     isAppSessionBoundaryPending() ||

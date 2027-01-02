@@ -26,14 +26,17 @@ import { openMobilePluginOauthSession } from "./pluginOauthSession";
 import { runMobilePluginAuthorization } from "./pluginAuthorizationController";
 import { receiveMobilePluginOauthLoopback } from "./pluginOauthLoopbackNative";
 import { pluginOauthPlatformCrypto } from "./pluginOauthPlatformCrypto";
+import type { OpenMoPluginSetup } from "./openMoPluginSettings";
 import type { PluginSettingsIdentity } from "./pluginSettingsClient";
 
 export function PluginOriginalSettings({
+  openMoSetup,
   identity,
   active,
   onNotice,
 }: {
   identity: PluginSettingsIdentity;
+  openMoSetup?: OpenMoPluginSetup;
   active: boolean;
   onNotice(text: string): void;
 }) {
@@ -271,6 +274,11 @@ export function PluginOriginalSettings({
   };
   return (
     <View testID="plugins.originalSettings" style={{ gap: spacing.md }}>
+      {openMoSetup && !failed && !cardUnavailable && (
+        <PluginNotice compact testID="plugins.openMoSetup" title={t(
+          openMoSetup === "cindy-web-search" ? "plugins.openMoSearchHint" : "plugins.openMoArtHint",
+        )} />
+      )}
       {localError ? (
         <PluginNotice
           compact
@@ -316,6 +324,7 @@ export function PluginOriginalSettings({
         >
           <PluginSettingsCard
             key={attempt}
+            openMoSetup={openMoSetup}
             identity={identity}
             active={active}
             generation={

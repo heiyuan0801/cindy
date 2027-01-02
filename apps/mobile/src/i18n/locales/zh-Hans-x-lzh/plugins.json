@@ -1,4 +1,6 @@
 {
+  "openMoSearchHint": "择 Brave、Tavily 或 DeepSeek，填己之 API Key。欲读网页全文，须先允以完整网址送至所选服务。",
+  "openMoArtHint": "请选择能生成图像或视频之模型。若列表为空，请先于模型设置中添加相应供应商，设其 API Key。",
   "settingsHostUpdateRequired": "请更新所选之机上之 Cindy，以便于手机竟授权。",
   "settingsComputerLink": "此链接指向机上之本机服务，请于彼机启之。",
   "settingsLinkUnavailable": "此链接无从启。",
@@ -446,6 +448,8 @@
     "undo": "撤"
   },
   "market": {
+    "openMoSearchSummary": "须自备 Brave、Tavily 或 DeepSeek 之 API Key",
+    "openMoArtSummary": "以所设模型生成图像或视频",
     "title": "法器市集",
     "installDestination": "纳于：{{device}}",
     "categories": {
@@ -486,6 +490,7 @@
       "local": "此机"
     },
     "publisherDescription": {
+      "openMoOfficial": "公开法器坊列此为官设法器。",
       "official": "Cindy 官方所制，发布维护",
       "community": "社区开发者所制，发布维护",
       "organization": "本组织共享于获准成员",
@@ -505,12 +510,12 @@
       "downloadTimeout": "法器取下逾时，请稍后再试。",
       "downloadFailed": "法器取下未成，请查网络后再试。",
       "brokerRedirectPortRequired": "此法器声明授权 broker，然同一 OAuth 设置缺 redirectPort，故不能自法器坊纳之。请联系发布者补此字段并重新发布。",
-      "hostUnsupported": "当前 Cindy 不能识此法器之清单格式。",
-      "namespaceClientRequired": "此版不能观企业法器，请更新 Cindy。已纳之企业法器仍可用。",
+      "hostUnsupported": "当前 {{appName}} 不能识此法器之清单格式。",
+      "namespaceClientRequired": "此版不能观企业法器，请更新 {{appName}}。已纳之企业法器仍可用。",
       "organizationContextUnavailable": "暂不能确认企业身分，请稍后再试。已纳之企业法器仍可用。",
       "namespaceConfigRequired": "企业法器之服务暂不可用。已纳之企业法器仍可用。",
       "organizationUnavailable": "企业法器暂不可用。已纳之企业法器仍可用。",
-      "idReserved": "此法器之标识用官方法器保留前缀，不可自自订法器坊纳之；请自 Cindy 法器坊纳相应之官方法器。"
+      "idReserved": "此法器之标识用官方法器保留前缀，不可自自订法器坊纳之；请自 {{appName}} 法器坊纳相应之官方法器。"
     },
     "segmentsLabel": "观法器",
     "installTo": "纳于 {{device}}",

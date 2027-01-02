@@ -1,3 +1,4 @@
+import { openMoPluginKind } from '../../../shared/openmoPluginDefaults.js';
 import { BrowserWindow, session, webContents, type CustomScheme } from 'electron';
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -186,6 +187,7 @@ export async function fetchGhostSettings(ghost: InstalledGhost, pathname: string
   if (handler) result = await handler(args);
   else if (path === '/kv' && ghostKvStore) result = await handleGhostKvRequest({
     method, readBodyText: args.readBodyText, store: ghostKvStore, ghostId: id, isCurrent,
+    usePersonalSearch: openMoPluginKind(ghost) === 'search',
   });
   else {
     if (method !== 'GET') return { status: 405, mime: 'application/json', base64: '' };

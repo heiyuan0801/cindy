@@ -5,7 +5,7 @@ const CN_MOBILE_DOWNLOAD_URL = 'https://cindy.cn/download#ios';
 const GLOBAL_MOBILE_DOWNLOAD_URL = 'https://cindy.app/download#ios';
 
 export function resolveMobileDownloadPageUrl(authRegion: string = AUTH_REGION): string {
-  if (openMo) return openMo.origin;
+  if (openMo) return openMo.origin + '/download';
   return authRegion === 'global' ? GLOBAL_MOBILE_DOWNLOAD_URL : CN_MOBILE_DOWNLOAD_URL;
 }
 

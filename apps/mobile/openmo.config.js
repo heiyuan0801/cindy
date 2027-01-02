@@ -1,8 +1,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-function enabled(key) {
-  const value = process.env[key] || '0';
+function enabled(key, fallback = '0') {
+  const value = process.env[key] || fallback;
   if (!['0', '1'].includes(value)) throw new Error('Invalid ' + key);
   return value === '1';
 }
@@ -25,8 +25,9 @@ module.exports = function openMoConfig(base) {
     origin, relay: 'https://relay.openmo.dev',
     agentNet: enabled('OPENMO_AGENT_NET'),
     push: enabled('OPENMO_PUSH'),
-    voice: enabled('OPENMO_VOICE'),
-    remoteDesktop: enabled('OPENMO_REMOTE_DESKTOP'),
+    androidPushStream: process.env.EXPO_OS !== 'ios',
+    voice: enabled('OPENMO_VOICE', '1'),
+    remoteDesktop: enabled('OPENMO_REMOTE_DESKTOP', '1'),
     chat: false,
     appleSignIn: enabled('OPENMO_APPLE_SIGNIN'),
   };
@@ -79,6 +80,7 @@ module.exports = function openMoConfig(base) {
     },
     android: {
       ...base.android, package: id, versionCode: build,
+      blockedPermissions: [...new Set([...(base.android.blockedPermissions || []), 'android.permission.SYSTEM_ALERT_WINDOW'])],
       adaptiveIcon: { foregroundImage: icon, backgroundColor: '#050505' },
       ...(openmo.push && process.env.OPENMO_GOOGLE_SERVICES_FILE
         ? { googleServicesFile: process.env.OPENMO_GOOGLE_SERVICES_FILE } : {}),

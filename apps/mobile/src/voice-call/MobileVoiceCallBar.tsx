@@ -1,3 +1,4 @@
+import { openMo } from '@/config/openmo';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -136,7 +137,7 @@ function resolveErrorMessageKey(code: MobileVoiceCallErrorCode | null): string {
     case 'busy':
       return 'message.voiceCall.error.busy';
     case 'model_unavailable':
-      return 'message.voiceCall.error.modelUnavailable';
+      return openMo ? 'message.voiceCall.error.openMoSetup' : 'message.voiceCall.error.modelUnavailable';
     case 'host_offline':
       return 'message.voiceCall.error.hostOffline';
     case 'invalid_companion':
@@ -425,7 +426,7 @@ export function MobileVoiceCallBar({
             strokeWidth={iconStroke.regular}
             color={colors.statusError}
           />
-          <Text style={styles.bannerErrorText} numberOfLines={2}>
+          <Text style={styles.bannerErrorText} numberOfLines={openMo && snapshot.error === 'model_unavailable' ? 5 : 2}>
             {t(resolveErrorMessageKey(snapshot.error))}
           </Text>
           {canRetry ? (

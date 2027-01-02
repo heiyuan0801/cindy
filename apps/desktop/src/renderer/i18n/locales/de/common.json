@@ -3665,6 +3665,9 @@
       "openLogsDir": "Öffnen",
       "openLogsDirTooltip": "Protokollverzeichnis im Dateimanager des Systems öffnen",
       "logUpload": {
+        "openMoCrashLabel": "Absturzberichte automatisch senden",
+        "openMoCrashConsent": "Fehlertyp, Zeile und Spalte, ungefähre Uhrzeit, System, Architektur und App-Version werden automatisch an OpenMo gesendet und 30 Tage gespeichert. Chats, Dateien, Schlüssel und Rohprotokolle sind ausgeschlossen. Deaktivieren oder Abmelden leert die Warteschlange.",
+        "openMoAllow": "Senden erlauben",
         "crashAutoLabel": "Absturz- und Fehlerdiagnosen automatisch senden",
         "crashAutoDescription": "Wenn aktiviert, sendet OpenMo die Ausführungsprotokolle rund um einen Absturz sowie eine geschwärzte Fehlerzusammenfassung (Fehlercode, Fehlertyp, betroffene Stelle in der App) automatisch an unser Backend, damit du nichts selbst hochladen musst. Unterhaltungen, Dateiinhalte, Prompts und Pfade werden nie übertragen. In stabilen Versionen standardmäßig deaktiviert und jederzeit abschaltbar; beim Abschalten oder Abmelden werden wartende Diagnosen sofort gelöscht.",
         "crashAutoPrereleaseDefault": "Standardmäßig aktiviert, weil du eine Vorabversion verwendest: Stürzt OpenMo ab oder tritt ein Fehler auf, werden die Ausführungsprotokolle rund um das Ereignis und eine geschwärzte Fehlerzusammenfassung automatisch an unser Backend gesendet, damit wir schneller beheben können. Unterhaltungen, Dateiinhalte, Prompts und Pfade werden nie übertragen. Jederzeit abschaltbar; beim Abschalten oder Abmelden werden wartende Diagnosen sofort gelöscht.",
@@ -11634,6 +11637,8 @@
           "forbidden": "Der GitHub-Release konnte nicht gelesen werden. Prüfe den Repository-Link und die Zugriffsrechte deines GitHub-Kontos.",
           "unavailable": "Das Update konnte nicht geprüft oder installiert werden. Versuche es erneut."
         },
+        "openMoSearchHint": "Wähle Brave, Tavily oder DeepSeek und gib deinen eigenen API-Schlüssel ein. Bestätige vor dem Lesen einer Seite, dass die vollständige URL an den gewählten Dienst gesendet werden darf.",
+        "openMoArtHint": "Wähle ein Modell für die Bild- oder Videoerstellung. Ist die Liste leer, füge in den Modelleinstellungen einen passenden Anbieter und dessen API-Schlüssel hinzu.",
         "customSlotTitle": "Bereich für benutzerdefinierte Plugin-Einstellungen",
         "dangerTitle": "Plugin deinstallieren",
         "infoContents": "Enthält",
@@ -25965,6 +25970,33 @@
     }
   },
   "skillhub": {
+    "community": {
+      "title": "Meine Einreichungen",
+      "notice": "Nur der eingegebene Text wird übermittelt und nach manueller Prüfung veröffentlicht. Keine privaten Daten oder Schlüssel eingeben.",
+      "create": "Skill einreichen",
+      "slug": "ID (Kleinbuchstaben, Ziffern und Bindestriche)",
+      "name": "Anzeigename",
+      "category": "Kategorie",
+      "office": "Büro",
+      "development": "Entwicklung",
+      "data": "Daten",
+      "instructions": "Skill-Anweisungen",
+      "consent": "Ich darf diesen Inhalt unter Apache-2.0 veröffentlichen.",
+      "submit": "Zur Prüfung einreichen",
+      "refresh": "Aktualisieren",
+      "empty": "Noch keine Einreichungen",
+      "approved": "Veröffentlicht",
+      "withdrawn": "Zurückgezogen",
+      "superseded": "Neuere Version veröffentlicht",
+      "withdraw": "Zurückziehen",
+      "withdrawHint": "Die Prüfung endet oder alle veröffentlichten Versionen werden entfernt. Heruntergeladene Kopien bleiben erhalten.",
+      "delete": "Eintrag löschen",
+      "deleteHint": "Der Eintrag wird aus der Liste entfernt. Die ID bleibt für dieses Konto reserviert.",
+      "invalid": "ID, Version und Text prüfen. Sensible Daten entfernen und Anweisungen auf 60.000 Byte begrenzen.",
+      "conflict": "ID vergeben, Prüfung ausstehend oder höhere Versionsnummer erforderlich.",
+      "limited": "Limit erreicht. Später erneut versuchen.",
+      "failed": "Anfrage fehlgeschlagen. Liste aktualisieren, um den Status zu prüfen."
+    },
     "remote": {
       "loading": "Skills werden geladen…",
       "readFailed": "Skills konnten nicht geladen werden. Versuch es erneut.",

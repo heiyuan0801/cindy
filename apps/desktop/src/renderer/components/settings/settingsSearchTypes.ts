@@ -8,6 +8,7 @@ export interface SettingsSearchContext extends ImBotIdentity {
   osRelease?: string;
   locale?: string;
   supportsBetaUpdateChannel?: boolean;
+  openMoAutoInstall?: boolean;
   hostClientMode?: boolean;
   hostSwitchOffered?: boolean;
   unattendedService?: 'available' | 'active';

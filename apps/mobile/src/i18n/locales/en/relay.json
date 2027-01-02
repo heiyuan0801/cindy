@@ -19,6 +19,7 @@
     "openSettings": "Settings"
   },
   "settings": {
+    "openmoCustomHint": "Your phone connects to your computers through {{address}}. Sign-in and billing still go through the OpenMo website.",
     "sectionTitle": "Relay Service",
     "currentLabel": "Relay Service",
     "official": "{{appName}} Official Relay",

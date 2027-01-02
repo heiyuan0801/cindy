@@ -1,10 +1,11 @@
+import { mobileBrand } from '@/config/openmo';
 import * as Notifications from 'expo-notifications';
 import { setAndroidPushAvailability } from './androidPushAvailability';
 import type { NativeNotificationsApi } from './nativeNotifications.types';
 
 async function prepareChannel() {
   await Notifications.setNotificationChannelAsync('chat-messages', {
-    name: 'Cindy', importance: Notifications.AndroidImportance.HIGH,
+    name: mobileBrand, importance: Notifications.AndroidImportance.HIGH,
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
     showBadge: true,
   });

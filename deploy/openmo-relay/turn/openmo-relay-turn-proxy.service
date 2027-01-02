@@ -1,0 +1,23 @@
+[Unit]
+Description=OpenMo paired TURN socket bridge
+Requires=openmo-relay-turn.service
+After=openmo-relay-turn.service
+JoinsNamespaceOf=openmo-relay-turn.service
+
+[Service]
+User=openmo-turn-proxy
+DynamicUser=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+ProtectProc=invisible
+InaccessiblePaths=-/var/lib/openmo-relay -/etc/openmo-relay -/etc/letsencrypt -/etc/ssl/private
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+UMask=0077
+LimitCORE=0
+ExecStartPre=/usr/bin/node /opt/openmo-relay/serve.mjs turn-check-network
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --connections-max=96 --exit-idle-time=60s 127.0.0.1:3478

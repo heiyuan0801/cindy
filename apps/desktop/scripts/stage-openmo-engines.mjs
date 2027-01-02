@@ -8,10 +8,11 @@ import { createGunzip } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const pins = JSON.parse(await readFile(new URL('../src/main/openmo-engines.json', import.meta.url), 'utf8'));
-const source = JSON.parse(await readFile(new URL('../../../config/endpoint.global.json', import.meta.url), 'utf8')).cdnBaseUrl;
+const source = 'https://relay.openmo.dev/cdn';
+const claude = JSON.parse(await readFile(new URL('../../../tools/claude/latest.json', import.meta.url), 'utf8'));
 
 async function stage(asset, platform, directory, input) {
-  if (!/^[a-z-]+\/[0-9]+\.[0-9]+\.[0-9]+\/darwin-(arm64|x64)\/[a-z-]+(?:\.dist\.tar)?\.gz$/.test(asset.file)
+  if (!/^[a-z-]+\/[0-9]+\.[0-9]+\.[0-9]+\/(?:darwin-(?:arm64|x64)|win32-x64|linux-x64)\/(?:codex(?:\.exe)?|(?:pi|codex-package)\.dist\.tar)\.gz$/.test(asset.file)
       || !asset.file.includes('/' + asset.version + '/' + platform + '/')
       || !Number.isSafeInteger(asset.size) || asset.size < 1 || !/^[a-f0-9]{64}$/.test(asset.sha256)) {
     throw new Error('Invalid engine lock entry');
@@ -50,14 +51,20 @@ async function stage(asset, platform, directory, input) {
 const target = process.argv[2] ?? 'all';
 const input = process.argv[3];
 const platforms = target === 'all' ? Object.keys(pins) : [target];
-if (platforms.some(key => !Object.hasOwn(pins, key))) throw new Error('Choose darwin-arm64, darwin-x64 or all');
+if (platforms.some(key => !Object.hasOwn(pins, key))) throw new Error('Choose darwin-arm64, darwin-x64, win32-x64, linux-x64 or all');
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../artifacts/openmo');
 await mkdir(root, { recursive: true });
 const work = await mkdtemp(join(root, '.openmo-engine-'));
 const destination = join(root, 'openmo-engines-' + target + '-' + Date.now());
 try {
   for (const platform of platforms) {
-    for (const asset of Object.values(pins[platform])) await stage(asset, platform, work, input);
+    const { claudeCode, codex, codexPackage, pi } = pins[platform];
+    const vendor = claude.runtimeAssets[platform];
+    if (vendor.url !== 'https://downloads.claude.ai/' + claudeCode.file || claudeCode.version !== claude.version ||
+        vendor.size !== claudeCode.size || vendor.sha256 !== claudeCode.sha256 || vendor.sha256 !== claudeCode.binarySha256) {
+      throw new Error('Invalid direct Claude download');
+    }
+    for (const asset of [codex, codexPackage, pi]) await stage(asset, platform, work, input);
   }
   await rename(work, destination);
   console.log('Verified mirror directory:', destination);

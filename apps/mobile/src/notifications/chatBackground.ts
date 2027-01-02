@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { openMo } from '@/config/openmo';
 import { getCalendars, getLocales } from 'expo-localization';
 import { getActiveMobileSessionRealm } from '@/config/env';
 import { readAndroidPushAvailability } from './androidPushAvailability';
@@ -8,7 +9,9 @@ const listeners = new Set<() => void>();
 let writes: Promise<void> = Promise.resolve();
 export const CHAT_BACKGROUND_MODES = ['auto', 'on', 'off'] as const;
 export type ChatBackgroundMode = typeof CHAT_BACKGROUND_MODES[number];
-export function isChatBackgroundSupported() { return Native !== null; }
+export function isChatBackgroundSupported() {
+  return openMo ? !!(openMo.androidPushStream && Native?.configureOpenMoStream && Native.stopOpenMoStream) : Native !== null;
+}
 export async function readChatBackgroundMode(): Promise<ChatBackgroundMode> {
   await writes;
   if (await Native?.isPaused()) return 'off';
@@ -19,6 +22,7 @@ export async function readChatBackgroundEnabled() {
   if (!Native) return false;
   const mode = await readChatBackgroundMode();
   if (mode !== 'auto') return mode === 'on';
+  if (openMo) return !openMo.push || readAndroidPushAvailability() === 'unavailable';
   return getActiveMobileSessionRealm() === 'cn'
     || getLocales().some(locale => locale.regionCode === 'CN')
     || getCalendars().some(calendar => calendar.timeZone === 'Asia/Shanghai' || calendar.timeZone === 'Asia/Chongqing')
@@ -26,7 +30,10 @@ export async function readChatBackgroundEnabled() {
 }
 export function writeChatBackgroundMode(mode: ChatBackgroundMode): Promise<void> {
   const next = writes.then(async () => {
-    if (mode === 'off') await Native?.stop();
+    if (mode === 'off') {
+      if (openMo) await Native?.stopOpenMoStream?.();
+      else await Native?.stop();
+    }
     if (mode === 'auto') await AsyncStorage.removeItem(KEY);
     else await AsyncStorage.setItem(KEY, mode === 'on' ? '1' : '0');
     if (mode !== 'off') await Native?.resume();

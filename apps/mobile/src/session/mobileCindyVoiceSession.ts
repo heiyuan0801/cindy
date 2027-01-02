@@ -20,6 +20,7 @@ import {
   assertMobileVoiceCredentialShape,
   type StoredMobileVoiceCredential,
 } from '@/session/mobileVoiceCredentialStore';
+import { openMo } from '@/config/openmo';
 import { mobileTinyAsrSelection } from '@/session/mobileTinyAsr';
 import { resolveMobileVoiceAsrLanguage } from '@/session/mobileVoiceLanguage';
 import { resolveMobileVoiceInteractionSound } from '@/session/mobileVoiceInteractionSoundStore';
@@ -248,6 +249,7 @@ export type MobileDictationSource = StoredMobileVoiceCredential | {
 
 export function createMobileDictationSource(hostDeviceId: string): MobileDictationSource {
   const tiny = mobileTinyAsrSelection();
+  if (!tiny && openMo) throw new Error(i18n.t('settings.tinyAsr.setupHint'));
   if (!tiny) return createMobileCindyVoiceCredential(hostDeviceId);
   return {
     hostDeviceId,

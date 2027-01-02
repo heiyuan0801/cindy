@@ -107,6 +107,7 @@ it('retains the focused document across viewability changes until blur', async (
   expect(release).toHaveBeenCalledOnce();
 });
 const state = vi.hoisted(() => ({
+  openMo: false, sharedTaskAvailable: false,
   props: {} as Record<string, any>,
   inject: vi.fn(),
   invoke: vi.fn(),
@@ -240,7 +241,11 @@ vi.mock('expo-router', () => ({
   },
 }));
 vi.mock('expo-router/react-navigation', () => ({ useIsFocused: () => true }));
-vi.mock('@/device-link/useSharedTaskAccess', () => ({ useSharedTaskAccess: () => {} }));
+vi.mock('@/config/openmo', async original => ({
+  ...await original<typeof import('@/config/openmo')>(),
+  get openMo() { return state.openMo ? { agentNet: false } : undefined; },
+}));
+vi.mock('@/device-link/useSharedTaskAccess', () => ({ useSharedTaskAccess: () => state.sharedTaskAvailable }));
 vi.mock('@/device-link/useMobileMakerTransport', () => ({ useMobileMakerTransport: () => state.maker }));
 vi.mock('@/utils/useGuardedPush', () => ({ useGuardedPush: () => state.push }));
 vi.mock('@/utils/useGuardedBack', () => ({ useGuardedBack: () => state.back }));
@@ -273,9 +278,9 @@ vi.mock('../session/useSessionListActions', async () => {
 });
 vi.mock('../session/SessionOptionsExpoSheet', () => ({
   SessionOptionsPresenter: ({ visible, onOpenSharing, sharingOnly, onAction, onClosed }: {
-    visible: boolean; onOpenSharing(): void; sharingOnly: boolean; onAction(action: 'archive'): void; onClosed(): void;
+    visible: boolean; onOpenSharing?(): void; sharingOnly: boolean; onAction(action: 'archive'): void; onClosed(): void;
   }) => <>
-    {visible && <><button type="button" onClick={onOpenSharing}>Sharing</button>
+    {visible && <>{onOpenSharing && <button type="button" onClick={onOpenSharing}>Sharing</button>}
       {!sharingOnly && <button type="button" onClick={() => onAction('archive')}>Archive</button>}</>}
     {!visible && <button type="button" onClick={onClosed}>Finish dismissal</button>}
   </>,
@@ -360,6 +365,8 @@ beforeEach(() => {
   storage.clear();
   setMobileAuthOwner(`mcp-test-${++ownerTestCounter}`);
   state.random = 0;
+  state.openMo = false;
+  state.sharedTaskAvailable = false;
   state.keyboardVisible = false;
   state.cardLayout = undefined;
   state.mounts = 0;
@@ -1228,6 +1235,21 @@ it('closes the plugin page View on background and opens a fresh one on return', 
   expect(container.querySelector('[data-testid="mcp-webview"]')).not.toBe(webview);
   const ops = state.invoke.mock.calls.map(([, , [, input]]) => input.op);
   expect(ops.filter((op) => op === 'open-session' || op === 'teardown')).toEqual(['open-session', 'teardown', 'open-session']);
+});
+
+it.each([
+  ['provider', false, false],
+  ['provider', true, true],
+  [sharedTaskHostPeer('shared-task', 'provider'), false, true],
+] as const)('gates OpenMo plugin task sharing while keeping guest controls on %s with capability %s', async (deviceId, available, visible) => {
+  state.openMo = true;
+  state.sharedTaskAvailable = available;
+  await act(async () => render(<PluginSessionPage deviceId={deviceId}
+    session={{ id: 'page-task', title: 'Checks', source: 'plugin-page' } as RemoteSession} />));
+  const button = (text: string) => [...container.querySelectorAll('button')].find(item => item.textContent === text);
+  await act(async () => button('session.menu.details')!.click());
+  expect(Boolean(button('Sharing'))).toBe(visible);
+  expect(Boolean(button('Archive'))).toBe(deviceId === 'provider');
 });
 
 it.each([

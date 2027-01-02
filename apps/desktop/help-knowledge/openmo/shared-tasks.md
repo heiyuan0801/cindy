@@ -1,6 +1,6 @@
 ---
 id: shared-tasks
 title: Task sharing
-summary: Local sessions and the limits of cloud sharing.
+summary: Distinguish task access on a paired device from sharing with another account.
 ---
-Signing in to OpenMo does not synchronize local sessions or grant access to a cloud sharing service. Use the copy or export actions available for the message you want to share. Review exported content for private information before sending it to someone.
+You can operate a task from a paired phone while its computer is online and remote control is enabled. Inviting another OpenMo account into a task is currently unavailable. Sharing a model provider grants no access to task history. To share particular messages, use the available copy or export actions and check the content for private information first.

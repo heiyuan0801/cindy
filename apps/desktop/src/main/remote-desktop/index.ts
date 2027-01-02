@@ -28,7 +28,11 @@ import { readdir, stat } from 'node:fs/promises';
 import { release as osRelease } from 'node:os';
 import { createLogger } from '../logger';
 import { onPowerMonitorEvent } from '../powerMonitorHub.js';
-import { loadDesktopVideoIceConfig } from './iceConfig';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { onAppSessionInvalidated } from '../appSessionState.js';
+import { onOpenMoRelayChange } from '../device-link/openmoRelayIdentity.js';
+import { openMoDesktopSession } from './connectionScope';
+import { invalidateDesktopIce, loadDesktopVideoIceConfig } from './iceConfig';
 import { remoteCredentialHost } from './credentialHost';
 import {
   desktopPermissionReady,
@@ -68,7 +72,7 @@ import {
 import { assertTrustedAppRendererEvent } from '../security/trustedAppRenderer';
 import { DesktopCaptureWindow } from './captureWindow';
 import { denyAppDesktopCapture } from './capturePermissions';
-import { readDeviceLinkSettings, writeDeviceLinkSetting } from '../device-link/settings-store.desktop';
+import { onDeviceLinkSettingChanged, readDeviceLinkSettings, writeDeviceLinkSetting } from '../device-link/settings-store.desktop';
 import { throwIpcError } from '../utils/ipcValidate';
 import { RemoteDesktopController, type DesktopControllerDeps, type DesktopOfferIceContext } from './controller';
 import { getInputHandoffService } from '../input-handoff/service';
@@ -1874,17 +1878,16 @@ async function ice(request: RemoteDesktopIceRequest): Promise<RemoteDesktopIceRe
   return reply;
 }
 
+function desktopAuthorized(peer: string): boolean {
+  const settings = readDeviceLinkSettings();
+  return settings.remoteControlEnabled && settings.remoteDesktopEnabled &&
+    !settings.revokedControllers.includes(peer) && (!IS_OPENMO_DESKTOP || !!openMoDesktopSession(peer));
+}
+
 const standbyRemoteDesktopRouter = createStandbyRemoteDesktopRouter({
   platform: () => process.platform,
   readLockState: readDesktopLockState,
-  isAuthorized: (peer) => {
-    const settings = readDeviceLinkSettings();
-    return (
-      settings.remoteControlEnabled &&
-      settings.remoteDesktopEnabled &&
-      !settings.revokedControllers.includes(peer)
-    );
-  },
+  isAuthorized: desktopAuthorized,
   getStandbyService: () => getActiveRemoteDaemonBridge(),
   hasEmbeddedState: () => Boolean(remoteDesktop.state),
   embeddedPeer: () => remoteDesktop.state?.peer ?? null,
@@ -1933,7 +1936,8 @@ export async function requestRemoteDesktop(
   source: 'relay' | 'media' = 'relay',
 ): Promise<unknown> {
   const settings = readDeviceLinkSettings();
-  if (!settings.remoteControlEnabled || settings.revokedControllers.includes(peer))
+  if (!settings.remoteControlEnabled || settings.revokedControllers.includes(peer) ||
+    (IS_OPENMO_DESKTOP && !openMoDesktopSession(peer)))
     throw new Error('DESKTOP_UNAVAILABLE');
   if (!settings.remoteDesktopEnabled) {
     if (
@@ -2079,14 +2083,8 @@ export const remoteDesktop: RemoteDesktopController = new RemoteDesktopControlle
       await prepareLinuxPrivacy(current, true).catch(() => {});
     }
   },
-  authorized: (peer) => {
-    const settings = readDeviceLinkSettings();
-    return (
-      settings.remoteControlEnabled &&
-      settings.remoteDesktopEnabled &&
-      !settings.revokedControllers.includes(peer)
-    );
-  },
+  authorized: desktopAuthorized,
+  ...(IS_OPENMO_DESKTOP ? { authenticationSession: openMoDesktopSession } : {}),
   capabilities: async () => {
     windowsAvailable = (await readWindowsDesktopSupport()) === 'ready';
     const settings = readDeviceLinkSettings();
@@ -2615,6 +2613,7 @@ export const remoteDesktop: RemoteDesktopController = new RemoteDesktopControlle
 });
 
 let disposeRemoteDesktopPowerListeners: (() => void) | null = null;
+let disposeDesktopScopeListeners: (() => void) | null = null;
 
 export function registerRemoteDesktopIpc(
   isVoiceInputOwner?: Parameters<typeof denyAppDesktopCapture>[1],
@@ -2629,9 +2628,35 @@ export function registerRemoteDesktopIpc(
     syncControlledOverlay();
   }, 1000);
   timer.unref();
+  disposeDesktopScopeListeners?.();
+  const accountChanged = () => {
+    invalidateDesktopIce();
+    standbyRemoteDesktopRouter.cancel();
+    void remoteDesktop.stop(undefined, false, 'authentication-changed');
+  };
+  const unregisterOwner = onAppSessionInvalidated(accountChanged);
+  const unregisterAccount = onOpenMoRelayChange(accountChanged);
+  const unregisterSettings = onDeviceLinkSettingChanged((key) => {
+    if (key !== 'remoteDesktopEnabled' && key !== 'remoteControlEnabled' && key !== 'revokedControllers') return;
+    const settings = readDeviceLinkSettings();
+    if (!settings.remoteDesktopEnabled || !settings.remoteControlEnabled) {
+      standbyRemoteDesktopRouter.cancel();
+      void remoteDesktop.stop(undefined, undefined, 'disabled');
+    } else if (key === 'revokedControllers') {
+      for (const peer of settings.revokedControllers) standbyRemoteDesktopRouter.cancel(peer);
+      remoteDesktop.tick();
+    }
+  });
+  disposeDesktopScopeListeners = () => {
+    unregisterOwner();
+    unregisterAccount();
+    unregisterSettings();
+  };
   onQuit('remote-desktop-clipboard', stopLinuxClipboardWriter);
   onQuit('remote-desktop-stop', () => {
     clearInterval(timer);
+    disposeDesktopScopeListeners?.();
+    disposeDesktopScopeListeners = null;
     disposeRemoteDesktopPowerListeners?.();
     disposeRemoteDesktopPowerListeners = null;
     permissions.dismiss();

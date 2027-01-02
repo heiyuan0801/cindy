@@ -10,7 +10,7 @@ const origin = 'https://openmo.dev';
 vi.mock('expo-constants', () => ({
   default: { expoConfig: { extra: { openmo: {
     origin: 'https://openmo.dev', relay: 'https://relay.openmo.dev',
-    chat: false, voice: false, remoteDesktop: false, push: false, agentNet: false,
+    chat: false, voice: true, remoteDesktop: false, push: false, agentNet: false,
   } } } },
 }));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }));
@@ -59,6 +59,8 @@ describe('OpenMo mobile build', () => {
     vi.stubEnv('EAS_PROJECT_ID', 'upstream');
     vi.stubEnv('EXPO_PUBLIC_XDT_OTA_SELFHOST', '1');
     vi.stubEnv('EXPO_PUBLIC_CINDY_AUTH_REGION', 'cn');
+    vi.stubEnv('OPENMO_VOICE', '0');
+    vi.stubEnv('OPENMO_REMOTE_DESKTOP', '0');
     const config = build();
     expect(config).toMatchObject({
       name: 'OpenMo', scheme: 'openmo', version: '1.2.3',
@@ -67,19 +69,22 @@ describe('OpenMo mobile build', () => {
       updates: { enabled: false, checkAutomatically: 'NEVER' },
     });
     expect(config.extra).toEqual({ router: {}, openmo: {
-      origin, relay, agentNet: false, voice: false, push: false, chat: false, remoteDesktop: false, appleSignIn: false,
+      origin, relay, agentNet: false, voice: false, push: false, androidPushStream: true, chat: false, remoteDesktop: false, appleSignIn: false,
     } });
     expect(config.plugins).toEqual(expect.arrayContaining([
       './plugins/with-agent-net-native', ['expo-notifications', { enableRemoteNotifications: false }],
     ]));
     expect(config.plugins).not.toContain('./plugins/with-onnxruntime-pod-mirror');
     expect(config.locales.en.ios.NSCameraUsageDescription).toContain('OpenMo');
+    vi.stubEnv('OPENMO_VOICE', '');
+    expect(build().extra.openmo.voice).toBe(true);
     vi.stubEnv('OPENMO_AGENT_NET', '1');
     expect(config.plugins).not.toContain('./plugins/with-communication-notifications');
     expect(config.plugins).not.toContain('./plugins/with-remote-desktop-presentation');
     vi.stubEnv('OPENMO_PUSH', '1');
     vi.stubEnv('OPENMO_REMOTE_DESKTOP', '1');
     const standard = build();
+    expect(standard.extra.openmo).toMatchObject({ push: true, androidPushStream: true });
     expect(standard.plugins).toContainEqual(['expo-notifications', { enableRemoteNotifications: true }]);
     expect(standard.plugins).not.toContain('./plugins/with-communication-notifications');
     expect(standard.plugins).not.toContain('./plugins/with-notification-content');
@@ -131,6 +136,25 @@ describe('OpenMo mobile build', () => {
     expect(build().ios.entitlements).toEqual({});
   });
 
+  it.each(['android', 'ios'])('enables the remote desktop viewer in %s builds and honors a disabled build', os => {
+    vi.stubEnv('EXPO_OS', os);
+    vi.stubEnv('OPENMO_MOBILE', '1');
+    vi.stubEnv('OPENMO_PUSH', '0');
+    for (const value of ['', '1', '0']) {
+      vi.stubEnv('OPENMO_REMOTE_DESKTOP', value);
+      const config = build();
+      expect(config.extra.openmo.remoteDesktop).toBe(value !== '0');
+      expect(config.plugins.includes('./plugins/with-remote-desktop-presentation')).toBe(value !== '0');
+      expect(config.android.blockedPermissions).toEqual(expect.arrayContaining([
+        'android.permission.SYSTEM_ALERT_WINDOW', 'android.permission.READ_MEDIA_IMAGES',
+      ]));
+      expect(config.extra.openmo.chat).toBe(false);
+      expect(config.extra.openmo.push).toBe(false);
+    }
+    vi.stubEnv('OPENMO_REMOTE_DESKTOP', 'yes');
+    expect(() => build()).toThrow('OPENMO_REMOTE_DESKTOP');
+  });
+
   it('rejects notification extensions without push', () => {
     vi.stubEnv('OPENMO_MOBILE', '1');
     vi.stubEnv('OPENMO_PUSH', '0');
@@ -167,6 +191,9 @@ describe('OpenMo mobile build', () => {
     expect(fetchManifest).not.toHaveBeenCalled();
     env.applyResolvedClientEndpoints({ authApiBaseUrl: 'https://auth.cindy.app', deviceLinkApiBaseUrl: 'https://bad.invalid' });
     expect(env.AUTH_API_BASE_URL).toBe(origin);
+    expect(env.VOICE_API_BASE_URL).toBe('');
+    expect(env.OAUTH_BROKER_API_BASE_URL).toBe('');
+    expect((await import('@/settings/betaPreviewHint')).resolveMobileDownloadPageUrl()).toBe(origin + '/download');
     expect(env.resolveDeviceLinkApiBaseUrl('https://device-link.cindy.app')).toBe(relay);
     expect((await import('@/config/devServerEnvironment')).DEV_SERVER_ENVIRONMENT_SWITCH_ENABLED).toBe(false);
     expect((await import('@/session/sessionLinks')).buildMobileSessionDeepLink('id')).toBe('openmo://session/id');
@@ -179,7 +206,7 @@ describe('OpenMo mobile build', () => {
     expect(env.getMobileEndpointRealmConfig().crossRealmOrgLoginEnabled).toBe(false);
     expect(await env.loadMobileEndpointsForRealm('global', { refresh: true })).toMatchObject({
       websiteUrl: origin, modelAccessApiBaseUrl: origin, authApiBaseUrl: origin, deviceLinkApiBaseUrl: relay,
-      chatApiBaseUrl: '', voiceApiBaseUrl: '', mobileUpdateBaseUrl: '', agentNetApiBaseUrl: '',
+      chatApiBaseUrl: '', voiceApiBaseUrl: '', oauthBrokerApiBaseUrl: '', mobileUpdateBaseUrl: '', agentNetApiBaseUrl: '',
     });
     await expect(env.loadMobileEndpointsForRealm('cn')).rejects.toThrow();
     expect(() => env.setDeviceLinkApiBaseOverride('https://bad.invalid')).toThrow('UNTRUSTED_RELAY');

@@ -6,7 +6,7 @@ import { createDownloader, type DownloadOptions, type DownloadResult } from '../
 import { withCrossProcessLock } from '../device-link/crossProcessLock.js';
 import { getBaseUrl, getPlatformKey } from '../manifestService.js';
 import { createLogger } from '../logger.js';
-import type { VendorAsset } from './manifest.js';
+import { resolveVendorAssetUrl, type VendorAsset } from './manifest.js';
 import type { VendorKey } from './types.js';
 
 const log = createLogger('agent-binaries/download-cache');
@@ -63,7 +63,7 @@ export function prefetchBinaryDownload(vendor: VendorKey, asset: VendorAsset, si
       fs.mkdirSync(directory, { recursive: true });
       backgroundDownload ??= createDownloader();
       await backgroundDownload({
-        url: `${getBaseUrl()}/${asset.file}`,
+        url: resolveVendorAssetUrl(getBaseUrl(), asset),
         targetPath: path.join(directory, 'archive'),
         sha256: asset.sha256.toLowerCase(),
         expectedSize: asset.size,

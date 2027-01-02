@@ -1,3 +1,5 @@
+import { openMo } from "@/config/openmo";
+import { openMoPluginSetup } from "./openMoPluginSettings";
 import { isValidPluginResourceId } from "@cindy/plugin-protocol";
 import { pluginUiApprovalNotice } from "./pluginUiApprovalNotice";
 import { groupPluginShareUrl, readPublicGroupPlugin } from "./groupPluginShare";
@@ -1257,6 +1259,7 @@ function PluginDirectory() {
   const noticeOwner = getMobileAuthOwner();
   const originalSettingsContent = selected && originalSettings && managed ? (
     <PluginOriginalSettings
+      openMoSetup={openMo ? openMoPluginSetup(managed) : undefined}
       key={JSON.stringify([selected.row.host.deviceId, managed.instanceKey, pluginApprovalToken(managed), connectionEpoch])}
       identity={{
         deviceId: selected.row.host.deviceId,

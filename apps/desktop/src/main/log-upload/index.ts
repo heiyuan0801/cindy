@@ -22,10 +22,11 @@ import {
   readAnalyticsSettings,
   refreshAnalyticsSettingsFromDisk,
 } from '../analytics-settings-store';
-import { isFatalShutdownReason, onFatalShutdown, onQuit } from '../lifecycle';
+import { isFatalShutdownReason, onFatalShutdown, onMainRendererRecovery, onQuit } from '../lifecycle';
 import { createLogger, getLogDir } from '../logger';
 import { outboundFetch } from '../maker-host/outbound-fetch.desktop';
 import { getPreviousRunReports } from '../startup-diagnostics';
+import { openMoCrashes } from './openmoCrash';
 import { getActiveAttachedClientData, resolveAttachedServiceProfile } from '../attachedClientDataCore.js';
 import { recoveryFailure } from '../handoverFailureCore.js';
 import { assertTrustedAppRendererEvent } from '../security/trustedAppRenderer.js';
@@ -390,6 +391,15 @@ export async function uploadPerformanceTraceReport(
 }
 
 async function logUploadSettingsPayload(): Promise<LogUploadSettingsPayload> {
+  if (IS_OPENMO_DESKTOP) {
+    const { enabled, ready } = openMoCrashes()?.state() ?? { enabled: false, ready: false };
+    return {
+      targetConfigured: false, privacyConsentAccepted: false, manualUploadAvailable: false,
+      manualUploadConsentRequired: false, crashAutoUploadEnabled: enabled, crashAutoUploadCustomized: enabled,
+      crashAutoUploadReady: ready,
+      autoDiagnosticsDefaultEnabled: false, autoDiagnosticsDefaultSource: 'stable',
+    };
+  }
   refreshAnalyticsSettingsFromDisk();
   refreshLogUploadSettingsFromDisk();
   const targetConfigured = currentTarget() !== null;
@@ -627,6 +637,16 @@ export function initLogUploadService(): void {
   );
 
   onFatalShutdown(handleFatalShutdown);
+  const crashes = openMoCrashes();
+  if (crashes) {
+    const unsubscribe = crashes.subscribe(() => {
+      void logUploadSettingsPayload().then(broadcastSettingsChange).catch(() => undefined);
+    });
+    onQuit('openmo-crash-settings', unsubscribe);
+    onQuit('openmo-renderer-recovery', onMainRendererRecovery(reason => {
+      crashes.record({ time: Date.now(), reason: reason === 'oom' ? 'renderer_oom' : 'renderer_crash' });
+    }));
+  }
 
   ipcMain.handle('log-upload:settings-get', (event) => {
     assertTrustedAppRendererEvent(event);
@@ -637,6 +657,11 @@ export function initLogUploadService(): void {
     assertTrustedAppRendererEvent(event);
     const enabled = rawEnabled === true;
     try {
+      if (IS_OPENMO_DESKTOP) {
+        if (!crashes?.state().ready) throw new Error('crash_choice_unavailable');
+        await crashes.enable(enabled);
+        return logUploadSettingsPayload();
+      }
       setCrashAutoUploadEnabled(enabled);
     } catch (err) {
       log.error('write log-upload setting failed', err);
@@ -658,6 +683,10 @@ export function initLogUploadService(): void {
   ipcMain.handle('log-upload:reset-crash-auto', async (event) => {
     assertTrustedAppRendererEvent(event);
     try {
+      if (IS_OPENMO_DESKTOP) {
+        await crashes?.enable(false);
+        return logUploadSettingsPayload();
+      }
       clearCrashAutoUploadOverride();
     } catch (err) {
       log.error('clear log-upload override failed', err);

@@ -1,3 +1,5 @@
+import { agentNetBuildEnabled } from './mobileSharingAvailability';
+
 export interface SharedTaskTransportPolicy {
   relayEnforcesAgentNet?: boolean;
   onlyEncrypted?: boolean;
@@ -22,6 +24,8 @@ export function sharedTaskErrorKey(
   if (code === 'ACCESS_REVOKED' || code === 'DEVICE_LINK_ACCESS_REVOKED') return 'sharedTask.unavailable';
   if (code === 'DEVICE_OFFLINE') return 'sharedTask.hostOffline';
   if (code === 'REMOTE_DISABLED') return 'sharedTask.hostRemoteDisabled';
+  if (!agentNetBuildEnabled() && (code === 'AGENT_NET_SHARING_RETIRED' || code === 'AGENT_NET_NATIVE_BINARY_REQUIRED'
+    || code === 'AGENT_NET_ENCRYPTED_IDENTITY_REQUIRED' || code === 'AGENT_NET_IDENTITY_REFUSED')) return 'sharedTask.agentNetBuildDisabled';
   if (code === 'AGENT_NET_SHARING_RETIRED') return 'sharedTask.agentNetRequired';
   if (code === 'AGENT_NET_SHARING_ROUTE_REQUIRED') {
     if (policy?.relayEnforcesAgentNet) return 'sharedTask.relayBlocksLegacy';

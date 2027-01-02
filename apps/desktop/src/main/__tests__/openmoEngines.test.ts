@@ -34,7 +34,7 @@ describe('OpenMo engine delivery', () => {
     }
   });
 
-  it.each(['darwin-arm64', 'darwin-x64'])('pins each engine archive independently on %s', platform => {
+  it.each(['darwin-arm64', 'darwin-x64', 'win32-x64', 'linux-x64'])('pins each engine archive independently on %s', platform => {
     const pins = pinnedOpenMoEngines(platform)!;
     expect(Object.keys(pins).sort()).toEqual(['claudeCode', 'codex', 'codexPackage', 'pi']);
     for (const asset of Object.values(pins)) {
@@ -42,7 +42,28 @@ describe('OpenMo engine delivery', () => {
       expect(asset.sha256).toMatch(/^[a-f0-9]{64}$/);
       expect(asset.size).toBeGreaterThan(0);
     }
-    expect(pinnedOpenMoEngines('linux-x64')).toBeNull();
+    expect(pinnedOpenMoEngines('linux-ia32')).toBeNull();
+    expect(pinnedOpenMoEngines('__proto__')).toBeNull();
+  });
+
+  it.each(['darwin-arm64', 'darwin-x64', 'win32-x64', 'linux-x64'])('routes only the pinned raw Claude binary to its vendor on %s', async key => {
+    const [platform, arch] = key.split('-');
+    vi.stubGlobal('process', { ...process, platform, arch });
+    const { resolveVendorAssetUrl } = await import('../agent-binaries/manifest');
+    const service = await import('../manifestService');
+    const pins = pinnedOpenMoEngines(key)!;
+    const manifest = await service.fetchManifest();
+    expect(manifest).toMatchObject(pins);
+    expect(request).not.toHaveBeenCalled();
+    const source = 'https://relay.openmo.dev/cdn';
+    const asset = pins.claudeCode;
+    expect(resolveVendorAssetUrl(source, asset)).toBe('https://downloads.claude.ai/' + asset.file);
+    for (const change of [{ file: asset.file + '/other' }, { sha256: '0'.repeat(64) }, { size: asset.size + 1 }, { version: '1' }]) {
+      expect(() => resolveVendorAssetUrl(source, { ...asset, ...change })).toThrow('untrusted_claude_asset');
+    }
+    for (const body of [pins.pi, pins.codex, pins.codexPackage]) {
+      expect(resolveVendorAssetUrl(source, body)).toBe(source + '/' + body.file);
+    }
   });
 
   it('does not accept remote engine metadata or expose an app installer in the engine manifest', async () => {

@@ -28,6 +28,7 @@ import { MarketCard } from './components/MarketCard';
 import { InstallTargetPicker } from './components/InstallTargetPicker';
 import { marketCardPrimaryAction } from './lib/marketDetailViewModel';
 import { groupMineByOwner } from './lib/mineGrouping';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { useAuth } from '@/contexts/AuthContext';
 import { CATEGORY_ALL } from '../../../shared/skillhubCategory';
 import { useSkillhubIdentityPolicy } from './hooks/useSkillhubIdentityPolicy';
@@ -37,8 +38,10 @@ import { useSkillhubTarget } from './SkillhubTargetContext';
 const MARKET_SCROLLBAR_GUTTER_PX = 12;
 
 const SORT_OPTIONS: Array<{ value: SortBy; labelKey: string }> = [
-  { value: 'trending', labelKey: 'skillhub.market.sortTrending' },
-  { value: 'downloads', labelKey: 'skillhub.market.sortDownloads' },
+  ...(IS_OPENMO_DESKTOP ? [] : [
+    { value: 'trending' as const, labelKey: 'skillhub.market.sortTrending' },
+    { value: 'downloads' as const, labelKey: 'skillhub.market.sortDownloads' },
+  ]),
   { value: 'updated_at', labelKey: 'skillhub.market.sortLatest' },
   { value: 'created_at', labelKey: 'skillhub.market.sortCreated' },
 ];
@@ -57,7 +60,7 @@ function SkillhubMarketListViewInner({ active }: { active: boolean }) {
   const navigate = useNavigate();
   const initialSearch = new URLSearchParams(location.search);
   const marketState = location.state as { freshEntry?: boolean; initialVisibility?: Visibility } | null;
-  const initialVisibility = initialSearch.get('visibility') === 'mine' ? 'mine' : marketState?.initialVisibility === 'all' ||
+  const initialVisibility = IS_OPENMO_DESKTOP ? 'all' : initialSearch.get('visibility') === 'mine' ? 'mine' : marketState?.initialVisibility === 'all' ||
     marketState?.initialVisibility === 'mine'
     ? marketState.initialVisibility
     : undefined;
@@ -181,7 +184,7 @@ function SkillhubMarketListViewInner({ active }: { active: boolean }) {
     <MarketCard
       key={skill.name}
       skill={skill}
-      primaryAction={user
+      primaryAction={IS_OPENMO_DESKTOP || user
         ? (() => {
             const action = marketCardPrimaryAction({
               isMine: skill.isMine,
@@ -193,7 +196,7 @@ function SkillhubMarketListViewInner({ active }: { active: boolean }) {
         : 'none'}
       allowPrivateVisibilityLabel={visibility === 'mine'}
       onClone={handleClone}
-      onUpdate={user ? update : undefined}
+      onUpdate={IS_OPENMO_DESKTOP || user ? update : undefined}
       updating={updatingNames.has(skill.name)}
       onManageAction={management.handleManageAction}
       onClick={handleCardClick}
@@ -307,7 +310,7 @@ function SkillhubMarketListViewInner({ active }: { active: boolean }) {
             onValueChange={setVisibility}
             options={[
               { value: 'all', label: t('skillhub.market.chipAll') },
-              ...(user
+              ...(!IS_OPENMO_DESKTOP && user
                 ? [{ value: 'mine' as const, label: t('skillhub.market.chipMine') }]
                 : []),
             ]}

@@ -1,4 +1,6 @@
 {
+  "connectionUnavailable": "Le partage de tâches est indisponible avec cette connexion. Vous pouvez toujours consulter les tâches sur les ordinateurs connectés au même compte.",
+  "agentNetBuildDisabled": "Cette tâche partagée nécessite Agent-Net, qui est désactivé dans cette version de l’application.",
   "officialRelayNote": "Les partages Agent-Net utilisent le relais de l’invitation ; les anciens partages utilisent toujours le relais {{appName}}.",
   "selfJoin": "Vous avez lancé cette tâche partagée, vous n'avez donc pas besoin de la rejoindre. Ouvrez-la depuis « Partagées par moi ».",
   "waitingHost": "En attente de la réponse de l'hôte. Vous pouvez continuer à envoyer des messages.",

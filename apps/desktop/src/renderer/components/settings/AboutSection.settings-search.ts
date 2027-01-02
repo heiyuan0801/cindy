@@ -47,13 +47,15 @@ export const aboutSettings = defineSettings({
     targetId: 'settings-search-settings-about-autoUpdateLabel',
     titleKey: 'settings.about.autoUpdateLabel',
     descriptionKey: 'settings.about.autoUpdateDescription',
-    descriptionKeyForContext: ({ platform }) => platform === 'linux'
-      ? 'settings.about.linuxUpdateDescription' : undefined,
+    descriptionKeyForContext: ({ platform, openMoAutoInstall }) => IS_OPENMO_DESKTOP && (platform !== 'darwin' || !openMoAutoInstall)
+      ? 'update.agentInstall.reasons.manualDownload'
+      : platform === 'linux' ? 'settings.about.linuxUpdateDescription' : undefined,
     aliases: ['自动更新', '自动升级', 'auto update'],
     sectionKey: 'settings.tabs.about',
   },
   autoUpdateWindowLabel: {
     id: 'settings.about.autoUpdateWindowLabel',
+    isVisible: ({ platform, openMoAutoInstall }) => !IS_OPENMO_DESKTOP || (platform === 'darwin' && openMoAutoInstall === true),
     fallbackTargetId: 'settings-search-settings-about-autoUpdateLabel',
     tab: 'about',
     targetId: 'settings-search-settings-about-autoUpdateWindowLabel',
@@ -64,7 +66,7 @@ export const aboutSettings = defineSettings({
   },
   scheduledRelaunchLabel: {
     id: 'settings.about.scheduledRelaunchLabel',
-    isVisible: ({ platform }) => platform !== 'linux',
+    isVisible: ({ platform, openMoAutoInstall }) => IS_OPENMO_DESKTOP ? platform === 'darwin' && openMoAutoInstall === true : platform !== 'linux',
     fallbackTargetId: 'settings-search-settings-about-autoUpdateLabel',
     tab: 'about',
     targetId: 'settings-search-settings-about-scheduledRelaunchLabel',
@@ -76,7 +78,7 @@ export const aboutSettings = defineSettings({
   },
   scheduledRelaunchTimeLabel: {
     id: 'settings.about.scheduledRelaunchTimeLabel',
-    isVisible: ({ platform }) => platform !== 'linux',
+    isVisible: ({ platform, openMoAutoInstall }) => IS_OPENMO_DESKTOP ? platform === 'darwin' && openMoAutoInstall === true : platform !== 'linux',
     fallbackTargetId: 'settings-search-settings-about-scheduledRelaunchLabel',
     tab: 'about',
     targetId: 'settings-search-settings-about-scheduledRelaunchTimeLabel',
@@ -86,7 +88,7 @@ export const aboutSettings = defineSettings({
   },
   scheduledRelaunchDaysLabel: {
     id: 'settings.about.scheduledRelaunchDaysLabel',
-    isVisible: ({ platform }) => platform !== 'linux',
+    isVisible: ({ platform, openMoAutoInstall }) => IS_OPENMO_DESKTOP ? platform === 'darwin' && openMoAutoInstall === true : platform !== 'linux',
     fallbackTargetId: 'settings-search-settings-about-scheduledRelaunchLabel',
     tab: 'about',
     targetId: 'settings-search-settings-about-scheduledRelaunchDaysLabel',
@@ -132,6 +134,15 @@ export const aboutSettings = defineSettings({
     tab: 'about',
     targetId: 'settings-search-settings-about-logsDirLabel',
     titleKey: 'settings.about.logsDirLabel',
+    sectionKey: 'settings.tabs.about',
+  },
+  openMoCrashLabel: {
+    id: 'settings.about.logUpload.openMoCrashLabel',
+    isVisible: () => IS_OPENMO_DESKTOP,
+    fallbackTargetId: 'settings-panel-about',
+    tab: 'about',
+    targetId: 'settings-search-settings-about-logUpload-openMoCrashLabel',
+    titleKey: 'settings.about.logUpload.openMoCrashLabel',
     sectionKey: 'settings.tabs.about',
   },
   logUploadCrashAutoLabel: {

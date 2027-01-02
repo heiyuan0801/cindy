@@ -1,6 +1,8 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
 export interface ChatNotificationsNative {
   configure(owner: string, actor: string, baseUrl: string, accessToken: string, title: string, stopLabel: string, preview: boolean, language?: string): Promise<void>;
+  configureOpenMoStream?(config: { scope: string; base: string; token: string; title: string; stopLabel: string; language: string }): Promise<void>;
+  stopOpenMoStream?(): Promise<void>;
   configureNotifications?(config: { owner: string; actor: string; chatBase: string; user: string; taskBase: string; token: string; title: string; stopLabel: string; preview: boolean; language: string }): Promise<void>;
   setTaskIdentity?(user: string): Promise<void>;
   setOwner?(owner: string): Promise<void>;
@@ -9,6 +11,7 @@ export interface ChatNotificationsNative {
   resume(): Promise<void>;
   setIdentity(actor: string): Promise<void>;
   setPreview(enabled: boolean): Promise<void>;
+  addListener(event: 'openMoStreamChanged', listener: (payload: { scope: string; connected: boolean }) => void): { remove(): void };
   addListener(event: 'refreshRequested', listener: (payload?: { force?: boolean }) => void): { remove(): void };
 }
 export default requireOptionalNativeModule<ChatNotificationsNative>('CindyChatNotifications');

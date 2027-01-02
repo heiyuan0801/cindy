@@ -152,6 +152,7 @@ import { deviceLinkWsUrl, DEVICE_LINK_API_BASE_URL, getOfficialAgentNetApiBaseUr
 import { MOBILE_VISUAL_MOCK_ENABLED } from '@/config/env';
 import { useAuth } from '@/auth/AuthContext';
 import { mobileVoiceCallStore } from '@/voice-call/mobileVoiceCallStore';
+import { openMoDesktopAllowed, captureDesktopScope } from '@/remote-desktop/openMoDesktop';
 import { useSelfHostedRelayRouteGeneration } from './selfHostedRelay';
 import { getMobileAgentNetPreferences, useMobileAgentNetPreferences, waitForMobileAgentNetPreferences,
   mobileAgentNetAllowsLegacy, mobileAgentNetRequiresEncryption } from './agentNetPreferences';
@@ -504,6 +505,12 @@ export interface DeviceLinkContextValue {
 }
 
 export const DeviceLinkContext = createContext<DeviceLinkContextValue | null>(null);
+function sharedTaskRouteCapability(client: PeerLinks): boolean | undefined {
+  if (mobileAgentNetSharingEnabled() && (!openMo || isMobileAgentNetActive())) return true;
+  const connection = client.crossAccountConnection();
+  return connection.getStatus() === 'online' ? connection.hasServerCapability(SHARED_TASK_CAPABILITY) : undefined;
+}
+
 const recoveryDiagnostics = new WeakMap<PeerLinks, ReturnType<typeof createRecoveryDiagnostics>>();
 const lowPriorityReadGates = new WeakMap<PeerLinks, LowPriorityReadGate>();
 function lowPriorityReadGateFor(client: PeerLinks): LowPriorityReadGate {
@@ -1403,6 +1410,7 @@ export function DeviceLinkProvider({ children }: { children: ReactNode }) {
         const refreshLink = client.needsLinkRecovery(deviceId)
           || Boolean(sessionLinks?.available(deviceId) && !sessionLinks.ownsOutbound(deviceId));
         if (isSharedTaskPeer(deviceId)) {
+          if (openMo && sharedTaskRouteCapability(client) !== true) return;
           const assertLinkScope = captureLinkScope(client, deviceId);
           await probeSharedTaskHost(deviceId, {
             isCurrent: () => {
@@ -2226,11 +2234,7 @@ export function DeviceLinkProvider({ children }: { children: ReactNode }) {
     const noteBackgroundConnectionLostIfOffline = () => {
       if (!client.hasOnlineConnection()) backgroundConnectionRef.current?.noteConnectionLost();
     };
-    const syncSharedTaskAvailable = () => {
-      const connection = client.crossAccountConnection();
-      if (mobileAgentNetSharingEnabled()) { setSharedTaskAvailable(true); return; }
-      setSharedTaskAvailable(connection.getStatus() === 'online' ? connection.hasServerCapability(SHARED_TASK_CAPABILITY) : undefined);
-    };
+    const syncSharedTaskAvailable = () => setSharedTaskAvailable(sharedTaskRouteCapability(client));
     const lastDeliveredPresenceByDevice = new Map<string, PresenceSnapshot>();
     const offCrossAccountStatus = client.onSeparateCrossAccountStatus((next) => {
       if (next === 'online') crossAccountEpochRef.current = ++nextDeviceLinkConnectionEpoch;
@@ -3275,8 +3279,9 @@ export function DeviceLinkProvider({ children }: { children: ReactNode }) {
     args: unknown[] = [],
     opts?: DeviceLinkInvokeOptions,
   ) => {
-    if (openMo && ((!openMo.remoteDesktop && channel === REMOTE_DESKTOP_CHANNEL) ||
+    if (openMo && ((channel === REMOTE_DESKTOP_CHANNEL && !openMoDesktopAllowed(deviceId)) ||
         (!openMo.voice && channel === DL_VOICE_CALL_CHANNEL))) throw new Error('SERVICE_UNAVAILABLE');
+    const desktopScope = openMo && channel === REMOTE_DESKTOP_CHANNEL ? captureDesktopScope(deviceId) : undefined;
     const evidence = invokeSendEvidence(opts);
     const latestSession = !opts?.background && typeof args[0] === 'string' && isLatestHistoryRead({ channel, args })
       ? args[0] : undefined;
@@ -3302,6 +3307,7 @@ export function DeviceLinkProvider({ children }: { children: ReactNode }) {
     };
     let earlyHistoryClient: PeerLinks | undefined;
     const preSend = () => {
+      desktopScope?.assert();
       checkHistoryAccess();
       if (earlyHistoryClient && (focusAtStart !== recoveryFocusToken() || !latestSession || !historyOffer(earlyHistoryClient, deviceId, latestSession)
         || getEffectiveAppState() !== 'active' || backgroundReleaseInFlightRef.current)) {

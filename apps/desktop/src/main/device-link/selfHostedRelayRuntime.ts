@@ -184,7 +184,8 @@ function relayAuthenticated() {
   return IS_OPENMO_DESKTOP ? !!currentRelayUser() : authManager.getAuthState().isAuthenticated;
 }
 
-async function sharingAuthConfig(): Promise<SharingAuthConfig> {
+async function sharingAuthConfig(): Promise<SharingAuthConfig | undefined> {
+  if (IS_OPENMO_DESKTOP) return undefined;
   const key = relayScope(activeOwnerScopeKey()), region = authManager.getActiveAuthRealm(), issuer = getClientEndpoint('authApiBaseUrl');
   const other = region === 'cn' ? 'global' : 'cn';
   const result: SharingAuthConfig = { issuer, region, fetch: outboundFetch };
@@ -452,10 +453,11 @@ async function startHost(config: RelayConfig): Promise<RelayServerHandle | null>
       let started: RelayServerHandle = legacy;
       if (useAgentNet) {
         const bootstrap = ensureOwnerAgentNetBootstrap(readRelayConfig().host.relayId!, normalizeAgentNetReportedName(deviceName(), 'Cindy'));
+        const sharingAuth = await sharingAuthConfig();
         const agentNet = adopt(await startAgentNetRelay({ bootstrap, dataDir: relayDataPath('agent-net', 'host'),
           notify: await createNotificationBridge(readHostNotificationBridgeConfig(), { fetch: outboundFetch }),
           host: '127.0.0.1', port: 0, udpHost: config.host.listenAll ? '0.0.0.0' : '127.0.0.1', udpPort: config.host.port,
-          sharing: createAgentNetSharingAuth(await sharingAuthConfig()) }));
+          ...(sharingAuth ? { sharing: createAgentNetSharingAuth(sharingAuth) } : {}) }));
         const gateway = adopt(await startRelayGateway({ host: config.host.listenAll ? '0.0.0.0' : '127.0.0.1',
           port: config.host.port, legacyUrl: legacy.localUrl, agentNetUrl: agentNet.url }));
         started = { relayId: legacy.relayId, localUrl: localBaseUrl(gateway.port), port: gateway.port,
@@ -1893,7 +1895,9 @@ function deploy(input: { sshHostId: string; address: string; name: string; repla
       agentNetBootstrap: () => {
         assertOwner(); return ensureOwnerAgentNetBootstrap(relayId, input.name);
       },
-      agentNetAuthIssuer: sharingAuth.issuer, agentNetAuthRegion: sharingAuth.region, agentNetAuthPeer: sharingAuth.peers?.[0],
+      ...(sharingAuth ? {
+        agentNetAuthIssuer: sharingAuth.issuer, agentNetAuthRegion: sharingAuth.region, agentNetAuthPeer: sharingAuth.peers?.[0],
+      } : {}),
       verifyAgentNet: async (baseUrl) => { assertOwner(); await agentNetClientForRelay(relayId, baseUrl).directory(); assertOwner(); },
       preferMirror: providerShareLinkApp() === 'cindycn',
       onStep: (step) => {

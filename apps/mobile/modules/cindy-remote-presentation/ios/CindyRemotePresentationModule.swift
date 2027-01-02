@@ -64,7 +64,7 @@ public class CindyRemotePresentationModule: Module {
       try RemoteClipboard.write(json, expectedVersion: version)
       return String(UIPasteboard.general.changeCount)
     }.runOnQueue(.main)
-    Constants(["nativeVideo": true])
+    Constants(["nativeVideo": true, "isSimulator": RemoteDesktopAudioPolicy.isSimulator])
     View(RemoteDesktopVideoView.self) {
       Events("onMessage")
       Prop("inlineVisible") { (view: RemoteDesktopVideoView, visible: Bool) in
@@ -105,6 +105,7 @@ public class CindyRemotePresentationModule: Module {
       }
     }.runOnQueue(.main)
     AsyncFunction("playback") { (enabled: Bool) in
+      guard !RemoteDesktopAudioPolicy.isSimulator else { return }
       let session = AVAudioSession.sharedInstance()
       if enabled {
         if self.previousAudio == nil { self.previousAudio = (session.category, session.mode, session.categoryOptions) }

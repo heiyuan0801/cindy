@@ -6,6 +6,7 @@ import { RemoteDesktopHost } from "../RemoteDesktopHost";
 import { REMOTE_DESKTOP_ROUTE } from "../remoteDesktopNavigation";
 const fixture = vi.hoisted(() => ({
   account: "owner-a",
+  openMo: false,
   generation: 1,
   authenticated: true,
   state: {} as any,
@@ -38,6 +39,9 @@ vi.mock("expo-router", () => ({
 vi.mock("expo-router/react-navigation", () => ({
   useNavigationState: (select: (state: any) => unknown) =>
     select(fixture.navigationState()),
+}));
+vi.mock("@/config/openmo", () => ({
+  get openMo() { return fixture.openMo ? { remoteDesktop: true } : undefined; },
 }));
 vi.mock("@/auth/AuthContext", () => ({
   useAuth: () => ({
@@ -208,6 +212,20 @@ describe.each([false, true])(
         expect(host.textContent).toBe("navigation");
       },
     );
+    it("does not remount the focused OpenMo viewer under another account", () => {
+      fixture.openMo = true;
+      try {
+        render();
+        fixture.account = "owner-b";
+        fixture.generation++;
+        render();
+        expect(fixture.stopped).toHaveBeenCalledOnce();
+        expect(host.textContent).toBe("navigation");
+        expect(fixture.replace).toHaveBeenCalledWith("/");
+      } finally {
+        fixture.openMo = false;
+      }
+    });
     it("keeps a minimized desktop out of another computer's task Back history", () => {
       const delayedBack = fixture.props.onBack;
       act(() => fixture.props.onBack());

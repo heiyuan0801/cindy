@@ -40,6 +40,9 @@ import * as installService from './installService.desktop';
 import { runNativeSkillDestinationPicker } from './nativeLocalPick.js';
 import { ServerApiError } from '../serverApiClient.desktop';
 import { type SkillhubMarketService, skillhubIpcError } from './marketService';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
+import { hasOpenMoPublicMarket } from './hubApi';
+import { relayScope } from '../device-link/openmoRelayIdentity.js';
 import { createDesktopSkillhubMarketService } from './marketService.desktop';
 import type { PublishParams, PublishProgressEvent } from './publishService';
 import { SkillPublishService } from './publishService.desktop';
@@ -333,7 +336,9 @@ export function registerSkillhubIpc(options: RegisterSkillhubIpcOptions): void {
   configureSkillhubAgentServices({
     market: marketService,
     publisher: publishService,
-    ownerScope: () => !isAppSessionBoundaryPending() && getCurrentDataOwnerId()
+    publicSearchScope: IS_OPENMO_DESKTOP ? () => !isAppSessionBoundaryPending() && getCurrentDataOwnerId() && hasOpenMoPublicMarket()
+      ? relayScope(activeOwnerScopeKey()) : null : undefined,
+    ownerScope: () => !IS_OPENMO_DESKTOP && !isAppSessionBoundaryPending() && getCurrentDataOwnerId()
       && getAppCapabilities().canUseSkillHubCloud && currentSkillhubIdentityPolicy().canWrite
       ? activeOwnerScopeKey() : null,
     policy: currentSkillhubIdentityPolicy,

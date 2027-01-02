@@ -1,4 +1,6 @@
 {
+  "connectionUnavailable": "Session sharing is unavailable on this connection. You can still view sessions on connected computers signed in to the same account.",
+  "agentNetBuildDisabled": "This shared session requires Agent-Net, which is disabled in this version of the app.",
   "officialRelayNote": "Agent-Net shares use the relay specified in the invitation; legacy shares still use the {{appName}} relay.",
   "selfJoin": "You started this shared session, so you don’t need to join. Open it from “Shared by Me”.",
   "waitingHost": "Waiting for the host to respond. You can continue sending messages.",

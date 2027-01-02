@@ -26,7 +26,7 @@
 
 ### 0.2.2 适配范围
 
-- [Mac 引擎清单](../apps/desktop/src/main/openmo-engines.json)随客户端发布，分开记录 Apple 芯片与 Intel 文件。[镜像准备工具](../apps/desktop/scripts/stage-openmo-engines.mjs)按清单验证文件。已在本地验证两个架构共 8 个归档。配置方式和未配置时的行为见[资源说明](../OPENMO.md#macos-引擎资源)。
+- [Mac 引擎清单](../apps/desktop/src/main/openmo-engines.json)随客户端发布，分开记录 Apple 芯片与 Intel 文件。[镜像准备工具](../apps/desktop/scripts/stage-openmo-engines.mjs)按清单验证文件。已在本地验证两个架构共 8 个归档。配置方式和未配置时的行为见[资源说明](../OPENMO.md#桌面引擎资源)。
 - 默认灵动岛和实时活动显示 OpenMo 的工作、等待确认、完成状态。保留旧偏好值、其他角色、现有插件名和头像引用。内置 10 个伙伴包更新到 0.5.3，保留来源信息与文件完整性检查。既有用户内容无批量迁移。
 - OpenMo 桌面构建的两个原生远程助手绑定独立的开发者签名身份。其他构建和独立守护进程沿用各自的身份规则。已加入[签名检查](../apps/desktop/scripts/openmo-signing.mjs)，无正式证书时只能测试本地签名版本。
 

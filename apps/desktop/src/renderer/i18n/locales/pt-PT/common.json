@@ -3713,6 +3713,9 @@
       "openLogsDir": "Abrir",
       "openLogsDirTooltip": "Abrir o diretório de registos no gestor de ficheiros do sistema",
       "logUpload": {
+        "openMoCrashLabel": "Enviar resumos de falhas automaticamente",
+        "openMoCrashConsent": "Envia ao OpenMo o tipo de erro, a linha e coluna, a hora aproximada, o sistema, a arquitetura e a versão da aplicação. Os dados são guardados durante 30 dias sem conversas, ficheiros, chaves ou registos brutos. Desativar ou terminar sessão limpa a fila.",
+        "openMoAllow": "Permitir envio",
         "crashAutoLabel": "Enviar diagnósticos de falhas e erros automaticamente",
         "crashAutoDescription": "Quando ativado, o OpenMo envia automaticamente para o nosso backend os registos de execução próximos de uma falha e um resumo do erro anonimizado (código, tipo de erro e local da app onde ocorreu), para que não tenha de enviar nada manualmente. Conversas, conteúdo de ficheiros, prompts e caminhos nunca são incluídos. Desativado por predefinição nas versões estáveis e pode ser desativado a qualquer momento; ao desativar ou terminar sessão, os diagnósticos em fila são imediatamente eliminados.",
         "crashAutoPrereleaseDefault": "Ativado por predefinição porque está a utilizar uma versão de pré-lançamento: quando o OpenMo falha ou encontra um erro, os registos de execução próximos do ocorrido e um resumo do erro anonimizado são enviados automaticamente para o nosso backend para corrigirmos mais depressa. Conversas, conteúdo de ficheiros, prompts e caminhos nunca são incluídos. Pode ser desativado a qualquer momento; ao desativar ou terminar sessão, os diagnósticos em fila são imediatamente eliminados.",
@@ -11741,6 +11744,8 @@
           "forbidden": "Não foi possível ler a versão publicada no GitHub. Verifique a ligação do repositório e as permissões da sua conta do GitHub.",
           "unavailable": "Não foi possível verificar ou instalar a atualização. Tente novamente."
         },
+        "openMoSearchHint": "Escolha Brave, Tavily ou DeepSeek e introduza a sua chave de API. Antes de ler uma página, confirme que aceita enviar o URL completo ao serviço selecionado.",
+        "openMoArtHint": "Escolha um modelo para gerar imagens ou vídeos. Se a lista estiver vazia, adicione um fornecedor compatível e a respetiva chave de API nas definições dos modelos.",
         "customSlotTitle": "Área de definições personalizadas do plugin",
         "dangerTitle": "Desinstalar plugin",
         "infoContents": "Contém",
@@ -26278,6 +26283,33 @@
     }
   },
   "skillhub": {
+    "community": {
+      "title": "As minhas submissões",
+      "notice": "Só é enviado o texto deste formulário. A publicação exige aprovação manual. Omita dados privados e chaves.",
+      "create": "Submeter Skill",
+      "slug": "ID (minúsculas, números e hífenes)",
+      "name": "Nome a apresentar",
+      "category": "Categoria",
+      "office": "Escritório",
+      "development": "Desenvolvimento",
+      "data": "Dados",
+      "instructions": "Instruções da Skill",
+      "consent": "Tenho autorização para publicar este conteúdo ao abrigo da licença Apache-2.0.",
+      "submit": "Enviar para revisão",
+      "refresh": "Atualizar",
+      "empty": "Ainda não existem submissões",
+      "approved": "Publicada",
+      "withdrawn": "Retirada",
+      "superseded": "Versão mais recente publicada",
+      "withdraw": "Retirar",
+      "withdrawHint": "A revisão é cancelada ou todas as versões publicadas são retiradas. As cópias já transferidas são mantidas.",
+      "delete": "Eliminar registo",
+      "deleteHint": "Remove o registo da lista. O ID permanece reservado para esta conta.",
+      "invalid": "Verifique o ID, a versão e o texto. Remova dados sensíveis e limite as instruções a 60 000 bytes.",
+      "conflict": "O ID já está em uso, há uma revisão pendente ou é necessária uma versão superior.",
+      "limited": "Limite atingido. Tente novamente mais tarde.",
+      "failed": "O pedido falhou. Atualize a lista para consultar o estado."
+    },
     "remote": {
       "loading": "A carregar Skills…",
       "readFailed": "Não foi possível carregar as Skills. Tente novamente.",

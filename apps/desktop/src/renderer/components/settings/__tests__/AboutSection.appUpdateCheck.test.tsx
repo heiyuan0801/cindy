@@ -3,6 +3,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const crashChoice = vi.hoisted(() => ({ confirm: vi.fn(), save: vi.fn() }));
+
 const toast = vi.hoisted(() => ({
   info: vi.fn(),
   success: vi.fn(),
@@ -56,13 +58,13 @@ vi.mock('@/hooks/useAnalyticsSettings', () => ({
   useAnalyticsSettings: () => ({ state: { loading: false } }),
 }));
 vi.mock('@/hooks/useLogUploadSettings', () => ({
-  useLogUploadSettings: () => ({ state: { loading: false } }),
+  useLogUploadSettings: () => ({ state: { loading: false, crashAutoUploadEnabled: false }, setCrashAutoUpload: crashChoice.save }),
 }));
 vi.mock('@/hooks/useExperimentalFeatures', () => ({
   useExperimentalFlag: () => ({ enabled: false, setEnabled: vi.fn() }),
 }));
 vi.mock('@/components/ui/confirm-dialog-provider', () => ({
-  useConfirmDialog: () => ({ confirm: vi.fn() }),
+  useConfirmDialog: () => ({ confirm: crashChoice.confirm }),
 }));
 vi.mock('@/components/log-support/LogSupportActions', () => ({
   OpenLogsRow: () => null,
@@ -174,6 +176,15 @@ describe('AboutSection app version check-for-updates control', () => {
     const { AboutSection: OpenMoAbout } = await import('../AboutSection');
     const { aboutSettings } = await import('../AboutSection.settings-search');
     render(<OpenMoAbout />);
+    expect(document.getElementById(aboutSettings.openMoCrashLabel.targetId)).toBeTruthy();
+    expect(aboutSettings.openMoCrashLabel.isVisible()).toBe(true);
+    expect(screen.getByText('settings.about.logUpload.openMoCrashConsent')).toBeTruthy();
+    const consent = screen.getByRole('switch', { name: aboutSettings.openMoCrashLabel.titleKey });
+    crashChoice.confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    await act(async () => { fireEvent.click(consent); });
+    expect(crashChoice.save).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.click(consent); });
+    expect(crashChoice.save).toHaveBeenCalledExactlyOnceWith(true);
     for (const setting of [aboutSettings.analyticsLabel, aboutSettings.logUploadCrashAutoLabel, aboutSettings.logUploadUploadLabel]) {
       expect(screen.queryByText(setting.titleKey)).toBeNull();
       expect(setting.isVisible?.()).toBe(false);

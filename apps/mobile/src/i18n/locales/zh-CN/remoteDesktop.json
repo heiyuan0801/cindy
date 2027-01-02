@@ -196,6 +196,7 @@
   "switchToAuto": "切换到自动",
   "routeRelay": "中转",
   "connectionRouteHint": "自动按网络情况选路；跨境直连卡顿时可切换至中转。",
+  "openMoDirectOnly": "当前中转无法转发视频。请让手机和电脑连接同一 Wi-Fi，或使用可直连的网络。部分移动网络需要配置 TURN。",
   "connectionRouteRelayUnavailable": "当前网络未配置中转，已自动回退为直连。",
   "resolution": "电脑分辨率",
   "settingUnsupported": "当前电脑端暂不支持此设置",

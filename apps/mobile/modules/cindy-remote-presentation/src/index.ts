@@ -26,6 +26,7 @@ interface NativeAgentNetRtc {
 
 export const remotePresentation = requireOptionalNativeModule<{
   nativeVideo?: boolean;
+  isSimulator?: boolean;
   thermalState?(): DeviceThermalState | null;
   readClipboard?(): Promise<string>;
   writeClipboard?(json: string): Promise<void>;

@@ -119,7 +119,9 @@ describe('projections of more rows than a call can take as arguments', () => {
   });
 
   it('hands off history whose expanded work holds every row', () => {
-    const messages = rows((index) => ({ clientId: `row-${index}`, role: 'tool_use', createdAt: '2026-01-01T00:00:00.000Z' }));
+    const messages = rows((index) => ({
+      id: `message-${index}`, clientId: `row-${index}`, role: 'tool_use', content: '', createdAt: '2026-01-01T00:00:00.000Z',
+    }));
     const handoff = new HistoryViewHandoff<(typeof messages)[number]>(() => false);
     const snapshot = {
       ready: true, stale: false, hasMore: false, items: [], readReceipt: undefined,

@@ -19,6 +19,7 @@
     "openSettings": "設定"
   },
   "settings": {
+    "openmoCustomHint": "スマートフォンは {{address}} 経由でご自身のパソコンに接続します。ログインと請求の管理には引き続き OpenMo 公式サイトを使用します。",
     "sectionTitle": "リレーサービス",
     "currentLabel": "リレーサービス",
     "official": "{{appName}} 公式リレー",

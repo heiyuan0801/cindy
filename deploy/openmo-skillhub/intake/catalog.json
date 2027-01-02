@@ -1,0 +1,26 @@
+[
+  {
+    "slug": "openmo-meeting-actions",
+    "displayName": "会议纪要与待办",
+    "category": "办公",
+    "version": "1.0.0",
+    "license": "Apache-2.0",
+    "source": "OpenMo"
+  },
+  {
+    "slug": "openmo-release-brief",
+    "displayName": "版本更新说明",
+    "category": "开发",
+    "version": "1.0.0",
+    "license": "Apache-2.0",
+    "source": "OpenMo"
+  },
+  {
+    "slug": "openmo-table-reconcile",
+    "displayName": "双表核对",
+    "category": "数据",
+    "version": "1.0.0",
+    "license": "Apache-2.0",
+    "source": "OpenMo"
+  }
+]

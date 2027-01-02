@@ -376,6 +376,22 @@ export class MobileVoiceCallController {
       return;
     }
 
+    if (openMo) {
+      try {
+        const { invoke, deviceId, botId, sessionId } = this.deps;
+        const probe = await probeMobileVoiceCall(invoke, deviceId, botId, sessionId);
+        if (!isCurrent()) return;
+        if (probe?.available !== true) {
+          const reason = probe?.reason;
+          this.fail(reason === 'changing_account' ? 'connection' : reason ?? 'unsupported_host');
+          return;
+        }
+      } catch (error) {
+        if (isCurrent()) this.fail(classifyStartError(error, !this.deps.botId));
+        return;
+      }
+    }
+
     const permission = await this.deps.requestMicPermission();
     if (!isCurrent()) return;
     if (permission === 'denied') {

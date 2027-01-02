@@ -69,6 +69,8 @@ const h = vi.hoisted(() => ({
   stopLeaseById: vi.fn(),
   stopAndRestore: vi.fn(async () => {}),
   tick: vi.fn(),
+  changeIdentity: () => {},
+  changeSetting: (_key: string) => {},
   dismissPermissions: vi.fn(),
   waitForGeometry: vi.fn(async (..._args: any[]) => {}),
   quit: new Map<string, { fn: () => unknown; phase: string }>(),
@@ -477,6 +479,17 @@ vi.mock('../gnomeDesktop', () => ({
 vi.mock('../../device-link/settings-store.desktop', () => ({
   readDeviceLinkSettings: () => ({}),
   writeDeviceLinkSetting: vi.fn(),
+  onDeviceLinkSettingChanged: (listener: (key: string) => void) => {
+    h.changeSetting = listener;
+    return () => { h.changeSetting = () => {}; };
+  },
+}));
+vi.mock('../../device-link/openmoRelayIdentity.js', () => ({
+  relayAccountId: () => null,
+  onOpenMoRelayChange: (listener: () => void) => {
+    h.changeIdentity = listener;
+    return () => { h.changeIdentity = () => {}; };
+  },
 }));
 vi.mock('../../security/trustedAppRenderer', () => ({ assertTrustedAppRendererEvent: vi.fn() }));
 vi.mock('../../deepLink', () => ({ getDeepLinkMainWindow: vi.fn() }));
@@ -504,9 +517,7 @@ import {
 import type { InstalledGhost } from '../../../shared/ghost';
 import { WindowsSessionPrivacy } from '../../../../../remote-daemon/src/platform/windowsPrivacy.js';
 const event = (owner = h.owner) => ({ sender: owner, senderFrame: owner.mainFrame });
-const flush = async () => {
-  for (let i = 0; i < 12; i++) await Promise.resolve();
-};
+const flush = () => vi.advanceTimersByTimeAsync(0);
 const waitForHostOffer = () => vi.waitFor(() => {
   expect(h.owner.send).toHaveBeenCalledWith(DESKTOP_LOCAL.COMMAND, expect.objectContaining({ op: 'offer' }));
 });
@@ -2480,6 +2491,33 @@ it('keeps X11 audio off while session discovery fails and resumes after it succe
   expect(h.audioStart).toHaveBeenCalledOnce();
   expect(h.owner.send.mock.calls.at(-1)[1]).toMatchObject({ op: 'capture-reset', nativeAudio: true });
   h.deps.stopVideo();
+});
+
+it.each(['remoteControlEnabled', 'remoteDesktopEnabled'] as const)(
+  'immediately stops the current screen when %s is disabled', async (key) => {
+    const settings = await import('../../device-link/settings-store.desktop');
+    const config = { remoteControlEnabled: true, remoteDesktopEnabled: true, revokedControllers: [] as string[] };
+    vi.spyOn(settings, 'readDeviceLinkSettings').mockImplementation(() => config as any);
+    expect(h.deps.authorized('phone')).toBe(true);
+    config[key] = false;
+    h.changeSetting(key);
+    expect(h.stop).toHaveBeenCalledOnce();
+    expect(h.deps.authorized('phone')).toBe(false);
+    await expect(requestRemoteDesktop('phone', { op: 'start', displayId: '1' })).rejects.toThrow('DESKTOP_UNAVAILABLE');
+  },
+);
+
+it('checks revoked controllers immediately and stops the screen on OpenMo account change', async () => {
+  const settings = await import('../../device-link/settings-store.desktop');
+  const config = { remoteControlEnabled: true, remoteDesktopEnabled: true, revokedControllers: ['phone'] };
+  vi.spyOn(settings, 'readDeviceLinkSettings').mockImplementation(() => config as any);
+  h.changeSetting('revokedControllers');
+  expect(h.tick).toHaveBeenCalledOnce();
+  expect(h.deps.authorized('phone')).toBe(false);
+  expect(h.deps.authorized('tablet')).toBe(true);
+  await expect(requestRemoteDesktop('phone', { op: 'input' }, 'media')).rejects.toThrow('DESKTOP_UNAVAILABLE');
+  h.changeIdentity();
+  expect(h.stop).toHaveBeenCalledOnce();
 });
 
 it('returns structured disabled capabilities for relay probes while keeping non-probe and revoked access rejected', async () => {

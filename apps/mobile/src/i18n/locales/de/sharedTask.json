@@ -1,4 +1,6 @@
 {
+  "connectionUnavailable": "Mit dieser Verbindung kannst du keine Aufgaben teilen. Über dasselbe Konto kannst du weiterhin Aufgaben auf deinen verbundenen Computern ansehen.",
+  "agentNetBuildDisabled": "Agent-Net ist in dieser Version der App nicht aktiviert. Diese Aufgabe erfordert Agent-Net.",
   "officialRelayNote": "Agent-Net-Freigaben verwenden das Relay der Einladung; ältere Freigaben verwenden weiterhin das {{appName}}-Relay.",
   "selfJoin": "Du hast diese geteilte Aufgabe gestartet und musst daher nicht beitreten. Öffne sie unter „Von mir geteilt“.",
   "waitingHost": "Warten auf die Antwort des Hosts. Du kannst weiterhin Nachrichten senden.",

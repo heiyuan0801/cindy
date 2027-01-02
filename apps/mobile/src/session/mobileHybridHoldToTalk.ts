@@ -1,3 +1,4 @@
+import { canStartMobileDictation } from './openMoDictationPrompt';
 import { AppState } from 'react-native';
 import { getLocales } from 'expo-localization';
 import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync } from 'expo-audio';
@@ -193,6 +194,7 @@ export function createMobileHybridHoldToTalkDriver(
         if (!deviceId || !isMobileRealtimeAudioAvailable()) {
           return { kind: 'failed', reason: 'micUnavailable' };
         }
+        if (!canStartMobileDictation()) return null;
         options.onBeforeStart?.();
         warmMobileSpeakerFilter();
         prewarmMobileVoiceStart(deviceId, {

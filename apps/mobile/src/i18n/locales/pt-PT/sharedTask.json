@@ -1,4 +1,6 @@
 {
+  "connectionUnavailable": "A partilha de tarefas não está disponível nesta ligação. Pode continuar a ver as tarefas nos computadores ligados à mesma conta.",
+  "agentNetBuildDisabled": "Esta tarefa partilhada requer o Agent-Net, que está desativado nesta versão da aplicação.",
   "officialRelayNote": "O Agent-Net usa o relay indicado no convite; as partilhas antigas continuam a usar o relay do {{appName}}.",
   "selfJoin": "Iniciou esta tarefa partilhada, por isso não precisa de aderir. Abra-a em «Partilhadas por mim».",
   "waitingHost": "À espera da resposta do anfitrião. Pode continuar a enviar mensagens.",

@@ -1,3 +1,4 @@
+import { canLookupMarketSkill } from '../lib/marketLookup';
 import { useEffect, useRef } from 'react';
 import { skillhubCatalogKey } from '../../../../shared/skillhubCatalog';
 
@@ -28,6 +29,7 @@ function uniqueSkillRefs(skills: SkillhubSkill[]): Array<{ slug: string; catalog
   const byKey = new Map<string, { slug: string; catalogScope?: 'market' | 'team' }>();
   for (const skill of skills) {
     if (skill.kind !== 'skill') continue;
+    if (!canLookupMarketSkill(skill)) continue;
     const catalogScope = skill.registryEntry?.catalogScope;
     const slug = skill.registrySkillName ?? skill.name;
     if (!isSyncableSlug(slug)) continue;
@@ -43,6 +45,7 @@ export function globalInstalledSkills(skills: SkillhubSkill[]): Array<{ slug: st
   const bySlug = new Map<string, string>();
   for (const skill of skills) {
     if (skill.kind !== 'skill') continue;
+    if (!canLookupMarketSkill(skill)) continue;
     if (skill.scope !== 'global') continue;
     const frontmatterVersion = typeof skill.frontmatter?.version === 'string'
       ? skill.frontmatter.version.trim()

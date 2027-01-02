@@ -3713,6 +3713,9 @@
       "openLogsDir": "Ouvrir",
       "openLogsDirTooltip": "Ouvrir le répertoire des journaux dans le gestionnaire de fichiers du système",
       "logUpload": {
+        "openMoCrashLabel": "Envoyer automatiquement les résumés de plantages",
+        "openMoCrashConsent": "OpenMo reçoit automatiquement le type d’erreur, la ligne et la colonne, l’heure approximative, le système, l’architecture et la version de l’app pendant 30 jours, sans conversations, fichiers, clés ni journaux bruts. Désactiver ou se déconnecter vide la file.",
+        "openMoAllow": "Autoriser l’envoi",
         "crashAutoLabel": "Envoyer automatiquement les diagnostics de plantage et d'erreur",
         "crashAutoDescription": "Si activé, OpenMo envoie automatiquement à nos serveurs les enregistrements d'exécution entourant un plantage, ainsi qu'un résumé d'erreur expurgé (code, type d'erreur et endroit de l'app concerné), pour que vous n'ayez rien à envoyer vous-même. Les conversations, le contenu des fichiers, les prompts et les chemins ne sont jamais inclus. Désactivé par défaut dans les versions stables et désactivable à tout moment ; les diagnostics en attente sont effacés immédiatement si vous le désactivez ou vous déconnectez.",
         "crashAutoPrereleaseDefault": "Activé par défaut car vous utilisez une version préliminaire : en cas de plantage ou d'erreur, OpenMo envoie automatiquement à nos serveurs les enregistrements d'exécution associés et un résumé d'erreur expurgé, pour que nous puissions corriger plus vite. Les conversations, le contenu des fichiers, les prompts et les chemins ne sont jamais inclus. Désactivable à tout moment ; les diagnostics en attente sont effacés immédiatement si vous le désactivez ou vous déconnectez.",
@@ -11741,6 +11744,8 @@
           "forbidden": "Impossible de lire la version publiée sur GitHub. Vérifiez le lien du dépôt et les droits d’accès de votre compte GitHub.",
           "unavailable": "Impossible de vérifier ou d’installer la mise à jour. Réessayez."
         },
+        "openMoSearchHint": "Choisissez Brave, Tavily ou DeepSeek et saisissez votre clé API. Avant de lire une page, confirmez que vous acceptez de transmettre son URL complète au service choisi.",
+        "openMoArtHint": "Choisissez un modèle de génération d’images ou de vidéos. Si la liste est vide, ajoutez un fournisseur compatible et sa clé API dans les paramètres des modèles.",
         "customSlotTitle": "Zone de paramètres personnalisés du plugin",
         "dangerTitle": "Désinstaller le plugin",
         "infoContents": "Contenu",
@@ -26278,6 +26283,33 @@
     }
   },
   "skillhub": {
+    "community": {
+      "title": "Mes contributions",
+      "notice": "Seul le texte saisi est envoyé. La publication nécessite une validation humaine. Évitez les données privées et les clés.",
+      "create": "Proposer un skill",
+      "slug": "Identifiant (minuscules, chiffres et tirets)",
+      "name": "Nom affiché",
+      "category": "Catégorie",
+      "office": "Bureautique",
+      "development": "Développement",
+      "data": "Données",
+      "instructions": "Instructions du skill",
+      "consent": "Je peux publier ce contenu sous licence Apache-2.0.",
+      "submit": "Envoyer pour validation",
+      "refresh": "Actualiser",
+      "empty": "Aucune contribution",
+      "approved": "Publiée",
+      "withdrawn": "Retirée",
+      "superseded": "Nouvelle version publiée",
+      "withdraw": "Retirer",
+      "withdrawHint": "Le retrait annule la validation ou retire toutes les versions publiées. Les copies téléchargées sont conservées.",
+      "delete": "Supprimer la fiche",
+      "deleteHint": "La fiche disparaît de votre liste. Cet identifiant reste réservé à votre compte.",
+      "invalid": "Vérifiez l’identifiant, la version et le texte. Retirez les données sensibles et limitez les instructions à 60 000 octets.",
+      "conflict": "Identifiant pris, validation en attente ou version supérieure requise.",
+      "limited": "Limite atteinte. Réessayez plus tard.",
+      "failed": "Échec de la demande. Actualisez la liste pour vérifier son état."
+    },
     "remote": {
       "loading": "Chargement des skills…",
       "readFailed": "Impossible de charger les skills. Réessayez.",

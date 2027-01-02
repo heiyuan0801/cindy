@@ -112,6 +112,8 @@ import { useDeviceLink } from "@/device-link/DeviceLinkContext";
 import { deviceConnectionIsDirect } from "@/device-link/deviceManagementConnection";
 import { BACKGROUND_TRANSITION_TIMEOUT_MS } from "@/device-link/backgroundConnection";
 import { useAuth } from "@/auth/AuthContext";
+import { openMo } from "@/config/openmo";
+import { captureDesktopScope } from "./openMoDesktop";
 import { DEVICE_LINK_API_BASE_URL } from "@/config/env";
 import { getSelfHostedRelayRouteGeneration } from "@/device-link/selfHostedRelayRouting";
 import {
@@ -301,17 +303,28 @@ export default function RemoteDesktopScreen() {
   );
 }
 
-export function RemoteDesktopSession({
-  deviceId,
-  deviceName,
-  handoff,
-  screen: screenParam,
-  focused,
-  onBack,
-  onRestore,
-  onVisibility,
-  onEnded,
-}: {
+export function RemoteDesktopSession(props: DesktopProps) {
+  return openMo ? <ScopedDesktop {...props} /> : <DesktopViewer {...props} />;
+}
+
+function ScopedDesktop(props: DesktopProps) {
+  const auth = useAuth();
+  const [scope] = useState(() => captureDesktopScope(props.deviceId));
+  const [generationAtStart] = useState(auth.accountGeneration);
+  const [expired, setExpired] = useState(false);
+  const allowed = !expired && auth.isAuthenticated && generationAtStart === auth.accountGeneration && scope.current();
+  const closed = useRef(false);
+  useLayoutEffect(() => scope.monitor(() => setExpired(true)), [scope]);
+  useLayoutEffect(() => {
+    if (allowed || closed.current) return;
+    closed.current = true;
+    if (props.focused) props.onBack();
+    else props.onEnded?.();
+  }, [allowed, props]);
+  return allowed ? <DesktopViewer {...props} scope={scope} /> : null;
+}
+
+type DesktopProps = {
   deviceId: string;
   deviceName: string;
   handoff?: string;
@@ -321,7 +334,20 @@ export function RemoteDesktopSession({
   onRestore?(): void;
   onVisibility?(visible: boolean): void;
   onEnded?(): void;
-}) {
+};
+
+function DesktopViewer({
+  scope,
+  deviceId,
+  deviceName,
+  handoff,
+  screen: screenParam,
+  focused,
+  onBack,
+  onRestore,
+  onVisibility,
+  onEnded,
+}: DesktopProps & { scope?: ReturnType<typeof captureDesktopScope> }) {
   const auth = useAuth();
   const screenTarget = parseLiveScreenParam(screenParam);
   const screenPlugin = screenTarget?.plugin;
@@ -522,16 +548,20 @@ export function RemoteDesktopSession({
   const [status, setStatus] = useState("connecting");
   const [appState, setAppState] = useState(getSceneAppState);
   const [error, setError] = useState<string | null>(null);
+  const hostStop = useRef<"pending" | "announced" | "released" | null>(null);
   const [privacyStartUnsupported, setPrivacyStartUnsupported] = useState(false);
   const takeoverPromptOpen = useRef(false);
   const takeoverAction = useRef<() => void>(() => {});
   useEffect(() => {
-    if (error === "hostDisconnected")
-      Alert.alert(
-        t("remoteDesktop.disconnected"),
-        t("remoteDesktop.hostDisconnected"),
-      );
-  }, [error, t]);
+    if (error !== "hostDisconnected" || hostStop.current === "released") return;
+    if (!focused) {
+      hostStop.current = "released";
+      navigation.current.onEnded?.();
+    } else if (appState === "active" && hostStop.current === "pending") {
+      hostStop.current = "announced";
+      Alert.alert(t("remoteDesktop.disconnected"), t("remoteDesktop.hostDisconnected"));
+    }
+  }, [appState, error, focused, t]);
   const privacyRequired = useRef(false);
   const protectedWindowsDevice = useRef<string | null>(null);
   const privacyConfirmedDevice = useRef<string | null>(null);
@@ -594,8 +624,9 @@ export function RemoteDesktopSession({
       ? security.notice
       : null;
   const [toolbarSize, setToolbarSize] = useState({ width: 0, height: 0 });
+  const simulatorNoAudio = remotePresentation?.isSimulator === true;
   const [videoSettings, setVideoSettings, videoPreferencesLoaded] =
-    useVideoSettingsPreference();
+    useVideoSettingsPreference(simulatorNoAudio);
   const videoSettingsRef = useRef(videoSettings);
   videoSettingsRef.current = videoSettings;
   const [connectionRoute, setConnectionRoute, connectionRouteLoaded] =
@@ -850,6 +881,9 @@ export function RemoteDesktopSession({
   );
   const request = useCallback(
     async <T,>(message: RemoteDesktopRequest, preSend?: () => void) => {
+      scope?.assert();
+      if (scope && (message.op === "clipboard" || message.op === "clipboardContent" || message.op === "clipboardSync"))
+        throw new Error("DESKTOP_ENCRYPTION_REQUIRED");
       if (message.op === "start" || message.op === "heartbeat")
         message = {
           ...message,
@@ -861,7 +895,7 @@ export function RemoteDesktopSession({
         };
       const relay = () =>
         linkRef.current.invoke<T>(deviceId, REMOTE_DESKTOP_CHANNEL, [message], {
-          preSend,
+          preSend: scope ? () => { scope.assert(); preSend?.(); } : preSend,
         });
       const lease = active.current;
       const hostCaps = capsRef.current;
@@ -888,7 +922,7 @@ export function RemoteDesktopSession({
         return relay();
       throw Object.assign(new Error(outcome.code), { code: outcome.code });
     },
-    [deviceId, sendOverChannel],
+    [deviceId, sendOverChannel, scope],
   );
   useEffect(() => {
     if (!fieldTap) return;
@@ -937,11 +971,15 @@ export function RemoteDesktopSession({
   };
   const authRef = useRef(auth);
   authRef.current = auth;
+  const pendingIce = useRef(new Set<AbortController>());
+  const turnMissing = useRef(false);
   const turnUnavailableCacheRef = useRef<{ key: string; until: number } | null>(null);
   const loadIceConfig = (attemptId: string): Promise<DesktopVideoIceConfig> => {
-    const cacheKey = `${DEVICE_LINK_API_BASE_URL}:${getSelfHostedRelayRouteGeneration()}`;
+    if (scope && !scope.current()) return Promise.resolve({ kind: "stun" });
+    const cacheKey = JSON.stringify([authRef.current.accountGeneration, DEVICE_LINK_API_BASE_URL, getSelfHostedRelayRouteGeneration(), deviceId]);
     const cached = turnUnavailableCacheRef.current;
     if (cached && cached.key === cacheKey && Date.now() < cached.until) {
+      if (scope && alive.current) setTurnAvailable(false);
       mobileDebugLog("info", "device-link", "remote desktop ICE config", {
         revision: RTC_DIAGNOSTIC_REVISION,
         attempt: attemptId.slice(0, 8),
@@ -956,18 +994,24 @@ export function RemoteDesktopSession({
       });
       return Promise.resolve({ kind: "stun" });
     }
+    const controller = scope ? new AbortController() : null;
+    if (controller) pendingIce.current.add(controller);
     return resolveDesktopVideoIceConfig(
       () =>
         authRef.current.apiFetch(remoteDesktopVideoIcePath(deviceId), {
           baseUrl: DEVICE_LINK_API_BASE_URL,
           timeoutMs: REMOTE_DESKTOP_ICE_CONFIG_TIMEOUT_MS,
           cache: "no-store",
+          ...(controller ? { signal: controller.signal, assertCurrent: scope?.assert } : {}),
         }),
       (result) => {
-        if (result.outcome === "empty" && result.status === 404) {
+        if (controller?.signal.aborted || (scope && !scope.current())) return;
+        turnMissing.current = result.outcome === "empty" && result.status === 404;
+        if (turnMissing.current) {
+          if (scope && alive.current) setTurnAvailable(false);
           turnUnavailableCacheRef.current = {
             key: cacheKey,
-            until: Date.now() + 10 * 60_000,
+            until: Date.now() + (scope ? 60_000 : 10 * 60_000),
           };
         }
         mobileDebugLog("info", "device-link", "remote desktop ICE config", {
@@ -979,7 +1023,9 @@ export function RemoteDesktopSession({
           recordTurnConfigDiagnostic(result);
         }
       },
-    );
+    ).finally(() => {
+      if (controller) pendingIce.current.delete(controller);
+    });
   };
   const icePrefetch = useRef<{
     at: number;
@@ -1050,7 +1096,7 @@ export function RemoteDesktopSession({
             : null;
         },
         onIceAvailability: (available) => {
-          if (alive.current) setTurnAvailable(available);
+          if (alive.current && (!scope || scope.current())) setTurnAvailable(available);
         },
         onOfferRefused: (refusal) =>
           mobileDebugLog("info", "device-link", "remote desktop offer refused", refusal),
@@ -1121,6 +1167,7 @@ export function RemoteDesktopSession({
   }, []);
   useEffect(() => resetKeySurfaceState, [resetKeySurfaceState]);
   const transferClipboard = async (action: "copy" | "paste") => {
+    if (scope) throw new Error("DESKTOP_ENCRYPTION_REQUIRED");
     const current = active.current;
     const epoch = generation.current;
     const check = () => {
@@ -1224,6 +1271,8 @@ export function RemoteDesktopSession({
       ended = false,
       preserveLease = false,
     ) => {
+      for (const pending of pendingIce.current) pending.abort();
+      pendingIce.current.clear();
       timing.current?.("stopped");
       timing.current = null;
       generation.current++;
@@ -1324,7 +1373,7 @@ export function RemoteDesktopSession({
   );
   const fail = useCallback(
     (cause: unknown) => {
-      if (!alive.current) return;
+      if (!alive.current || hostStop.current) return;
       const message = cause instanceof Error ? cause.message : String(cause);
       const code = remoteDesktopErrorCode(cause);
       console.debug("[remote-desktop] connection failed", {
@@ -1346,6 +1395,7 @@ export function RemoteDesktopSession({
         blocked === "privacyStartFailed" &&
         isRemoteDesktopPrivacyStartUnsupported(cause) &&
         privacyConfirmedDevice.current !== deviceId;
+      if (blocked === "hostDisconnected") hostStop.current = "pending";
       if (privacy) setOperations(false);
       setMissingDisplayTarget(missingTarget);
       stop(
@@ -1637,8 +1687,12 @@ export function RemoteDesktopSession({
                 result.platform !== "win32"
               )
                 throw new Error("DESKTOP_PRIVACY_UNAVAILABLE");
-              capsRef.current = { deviceId, value: result };
-              setHostCaps({ deviceId, value: result });
+              const capabilities = scope
+                ? { ...result, clipboardSync: false, clipboardText: false, clipboardContent: false, clipboardInline: false }
+                : result;
+              const value = simulatorNoAudio ? { ...capabilities, systemAudio: false } : capabilities;
+              capsRef.current = { deviceId, value };
+              setHostCaps({ deviceId, value });
               if (
                 (!resuming ||
                   (recovery.current.returned && result.platform !== "linux")) &&
@@ -1700,10 +1754,8 @@ export function RemoteDesktopSession({
         setStatus("compatibility");
         audioUnavailable.current = false;
         setSettingNotice(null);
-        if (
-          NativeRemoteDesktopView ||
-          (result.systemAudio && videoSettingsRef.current.audio)
-        ) {
+        const receiveAudio = !simulatorNoAudio && !!result.systemAudio && videoSettingsRef.current.audio;
+        if (receiveAudio || (!simulatorNoAudio && NativeRemoteDesktopView && (!scope || pipEnabledRef.current))) {
           try {
             await remotePresentation?.playback(true);
           } catch {
@@ -1735,10 +1787,7 @@ export function RemoteDesktopSession({
           fillHeight: landscape,
           extendedKeys: result.extendedKeys === true,
           macKeyboard: Platform.OS === "ios",
-          audio:
-            result.systemAudio &&
-            videoSettingsRef.current.audio &&
-            !audioUnavailable.current,
+          audio: receiveAudio && !audioUnavailable.current,
         });
         send({
           type: "mode",
@@ -1781,6 +1830,8 @@ export function RemoteDesktopSession({
       landscape,
       request,
       resolveControlFailure,
+      scope,
+      simulatorNoAudio,
       send,
       stop,
       t,
@@ -1930,6 +1981,7 @@ export function RemoteDesktopSession({
     safety.onPrivacy(enabled);
   };
   const retry = () => {
+    hostStop.current = null;
     videoRoute.restart();
     securityRef.current.resetConnectionAttempt();
     recovery.current.enabled = true;
@@ -1953,6 +2005,7 @@ export function RemoteDesktopSession({
     retry();
   };
   takeoverAction.current = () => {
+    if (hostStop.current) return;
     videoRoute.restart();
     securityRef.current.resetConnectionAttempt();
     recovery.current.enabled = true;
@@ -1997,6 +2050,7 @@ export function RemoteDesktopSession({
         if (previous?.videoQuality) setNetworkStats({ ...previous, videoQuality: null });
       }
       if (state === "active") presentationReturnedToActive.current = true;
+      if (hostStop.current) return;
       if (state === "inactive" || state === "unknown") send({ type: "releaseInput" });
       if (state === "unknown") {
         send({ type: "control", enabled: false });
@@ -2229,6 +2283,7 @@ export function RemoteDesktopSession({
     };
   }, [request, fail, send, stop, pause, releaseControl, canRetainMedia, viewerMedia]);
   useEffect(() => {
+    if (hostStop.current) return;
     mobileDebugLog("info", "lifecycle", "remote desktop focus effect", {
       focused,
       pipActive: actualPresentation.current,
@@ -2805,7 +2860,7 @@ export function RemoteDesktopSession({
           });
         recentDirect.current = null;
         const directFailed = videoRoute.attemptEnded(reason);
-        if (directFailed && connectionRouteRef.current === "direct" &&
+        if (((directFailed && connectionRouteRef.current === "direct") || (scope && turnMissing.current)) &&
           !pendingRouteChange.current && !screenPlugin)
           setDirectFailure(true);
         recordRemoteDesktopMediaFallbackDiagnostic(
@@ -3016,6 +3071,7 @@ export function RemoteDesktopSession({
     forceMediaRebuild = false,
   ) => {
     const settings = { ...videoSettingsRef.current, ...patch };
+    if (simulatorNoAudio) settings.audio = false;
     const audioChanged = settings.audio !== videoSettingsRef.current.audio;
     if (!active.current || (!forceMediaRebuild && !caps?.videoSettings)) return;
     if (!applyPending && !audioChanged && !forceMediaRebuild) {
@@ -3052,9 +3108,9 @@ export function RemoteDesktopSession({
           enabled: false,
         });
       }
-      if (audioChanged || wasPresenting)
+      if (!simulatorNoAudio && (audioChanged || wasPresenting))
         await remotePresentation?.playback(
-          Boolean(NativeRemoteDesktopView) ||
+          (!scope && Boolean(NativeRemoteDesktopView)) ||
             settings.audio ||
             pipEnabledRef.current,
         );
@@ -3204,7 +3260,7 @@ export function RemoteDesktopSession({
     try {
       if (restoration) await restoration;
       if (!currentTransition()) return;
-      await remotePresentation.playback(true);
+      if (!simulatorNoAudio) await remotePresentation.playback(true);
       if (!currentTransition()) return;
       if (!alreadyAuthorized)
         await request({
@@ -3305,6 +3361,10 @@ export function RemoteDesktopSession({
     setPipEnabled(enabled);
     if (enabled) {
       if (!NativeRemoteDesktopView) void startPresentationRef.current();
+      else if (scope && !simulatorNoAudio && !videoSettingsRef.current.audio)
+        void remotePresentation?.playback(true).catch(() => {
+          if (alive.current && pipEnabledRef.current) setSettingNotice(t("remoteDesktop.pipUnavailable"));
+        });
     } else {
       if (presentationTimer.current) {
         pause();
@@ -3322,7 +3382,7 @@ export function RemoteDesktopSession({
           lease: current.lease,
           enabled: false,
         }).catch(() => {});
-      if (!NativeRemoteDesktopView && !videoSettingsRef.current.audio)
+      if ((!NativeRemoteDesktopView || scope) && !videoSettingsRef.current.audio)
         void remotePresentation?.playback(false).catch(() => {});
     }
   };
@@ -4498,10 +4558,11 @@ export function RemoteDesktopSession({
     systemDock: !keyboard || panelKeys || foldLayout ? "none"
       : landscapeKeyboardOverlay ? "overlay" : "spacer",
   });
-  const showDirectFailure = directFailure && connectionRoute === "direct" &&
+  const directOnly = !!scope && turnMissing.current && connectionRoute !== "direct";
+  const showDirectFailure = directFailure && (connectionRoute === "direct" || directOnly) &&
     lease && status === "compatibility" && !error && !operations && !keyboard &&
     !windowsOpen && !isLeaving && focused && appState === "active";
-  const deckClipboard = (
+  const deckClipboard = scope ? null : (
     <RemoteDesktopClipboardButton
       enabled={!connectionPending && canInput}
       supported={caps?.clipboardText === true}
@@ -4715,7 +4776,7 @@ export function RemoteDesktopSession({
               ) : showDirectFailure ? (
                 <ErrorNotice
                   tone="warning"
-                  message={t(caps?.iceTransportPolicy === true
+                  message={t(directOnly ? "remoteDesktop.openMoDirectOnly" : caps?.iceTransportPolicy === true
                     ? "remoteDesktop.directFailed"
                     : "remoteDesktop.directUnsupported")}
                   testID="remoteDesktop.directFailure"
@@ -4724,7 +4785,7 @@ export function RemoteDesktopSession({
                   onDismiss={() => setDirectFailure(false)}
                   dismissLabel={t("remoteDesktop.close")}
                   dismissTestID="remoteDesktop.dismissDirectFailure"
-                  actions={
+                  actions={directOnly ? undefined :
                     <ErrorNoticeAction
                       primary
                       label={t("remoteDesktop.switchToAuto")}
@@ -4765,7 +4826,9 @@ export function RemoteDesktopSession({
                     style={styles.caption}
                   >
                     {t(
-                      error === "accessRevoked" || error === "remoteDisabled"
+                      directOnly && (error === "connectionTimeout" || error === "connectionError")
+                        ? "remoteDesktop.openMoDirectOnly"
+                        : error === "accessRevoked" || error === "remoteDisabled"
                         ? `deviceLink.remoteError.${error}`
                         : `remoteDesktop.${error === "connectionBusy" && caps?.connectionTakeover ? "connectionBusyTakeover" : (error ?? status)}`,
                     )}
@@ -4774,7 +4837,7 @@ export function RemoteDesktopSession({
               )}
               {!frameReady && showConnectionStatus && !showDirectFailure && connectionTakingLong && (
                 <Text style={styles.waitingLabel}>
-                  {t("remoteDesktop.connectionTakingLong")}
+                  {t(directOnly ? "remoteDesktop.openMoDirectOnly" : "remoteDesktop.connectionTakingLong")}
                 </Text>
               )}
               {windowsDesktop &&

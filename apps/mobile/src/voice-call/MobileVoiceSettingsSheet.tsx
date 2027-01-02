@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
 import { ErrorNotice, ErrorNoticeAction } from '@/components/ErrorNotice';
 import { getActiveMobileSessionRealm } from '@/config/env';
+import { openMo } from '@/config/openmo';
 import {
   computeContextSheetSnapHeights,
   type ContextSheetSnap,
@@ -14,6 +15,7 @@ import { SheetModal } from '@/session/SheetModal';
 import { SheetSurface } from '@/session/SheetSurface';
 import { spacing, useTheme } from '@/theme';
 import { useMobileVoiceCallState } from './mobileVoiceCallStore';
+import { OpenMoVoiceSetupNotice, useOpenMoVoiceSetupHint } from './OpenMoVoiceSetupNotice';
 import {
   useCompanionVoicePickers,
   type CompanionVoicePickerId,
@@ -84,6 +86,7 @@ function CompanionVoiceSettings({
   const { error, loading, reload, save, saveFailed, settings } = useCompanionVoiceSettings({
     active: visible, botId, deviceId, online,
   });
+  const setupHint = useOpenMoVoiceSetupHint(deviceName, settings);
   const { fellBack, globalSummary, modelReady, overridden, pickers } = useCompanionVoicePickers({
     currency, deviceId, deviceName, online, openId, save, settings,
   });
@@ -128,8 +131,15 @@ function CompanionVoiceSettings({
     <ErrorNotice message={t('message.voiceCall.settings.hostUpgrade', { device: deviceName })} tone="neutral" />
   ) : saveFailed ? (
     <ErrorNotice accessibilityRole="alert" message={t('message.voiceCall.settings.saveFailed')} />
+  ) : setupHint ? (
+    <OpenMoVoiceSetupNotice hint={setupHint} loading={loading} reload={reload} />
   ) : settings && !modelReady ? (
-    <ErrorNotice message={t('message.voiceCall.settings.noModelsHint', { device: deviceName })} tone="neutral" />
+    <ErrorNotice
+      message={openMo
+        ? t('message.voiceCall.error.openMoSetup')
+        : t('message.voiceCall.settings.noModelsHint', { device: deviceName })}
+      tone="neutral"
+    />
   ) : fellBack ? (
     <ErrorNotice message={t('message.voiceCall.settings.voiceFallbackNotice')} tone="neutral" />
   ) : null;

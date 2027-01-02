@@ -1,0 +1,35 @@
+[Unit]
+Description=OpenMo crash summaries
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+User=openmo-crash
+StateDirectory=openmo-crash
+StateDirectoryMode=0700
+WorkingDirectory=/opt/openmo-crash
+UMask=0077
+ExecStartPre=/usr/bin/sha256sum -c SHA256SUMS
+ExecStart=/usr/bin/python3 -I -B /opt/openmo-crash/server.py serve
+Restart=on-failure
+RestartSec=5
+MemoryMax=96M
+TasksMax=12
+CPUQuota=25%
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

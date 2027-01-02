@@ -44,6 +44,19 @@ function fixture() {
 }
 
 describe('SkillHub agent host adapter', () => {
+  it('allows local OpenMo tasks to search without a publishing identity and refuses writes', async () => {
+    const f = fixture();
+    f.state.owner = null;
+    f.host.publicSearchScope = () => 'openmo:local';
+    f.host.policy = () => ({ canWrite: false, ownerType: null, allowedVisibilities: [], readOnlyReason: 'signed-out' });
+    expect(await f.execute({ action: 'search', query: 'notes' }, f.context)).toMatchObject({
+      ok: true, catalogs: [{ catalog_scope: 'market' }],
+    });
+    expect(await f.execute(f.request, f.context)).toMatchObject({ ok: false, errorCode: 'UNSUPPORTED_CAPABILITY' });
+    expect(f.publish).not.toHaveBeenCalled();
+    expect(f.authorizePath).not.toHaveBeenCalled();
+  });
+
   it('searches the public market by default for personal identities and rejects organization search', async () => {
     const f = fixture();
     expect(await f.execute({ action: 'search', query: 'release' }, f.context)).toMatchObject({

@@ -19,6 +19,7 @@
     "openSettings": "Configurações"
   },
   "settings": {
+    "openmoCustomHint": "O celular se conecta aos seus computadores por meio de {{address}}. O login e a cobrança continuam no site do OpenMo.",
     "sectionTitle": "Serviço de relay",
     "currentLabel": "Serviço de relay",
     "official": "Relay oficial do {{appName}}",

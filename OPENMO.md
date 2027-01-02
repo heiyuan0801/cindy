@@ -67,23 +67,23 @@ node apps/desktop/scripts/smoke-packaged.mjs
 
 默认产物为 `apps/desktop/out/OpenMo-darwin-arm64/OpenMo.app`。默认数据目录为 `~/Library/Application Support/OpenMo`。OpenMo 创建的 Git 工作树位于项目下的 `.openmo-worktrees`。主应用注册 `openmo://`。程序启动时不主动预取引擎更新。缺少引擎时的恢复、手动安装和插件下载有独立来源。
 
-升级 Codex 时，用以下命令更新本机复用的文件清单。第一个目录按 OpenMo 镜像路径放置两种 Mac 归档，第二个目录放置 `tools/codex-package/latest.json` 指定的 Windows 和 Linux 官方包，按平台命名为 `win32-x64.tar.gz` 等。生成脚本先验证每个归档的 SHA-256。Claude Code 直接使用 `tools/claude/latest.json` 中的可执行文件摘要。
+升级 Codex 时，用以下命令更新本机复用的文件清单。第一个目录按 OpenMo 镜像路径放置 Mac 两种架构、Windows x64 和 Linux x64 归档，第二个目录放置 `tools/codex-package/latest.json` 指定的其他架构官方包，按平台命名为 `win32-arm64.tar.gz` 等。生成脚本先验证每个归档的 SHA-256。Claude Code 直接使用 `tools/claude/latest.json` 中的可执行文件摘要。
 
 ```sh
 node apps/desktop/scripts/openmo-runtime-files.mjs "$OPENMO_MIRROR_DIR" "$CODEX_ARCHIVE_DIR"
 ```
 
-## macOS 引擎资源
+## 桌面引擎资源
 
-OpenMo 0.2.2 的正式构建和有版本号测试包都在包内保存 Apple 芯片和 Intel 的[引擎清单](apps/desktop/src/main/openmo-engines.json)。首次安装或恢复缺失引擎时，客户端使用清单中的相对路径、版本、大小和 SHA-256。主程序只从本仓库的 GitHub Releases 检查更新。Pi 的独立上游选项仍使用 Pi 项目自己的发布渠道。
+OpenMo 在包内保存 macOS arm64 与 x64、Windows x64 和 Linux x64 的[引擎清单](apps/desktop/src/main/openmo-engines.json)。首次安装或恢复缺失引擎时，客户端使用清单中的相对路径、版本、大小和 SHA-256。主程序只从本仓库的 GitHub Releases 检查更新。Pi 的独立上游选项仍使用 Pi 项目自己的发布渠道。
 
-未设置镜像时，引擎文件继续来自原有分发站点。客户端运行时修改 `XDT_CDN_BASE_URL` 无法改变打包版的引擎来源。手动配置的模型 API 与引擎文件各自独立。
+Codex 和 Pi 默认从 [OpenMo 资源服务](deploy/openmo-assets/README.md) 下载。Claude Code 从 `downloads.claude.ai` 直接下载，文件名、平台、版本、长度和 SHA-256 均随包锁定。客户端运行时修改 `XDT_CDN_BASE_URL` 无法改变打包版的引擎来源。手动配置的模型 API 与引擎文件各自独立。
 
-1. 在仓库根目录运行 `node apps/desktop/scripts/stage-openmo-engines.mjs all`。已有本地副本时，最后加上本地目录，文件层级与清单一致。也可将 `all` 换成 `darwin-arm64` 或 `darwin-x64`。脚本校验每个归档和清单提供了摘要的可执行文件，成功后输出 `artifacts/openmo/` 下的独立目录。它不执行引擎、不上传文件。
+1. 在仓库根目录运行 `node apps/desktop/scripts/stage-openmo-engines.mjs all`。已有本地副本时，最后加上本地目录，文件层级与清单一致。也可将 `all` 换成 `darwin-arm64`、`darwin-x64`、`win32-x64` 或 `linux-x64`。脚本校验每个归档和清单提供了摘要的可执行文件，成功后输出 `artifacts/openmo/` 下的独立目录。它不执行引擎、不上传文件。
 2. 按各组件许可确认托管权限。把获准托管的文件按原目录结构放到自己的 HTTPS 站点，验证目标架构所需的每个文件可下载且摘要一致。引擎资源不应作为主应用的最新版本发布。
 3. 打包时设置 `OPENMO_ENGINE_MIRROR` 为已经验证的 openmo.dev 或其子域下的 HTTPS 目录。路径分段仅使用字母、数字、短横线和下划线。未部署时留空。设置后不会自动切回其他下载站。升级引擎时同步核对清单、归档与兼容性并重新打包。
 
-这项配置仅覆盖 macOS 的 Claude Code、Codex、Codex Package 和 Pi。插件市场、语音模型和动态壁纸仍有独立来源。电脑控制组件使用 CUA 项目自身的下载地址。
+这项配置仅覆盖上述四个平台的 Codex、Codex Package 和 Pi。插件市场、SenseVoice、声纹模型和八张静态壁纸走 `relay.openmo.dev`，不会随自定义引擎镜像切换。电脑控制组件使用 CUA 项目自身的下载地址。
 
 ## 主程序更新
 
@@ -94,6 +94,10 @@ OpenMo 0.2.2 的正式构建和有版本号测试包都在包内保存 Apple 芯
 | 开发模式、未指定版本的 `0.0.0` 构建 | 不检查更新。已安装的旧版需手动换装一次有版本号的 OpenMo。 |
 | 有版本号的本地签名包、Windows 和 Linux | 检查正式版，发现新版时引导用户打开本仓库的发布页。 |
 | 开发者签名的正式 macOS 全局版 | 在可写的应用程序目录内使用 `OpenMo.app` 时，自动下载匹配架构的正式版，并按设置提示重启或空闲安装。 |
+
+手机端请在「设置 → 关于」手动检查更新。客户端只查看 GitHub 公开发布记录，定位与手机平台和版本相符的安装包。Android 从官网下载新版 APK，按系统提示安装。iOS 的 App Store 分发 IPA 无法直接安装，请通过原分发渠道更新。审核模式隐藏检查和下载入口。
+
+桌面和手机端的「自动发送崩溃摘要」默认关闭。用户在「设置 → 关于」确认开启后，客户端才会把错误分类和有限的数字信息发送到 OpenMo 的[崩溃接收服务](deploy/openmo-crash/README.md)。关闭、退出或切换账号会清除待发记录。服务不接收聊天内容、完整堆栈和登录凭证。
 
 ### GitHub Actions 跨平台构建发布
 
@@ -137,10 +141,10 @@ OpenMo 0.2.2 的正式构建和有版本号测试包都在包内保存 Apple 芯
 | 视觉素材 | [首次引导](apps/desktop/src/renderer/features/first-run-guide/)、桌面图标、菜单栏、分享长图、安装背景和小组件空态已使用 OpenMo 标识。默认伙伴头像、状态动画、插件讨论头像及默认灵动岛标识已改为 OpenMo。保留可选角色和用户自选头像，发行前需核对再分发条件。 |
 | 浏览器授权 | 部署网站端授权页和接口后，使用测试账号在正式域名验证允许、拒绝、超时和退出。 |
 | 本机账号与用量 | 切换 OpenMo 账号会沿用本机任务和手动配置的密钥。共享设备应使用独立的系统用户。正式上线后需验证生产环境授权、模型请求扣费与充值到账。 |
-| 插件与跨设备 | 本地插件可以使用。插件发布和分享、跨设备、远程控制等原云端功能需要独立服务。菜单栏的 Cindy AI 配额和 OpenMo 账号余额来自各自服务。 |
-| 服务与反馈 | 启动端点和供应商目录随包提供。引擎支持构建时指定自有镜像，未设置时仍用原下载站。插件市场、语音及部分资源仍依赖上游。发布前逐项复核托管和再分发条件。 |
+| 插件与跨设备 | 检查同账号设备配对、远程任务、模型分享及自定义中转。跨账号共享任务暂未开放。Web Search 使用用户选择的搜索服务密钥，Art 使用已配置的可用模型。 |
+| 服务与反馈 | 桌面打包版的两个区域共用 OpenMo 端点。插件市场、[公开技能市场](deploy/openmo-skillhub/README.md)、静态资源和崩溃摘要接收服务托管在 relay.openmo.dev。尚未接入的服务留空。 |
 | macOS | 本地脚本按组件签名，保留小组件和实时活动扩展的权限。公开发行需自有 Developer ID、签名与公证，验证自动更新和回滚。 |
-| Windows | [远程桌面服务](apps/desktop/native/remote-desktop/windows-host/src/security.rs)和[签名工具](scripts/host-signing/windows.mts)仍校验上游可执行文件名。需要按构建身份适配并在 Windows 验证。 |
+| Windows | [远程桌面服务](apps/desktop/native/remote-desktop/windows-host/src/security.rs)已识别 OpenMo.exe 与 OpenMoDev.exe，[签名工具](scripts/host-signing/windows.mts)已识别 OpenMo.exe。仍需在 Windows 验证安装目录、权限、活动控制台和锁屏控制。 |
 | Linux 和移动端 | [Linux 安装脚本](apps/desktop/resources/linux/)仍有上游下载地址、路径和链接协议。iOS 和 Android 见[移动端构建与联调清单](docs/OPENMO-MOBILE-PLAN.md)。HarmonyOS 尚未进行独立适配。 |
 
 ## 兼容性

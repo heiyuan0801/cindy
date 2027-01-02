@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { ErrorNotice } from '@/components/ui/error-notice';
 import { CatalogDeviceScope, type CatalogDeviceControl } from '@/features/plugin/useCatalogDevice';
+import { OpenMoSubmissions } from './OpenMoSubmissions';
 import { useSkillhubTarget } from './SkillhubTargetContext';
 
 import { buildMarketSkillRoute, withSkillDetailReturn } from './lib/detailRoutes';
@@ -23,6 +24,7 @@ import { cn } from '@/lib/utils';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { WINDOW_NO_DRAG_STYLE } from '@/components/layout/windowDrag';
 import { toast } from '@/lib/toast';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   PLUGIN_MANAGEMENT_CARD_GRID_CLASS,
@@ -133,8 +135,8 @@ export function SkillhubHomeContent({
 
   const { user } = useAuth();
   const marketUpdate = useMarketSkillUpdate();
-  const showOrganization = user?.membershipKind === 'org';
-  const marketFilter: HomeMarketFilter = catalogTab === 'organization' ? 'organization' : 'public';
+  const showOrganization = !IS_OPENMO_DESKTOP && user?.membershipKind === 'org';
+  const marketFilter: HomeMarketFilter = showOrganization && catalogTab === 'organization' ? 'organization' : 'public';
   const marketRequest = useMemo(() => homeMarketQuery(marketFilter), [marketFilter]);
 
   const {
@@ -338,6 +340,7 @@ export function SkillhubHomeContent({
                     {t('skillhub.home.description')}
                   </p>
                 </div>
+                {IS_OPENMO_DESKTOP && !target && active && window.electronAPI?.openMoSkillSubmission && <OpenMoSubmissions />}
                 {deviceControl && <CatalogTargetControls computer={deviceControl} />}
               </div>
               {notice}
@@ -432,7 +435,7 @@ export function SkillhubHomeContent({
                         key={skillhubCatalogKey(s.name, s.catalogScope)}
                         skill={s}
                         onClick={openCatalogSkill}
-                        onUpdate={user ? marketUpdate.update : undefined}
+                        onUpdate={IS_OPENMO_DESKTOP || user ? marketUpdate.update : undefined}
                         updating={marketUpdate.updatingNames.has(s.name)}
                       />
                     ))}

@@ -1,3 +1,4 @@
+import { openMoSettingsStyle, type OpenMoPluginSetup } from "./openMoPluginSettings";
 import type { PluginSettingsDocument } from "./pluginSettingsClient";
 import type { SettingsBootstrapConfig } from "./pluginSettingsBootstrap";
 import { PLUGIN_SETTINGS_BOOTSTRAP } from "./pluginSettingsBootstrap.generated";
@@ -27,14 +28,14 @@ export function settingsBridgeAsset(
   };
 }
 
-export function prepareSettingsHtml(html: string, bridgePath: string): string {
+export function prepareSettingsHtml(html: string, bridgePath: string, setup?: OpenMoPluginSetup): string {
   const script = '<script src="/' + bridgePath + '"></script>';
   const defaults =
     '<style>body{margin:0;background:var(--settings-theme-card-bg,var(--surface));color:var(--text-primary);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:13px}input::placeholder,textarea::placeholder{color:var(--text-placeholder);opacity:1}</style>';
   const viewport = /<meta\s[^>]*name\s*=\s*["']?viewport\b/i.test(html)
     ? ""
     : '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">';
-  const injection = script + defaults + viewport;
+  const injection = script + defaults + viewport + openMoSettingsStyle(setup);
   return /<head(?:\s[^>]*)?>/i.test(html)
     ? html.replace(/<head(?:\s[^>]*)?>/i, (head) => head + injection)
     : injection + html;

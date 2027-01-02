@@ -66,12 +66,20 @@ vi.mock('electron', () => ({ app: { isPackaged: true, once: vi.fn(), on: vi.fn()
     on: (name: string, fn: (...args: any[]) => any) => m.listeners.set(name, fn) },
   shell: {}, systemPreferences: { getMediaAccessStatus: () => 'granted' } }));
 vi.mock('../../logger.js', () => ({ createLogger: () => ({ debug: m.logDebug, info: m.logInfo, warn: m.logWarn }) }));
+vi.mock('@cindy/maker-shared/brand-identity', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@cindy/maker-shared/brand-identity')>(), IS_OPENMO_DESKTOP: true,
+}));
+type VoiceCallInput = Parameters<typeof import('../../voice-conversation/index.js').registerVoiceConversationIpc>[0];
+let voiceCallInput: VoiceCallInput;
 vi.mock('../../voice-conversation/index.js', () => ({
-  registerVoiceConversationIpc: vi.fn(() => ({
-    canSuspendForDictation: () => m.canSuspendVoiceCall,
-    suspendForDictation: m.suspendVoiceCall,
-    resumeFromDictation: m.resumeVoiceCall,
-  })),
+  registerVoiceConversationIpc: vi.fn((deps: VoiceCallInput) => {
+    voiceCallInput = deps;
+    return {
+      canSuspendForDictation: () => m.canSuspendVoiceCall,
+      suspendForDictation: m.suspendVoiceCall,
+      resumeFromDictation: m.resumeVoiceCall,
+    };
+  }),
 }));
 vi.mock('../../voice-conversation/lease.js', () => ({ hasVoiceConversationLease: () => m.voiceConversationLease }));
 vi.mock('../../appSessionState.js', () => ({ activeOwnerScopeKey: () => m.owner, getPersistedAppSessionMode: () => m.cloud ? 'cloud' : 'local',
@@ -1013,6 +1021,22 @@ describe('dictation that must stay on this computer', () => {
     vi.mocked(prewarmLiteLlmRefinerEndpoint).mockClear();
     vi.mocked(prewarmCodexResponsesEndpoint).mockClear();
     vi.mocked(prewarmRealtimeAsrWebSocketSession).mockClear();
+  });
+
+  it('uses selected TinyASR for OpenMo speech calls and rejects a missing language before capture', async () => {
+    m.cloud = false;
+    m.offlineAlwaysLocal = false;
+    m.tinySelected = true;
+    await expect(voiceCallInput.canStartSpeechInput?.()).resolves.toBe(false);
+    await expect(voiceCallInput.createProvider()).rejects.toThrow('ASR unavailable');
+    m.offlineReady = true;
+    await expect(voiceCallInput.canStartSpeechInput?.()).resolves.toBe(true);
+    expect(m.providers).toHaveLength(0);
+    plan().connect.resolve();
+    await voiceCallInput.createProvider();
+    expect(m.providers[0]?.candidates?.map(({ kind }) => kind)).toEqual(['local-sherpa-onnx']);
+    expect(m.outboundFetch).not.toHaveBeenCalled();
+    expect(prewarmRealtimeAsrWebSocketSession).not.toHaveBeenCalled();
   });
 
   it.each([true, false])('refuses to start without the local model (cloud=%s)', async (cloud) => {

@@ -75,6 +75,7 @@
       "permission": "Permissão de microfone necessária. Ative nos ajustes do sistema e tente novamente.",
       "microphone": "Não foi possível iniciar o microfone. Verifique o dispositivo de áudio e tente novamente.",
       "busy": "Já existe outra chamada de voz ativa. Encerre-a primeiro.",
+      "openMoSetup": "Nas configurações de voz do computador, escolha um modelo de voz em tempo real ou configure o reconhecimento de voz, a conversa e a síntese de voz. Pode haver cobrança.",
       "modelUnavailable": "Nenhum modelo de voz configurado no computador. Verifique Configurações → Voz.",
       "hostOffline": "Seu computador está offline ou desconectado. Reconecte e tente novamente.",
       "invalidCompanion": "Chamadas de voz não estão disponíveis nesta conversa.",

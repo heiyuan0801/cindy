@@ -19,6 +19,7 @@
     "openSettings": "去设置"
   },
   "settings": {
+    "openmoCustomHint": "手机通过 {{address}} 连接你自己的电脑。登录和账单仍由 OpenMo 官网处理。",
     "sectionTitle": "中转服务",
     "currentLabel": "中转服务",
     "official": "{{appName}} 官方中转",

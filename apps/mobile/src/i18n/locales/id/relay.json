@@ -19,6 +19,7 @@
     "openSettings": "Pengaturan"
   },
   "settings": {
+    "openmoCustomHint": "Ponsel Anda terhubung ke komputer Anda melalui {{address}}. Proses masuk dan penagihan tetap melalui situs OpenMo.",
     "sectionTitle": "Layanan relay",
     "currentLabel": "Layanan relay",
     "official": "Relay resmi {{appName}}",

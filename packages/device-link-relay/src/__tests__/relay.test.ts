@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { connect as connectTcp, Socket } from 'node:net';
@@ -254,11 +254,14 @@ describe('device-link relay wire contract', () => {
     let ready = false;
     const endpoint = 'turns:relay.example.test:443?transport=tcp';
     const h = await setup({ turnUrl: endpoint, turnReady: async () => ready });
+    h.clock.now = Date.now();
     const get = (credential?: string) => api(h.base, 'GET', '/api/device-link/ice-servers', { credential });
     expect((await get(h.ownerCredential)).status).toBe(404);
+    const member = await pair(h, 'media-viewer');
+    const route = remoteDesktopVideoIcePath(OWNER_DEVICE);
+    expect((await api(h.base, 'GET', route, { credential: member })).status).toBe(404);
     ready = true;
     expect((await get()).status).toBe(401);
-    const member = await pair(h, 'media-viewer');
     const owner = await get(h.ownerCredential), viewer = await get(member);
     const entries = parseDesktopIceConfig(viewer.json, h.clock.now);
     expect(entries[0].urls).toContain(endpoint);
@@ -267,13 +270,35 @@ describe('device-link relay wire contract', () => {
     expect((await get(member)).json).toEqual(viewer.json);
     expect((await api(h.base, 'GET', remoteDesktopVideoIcePath('test-device'), { credential: member })).json)
       .toEqual(viewer.json);
+    const video = await api(h.base, 'GET', route, { credential: member });
+    expect(video.status).toBe(200);
+    const configured = await resolveDesktopVideoIceConfig(async () => video.json);
+    expect(selectDesktopAnswerIce(configured, undefined, 'relay')).toMatchObject({
+      kind: 'flat', hasTurn: true, iceTransportPolicy: 'relay', iceServers: entries,
+    });
     await api(h.base, 'DELETE', '/api/device-link/devices/media-viewer', { credential: h.ownerCredential });
     expect((await get(member)).status).toBe(401);
+  });
+  it('rechecks private device membership when a readiness probe loses its socket after removal', async () => {
+    const h: Harness = await setup({
+      turnUrl: 'turns:relay.example.test:5349?transport=tcp',
+      turnReady: async () => {
+        await api(h.base, 'DELETE', '/api/device-link/devices/media-viewer', { credential: h.ownerCredential });
+        throw new Error('TURN_NOT_READY');
+      },
+    });
+    const credential = await pair(h, 'media-viewer');
+    const result = await api(h.base, 'GET', remoteDesktopVideoIcePath(OWNER_DEVICE), { credential });
+    expect(result.status).toBe(401);
+    expect(result.json).not.toHaveProperty('iceServers');
   });
   it('authenticates the peer-scoped ICE route and retains its deliberate 404 fallback', async () => {
     const h = await setup();
     const route = remoteDesktopVideoIcePath('peer+/=');
     expect((await api(h.base, 'GET', route)).status).toBe(401);
+    for (const authorization of ['Bearer oma_fixture', 'Bearer omd_fixture', 'CindyPush omps_' + 'a'.repeat(43)]) {
+      expect((await api(h.base, 'GET', route, { headers: { authorization } })).status).toBe(401);
+    }
     const response = await api(h.base, 'GET', route, { credential: h.ownerCredential });
     expect(response.status).toBe(404);
     const configured = await resolveDesktopVideoIceConfig(async () => {
@@ -364,7 +389,7 @@ describe('device-link relay wire contract', () => {
       serverProtocolVersion: 1,
       deviceId: OWNER_DEVICE,
       userId: OWNER_USER,
-      capabilities: [],
+      capabilities: ['notify'],
     });
     const rest = await api(h.base, 'GET', '/api/device-link/devices', { credential: 'y'.repeat(43) });
     expect(rest.status).toBe(401);
@@ -849,6 +874,213 @@ describe('OpenMo account relay', () => {
     category: 'session-needs-reply', deepLink: '/sessions/abc?deviceId=' + device,
     title: 'private-title', body: 'private-body', action: { details: 'private-command' },
   } });
+
+  const stream = '/api/device-link/push-stream';
+  const grantPath = stream + '/token';
+  const openmoScope = 'f'.repeat(64);
+
+  async function subscribe(h: Harness, credential: string, cursor = '') {
+    const controller = new AbortController();
+    cleanups.push(async () => { controller.abort(); });
+    const res = await fetch(h.base + stream + cursor, {
+      headers: { authorization: 'CindyPush ' + credential }, signal: controller.signal,
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('x-accel-buffering')).toBe('no');
+    expect(res.headers.get('cache-control')).toContain('no-store');
+    expect(res.headers.get('content-type')).toContain('text/event-stream');
+    const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = '';
+    const next = async () => {
+      while (!buffer.includes('\n\n')) {
+        const item = await reader.read();
+        if (item.done) throw new Error('stream closed');
+        buffer += item.value;
+      }
+      const end = buffer.indexOf('\n\n');
+      const frame = buffer.slice(0, end);
+      buffer = buffer.slice(end + 2);
+      return frame;
+    };
+    expect(await next()).toBe(': connected');
+    return { next, abort: () => controller.abort(), closed: () =>
+      reader.closed.then(() => true, () => true) };
+  }
+
+  function mockEnrollment(h: Harness) {
+    const network = globalThis.fetch;
+    const grants = new Map<string, unknown>();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      if (String(url).startsWith(h.base + '/')) return network(url, init);
+      expect(url).toBe('https://openmo.dev/api/v1/relay/redeem');
+      const auth = new Headers(init?.headers).get('authorization')!;
+      const grant = grants.get(auth);
+      grants.delete(auth);
+      return grant ? Response.json(grant) : new Response(null, { status: 401 });
+    });
+    return async (subject: string, device: string) => {
+      const authorization = 'Bearer omrt_' + createRelayPairSecret(crypto);
+      grants.set(authorization, { account_id: subject, device_id: device, public_key: createRelaySigningKey(crypto).publicKey, audience: origin });
+      const result = await api(h.base, 'POST', enrollPath, { headers: { authorization }, body: {} });
+      expect(result.status).toBe(200);
+      return result.json.credential as string;
+    };
+  }
+
+  it('scopes TURN to the signed-in account and device and never accepts push or website authentication', async () => {
+    const endpoint = 'turns:turn.openmo.dev:5349?transport=tcp';
+    const turnReady = vi.fn(async () => false);
+    const h = await setup({ openMoOfficial: true, publicUrl: origin, turnUrl: endpoint, turnReady });
+    h.clock.now = Date.now();
+    const enroll = mockEnrollment(h);
+    const phone = await enroll('42', OWNER_DEVICE);
+    const other = await enroll('43', OWNER_DEVICE);
+    const desktop = await enroll('42', 'computer');
+    const route = remoteDesktopVideoIcePath('computer');
+    const get = (credential: string) => api(h.base, 'GET', route, { credential });
+    const grant = await api(h.base, 'POST', grantPath, { credential: phone, body: { openmoScope } });
+    expect(grant.status).toBe(200);
+    expect((await api(h.base, 'GET', route)).status).toBe(401);
+    for (const authorization of ['Bearer oma_fixture', 'Bearer omd_fixture', 'CindyPush ' + grant.json.token]) {
+      expect((await api(h.base, 'GET', route, { headers: { authorization } })).status).toBe(401);
+    }
+    expect(turnReady).not.toHaveBeenCalled();
+    expect((await get(phone)).status).toBe(404);
+    turnReady.mockRejectedValueOnce(new Error('TURN_NOT_READY'));
+    expect((await get(phone)).status).toBe(404);
+    turnReady.mockResolvedValue(true);
+    const response = await get(phone);
+    expect(response.status).toBe(200);
+    const config = await resolveDesktopVideoIceConfig(async () => response.json);
+    const selected = selectDesktopAnswerIce(config, undefined, 'relay');
+    expect(selected).toMatchObject({ kind: 'flat', hasTurn: true, iceTransportPolicy: 'relay' });
+    expect(selected.iceServers[0].urls).toContain(endpoint);
+    const identities = new Set<string>();
+    for (const credential of [phone, other, desktop, h.ownerCredential]) {
+      const result = await get(credential);
+      expect(result.status).toBe(200);
+      const [entry] = parseDesktopIceConfig(result.json, h.clock.now);
+      expect(entry.username).toMatch(/^\d+:[a-f0-9]{24}$/);
+      identities.add(entry.username!);
+    }
+    expect(identities.size).toBe(4);
+    h.clock.now += 301_000;
+    turnReady.mockClear();
+    expect((await get(phone)).status).toBe(401);
+    expect(turnReady).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])('expires an official lease during the readiness probe even if ready=%s', async ready => {
+    const h: Harness = await setup({
+      openMoOfficial: true, publicUrl: origin, turnUrl: 'turns:turn.openmo.dev:5349?transport=tcp',
+      turnReady: async () => {
+        h.clock.now += 301_000;
+        return ready;
+      },
+    });
+    const credential = await mockEnrollment(h)('42', 'phone');
+    const result = await api(h.base, 'GET', remoteDesktopVideoIcePath('computer'), { credential });
+    expect(result.status).toBe(401);
+    expect(result.json).not.toHaveProperty('iceServers');
+  });
+
+  it('authenticates streams independently, fences the account, replays only minimal missed events and terminates on cleanup', async () => {
+    const cleanup = 'fixture'.repeat(8);
+    const h = await setup({ openMoOfficial: true, publicUrl: origin, pushCleanupToken: cleanup });
+    const enroll = mockEnrollment(h);
+    const phone = await enroll('42', 'phone');
+    const issue = await api(h.base, 'POST', grantPath, { credential: phone, headers: { 'accept-language': 'zh-CN' }, body: { openmoScope } });
+    expect(issue.status).toBe(200);
+    expect(issue.json.token).toMatch(/^omps_[a-zA-Z0-9_-]{43}$/);
+    expect(issue.json.expiresAt).toBe(h.clock.now + 7 * 86400000);
+    const authorization = 'CindyPush ' + issue.json.token;
+    const storage = await readFile(path.join(h.dataDir, 'push-streams.json'), 'utf8');
+    expect(storage).not.toContain(issue.json.token);
+    expect(storage).not.toContain(openmoScope);
+    for (const header of ['Bearer oma_fixture','Bearer omd_fixture','CindyRelay ' + phone,'CindyPush not-a-ticket']) {
+      expect((await api(h.base, 'GET', stream, { headers: { authorization: header } })).status).toBe(401);
+    }
+    for (const pathname of [clients, '/api/device-link/media', '/api/device-link/ice-servers', '/api/device-link/provider-shares']) {
+      expect((await api(h.base, 'GET', pathname, { headers: { authorization } })).status).toBe(401);
+    }
+    expect(await upgradeStatus(h.base, authorization)).toBe(401);
+    expect((await api(h.base, 'POST', grantPath, { headers: { authorization }, body: { openmoScope } })).status).toBe(401);
+    expect((await api(h.base, 'GET', stream + '?after=invalid', { headers: { authorization } })).status).toBe(400);
+    const first = await subscribe(h, issue.json.token);
+    h.clock.now += 301_000;
+    expect((await api(h.base, 'GET', clients, { credential: phone })).status).toBe(401);
+    const desktop = await connect(h, await enroll('42', 'mac'), true);
+    const other = await connect(h, await enroll('43', 'other'), true);
+    other.send(notify('other'));
+    desktop.send(notify('mac'));
+    desktop.send(notify('mac'));
+    const message = await first.next();
+    expect(message).not.toContain('private');
+    expect(message).toContain('event: notification');
+    const { collapseId, ...payload } = JSON.parse(message.split('data: ')[1]);
+    expect(collapseId).toMatch(/^[0-9a-f]{64}$/);
+    expect(payload).toEqual({ category: 'session-needs-reply', sessionId: 'abc', deviceId: 'mac', openmoScope, title: 'OpenMo', body: '任务需要你确认' });
+    const after = /^id: (\d+-\d+)/.exec(message)![1];
+    const change = notify('mac');
+    change.payload.category = 'session-error';
+    desktop.send(change);
+    desktop.send({ v: 1, kind: 'ping' });
+    await desktop.waitFor(env => env.kind === 'pong');
+    expect(await first.next()).toContain('session-error');
+    const next = await subscribe(h, issue.json.token, '?after=' + after);
+    await first.closed();
+    expect(await next.next()).toContain('session-error');
+    const cleanupPath = '/api/device-link/openmo/push-tokens/42';
+    expect((await api(h.base, 'DELETE', cleanupPath, { headers: { authorization: 'Bearer ' + cleanup } })).status).toBe(204);
+    await next.closed();
+    expect((await api(h.base, 'GET', stream, { headers: { authorization } })).status).toBe(401);
+  });
+
+  it('rotates and revokes device-only stream credentials and skips an online controller', async () => {
+    const h = await setup({ pushDelivery: { configured: () => false, send: async () => 'failed' } });
+    const credential = await pair(h, 'phone');
+    const issue = async () => (await api(h.base, 'POST', grantPath, { credential, body: { openmoScope } })).json.token;
+    const first = await issue();
+    const previous = await subscribe(h, first);
+    const token = await issue();
+    await previous.closed();
+    expect((await api(h.base, 'GET', stream, { headers: { authorization: 'CindyPush ' + first } })).status).toBe(401);
+    await h.restart();
+    const current = await subscribe(h, token);
+    const desktop = await connect(h, h.ownerCredential, true);
+    const online = await connect(h, credential, false);
+    desktop.send(notify(OWNER_DEVICE));
+    desktop.send({ v: 1, kind: 'ping' });
+    await desktop.waitFor(frame => frame.kind === 'pong');
+    online.ws.close();
+    await online.closed;
+    const changed = notify(OWNER_DEVICE);
+    changed.payload.category = 'session-done';
+    desktop.send(changed);
+    expect(await current.next()).toContain('session-done');
+    const headers = { authorization: 'CindyPush ' + token };
+    expect((await api(h.base, 'DELETE', grantPath, { headers })).status).toBe(204);
+    await current.closed();
+    expect((await api(h.base, 'GET', stream, { headers })).status).toBe(401);
+    const expired = await issue();
+    h.clock.now += 7 * 86400000;
+    expect((await api(h.base, 'GET', stream, { headers: { authorization: 'CindyPush ' + expired } })).status).toBe(401);
+    const active = await subscribe(h, await issue());
+    expect((await api(h.base, 'DELETE', clients + '/phone', { credential: h.ownerCredential })).status).toBe(200);
+    await active.closed();
+  });
+
+  it('declines a sandbox binding when the relay has only a production Apple key', async () => {
+    const h = await setup({ pushDelivery: {
+      configured: (platform, env) => platform === 'ios' && env !== 'sandbox',
+      send: async () => 'failed',
+    } });
+    const credential = h.ownerCredential;
+    const rejected = await api(h.base, 'PUT', pushPath, { credential, body: { ...body, apnsEnv: 'sandbox' } });
+    expect(rejected.json).toEqual({ accepted: false, deliveryConfigured: false });
+    const accepted = await api(h.base, 'PUT', pushPath, { credential, body });
+    expect(accepted.json).toEqual({ accepted: true, deliveryConfigured: true });
+  });
 
   it('declines unconfigured push and reports the capability accurately', async () => {
     const h = await setup({ pushDelivery: { configured: () => false, send: async () => 'failed' } });

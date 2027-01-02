@@ -14,6 +14,7 @@ import {
 } from '@cindy/maker-core/pi-subagent-runs';
 import { BRAND_NAME } from '@cindy/maker-shared/branding';
 import { BRAND_IDENTITY, IS_OPENMO_DESKTOP, brandExecutableName } from '@cindy/maker-shared/brand-identity';
+import { openMoMacCanAutoInstall } from './openmoMacIdentity.js';
 import { openMoAssetName, openMoDownloadUrl, openMoAssetUrlAllowed, trustedOpenMoManifest, notifyOpenMoRelease } from './openmoUpdate';
 
 import { supportsBetaUpdateChannel } from '../shared/updateChannelCapability';
@@ -393,19 +394,24 @@ function readLocalTimeZone(): string | undefined {
   }
 }
 
+let openMoDisplayCapability: Promise<boolean> | undefined;
+
 function autoUpdateSettingsWire() {
   const state = readAutoUpdateSettingsState();
   const timeZone = readLocalTimeZone();
-  return {
+  const settings = {
     autoRelaunchOnIdle: state.value.autoRelaunchOnIdle,
     autoUpdateWindow: state.value.autoUpdateWindow,
     isCustomized: isIdleAutoUpdateCustomized(state),
     defaultAutoRelaunchOnIdle: state.defaults.autoRelaunchOnIdle,
     defaultAutoUpdateWindow: state.defaults.autoUpdateWindow,
     scheduledRelaunch: parseScheduledRelaunch(state.value.scheduledRelaunch),
-    unattendedInstallSupported: supportsUnattendedAppUpdate(),
+    unattendedInstallSupported: !IS_OPENMO_DESKTOP && supportsUnattendedAppUpdate(),
     ...(timeZone ? { timeZone } : {}),
   };
+  if (!IS_OPENMO_DESKTOP || process.platform !== 'darwin') return settings;
+  openMoDisplayCapability ??= openMoMacCanAutoInstall().catch(() => false);
+  return openMoDisplayCapability.then(supported => ({ ...settings, unattendedInstallSupported: supported }));
 }
 
 function readSystemIdleState(): 'active' | 'idle' | 'locked' | 'unknown' {

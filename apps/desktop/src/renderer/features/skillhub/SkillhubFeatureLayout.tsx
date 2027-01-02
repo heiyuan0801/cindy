@@ -17,6 +17,7 @@ import {
 } from './hooks/useSkillhub';
 import { useSkillSync } from './hooks/useSkillSync';
 import { groupSkillhubSessions, selectSkillhubScanRoots } from './lib/groupSkillhubSessions';
+import { IS_OPENMO_DESKTOP } from '@cindy/maker-shared/brand-identity';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCatalogDevice } from '@/features/plugin/useCatalogDevice';
 
@@ -30,7 +31,7 @@ export function useSkillhubStoreSync(): void {
   const cloudSyncEnabled = mode === 'cloud';
 
   const { skills, syncResults, bootstrapped } = useSkillhub();
-  useSkillSync(skills, cloudSyncEnabled);
+  useSkillSync(skills, IS_OPENMO_DESKTOP ? !!dataOwnerId : cloudSyncEnabled);
 
   const reconciledKeysRef = useRef(new Set<string>());
   useEffect(() => {

@@ -103,12 +103,12 @@ function bundledEndpoints(config: NonNullable<typeof openMo>): ClientEndpointMap
   return {
     ...endpoints,
     authApiBaseUrl: config.origin,
-    oauthBrokerApiBaseUrl: config.origin,
+    oauthBrokerApiBaseUrl: '',
     websiteUrl: config.origin,
     modelAccessApiBaseUrl: config.origin,
     deviceLinkApiBaseUrl: config.relay,
     chatApiBaseUrl: config.chat ? config.origin : '',
-    voiceApiBaseUrl: config.voice ? config.origin : '',
+    voiceApiBaseUrl: '',
   };
 }
 
@@ -204,7 +204,7 @@ export let AUTH_API_BASE_URL = openMo?.origin ?? normalizeBaseUrlWithDefault(
   DEV_MANIFEST.authApiBaseUrl ?? '',
 );
 
-export let OAUTH_BROKER_API_BASE_URL = openMo?.origin ?? normalizeBaseUrlWithDefault(
+export let OAUTH_BROKER_API_BASE_URL = openMo ? '' : normalizeBaseUrlWithDefault(
   '',
   DEV_MANIFEST.oauthBrokerApiBaseUrl ?? '',
 );
@@ -295,7 +295,7 @@ export function setDeviceLinkApiBaseOverride(baseUrl: string | null, selectedRel
   DEVICE_LINK_API_BASE_URL = deviceLinkApiBaseOverride ?? officialDeviceLinkApiBaseUrl;
 }
 
-export let VOICE_API_BASE_URL = openMo ? (openMo.voice ? openMo.origin : '') : normalizeBaseUrlWithDefault(
+export let VOICE_API_BASE_URL = openMo ? '' : normalizeBaseUrlWithDefault(
   configuredValue('EXPO_PUBLIC_CINDY_VOICE_API_BASE_URL'),
   DEV_MANIFEST.voiceApiBaseUrl ?? '',
 );
